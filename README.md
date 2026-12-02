@@ -60,6 +60,10 @@ Press `E` to watch each enemy move or attack. Press `Enter`, `Space`, or tap the
 | 远征 / Expedition | 在战斗、商店、事件、营地和熔炉间选路。四职业各 36 张专属牌，另有 12 张中立牌、72 件遗物、20 种符石与 12 种印记。 | Choose a route through battles, shops, events, camps and forges. The card pool spans 156 base cards across four hero sets and the neutral pool, with 72 relics, 20 charms and 12 sigils. |
 | 挑战 / Challenges | 每日挑战用本地日期决定种子与两项变律，成绩保存在本机。通关第三幕可为该职业解锁下一阶进阶，最高十阶。 | Each local calendar date sets a seed and two daily modifiers. Scores stay in the browser. Clear Act III to unlock the next Ascension for that hero, up to 10. |
 
+营地和商店的选牌框下方会显示完整牌面。升级列出实际费用或格挡变化，铭刻列出新印记效果与剩余槽位，移除列出牌组张数变化。奇遇和宝箱的结果可在返回星图时查看。
+
+At camp and in shops, the card selector shows the full card and the outcome of an upgrade, imprint or removal. The map receipt lists what you gained or spent at an event or chest.
+
 ### 棋子上的战报 · Reading a move
 
 血条与蓝色格挡条旁显示当前数值。选牌或选石后，斜纹标出预计失去或增加的区段，☠ 标记斩杀。火焰、雪花、毒滴和易伤图形各自显示层数。关键词随目标更新，包含本次实际触发的元素反应。预览不会推进随机数。
@@ -72,9 +76,9 @@ Each piece shows its current HP, Block and status stacks. Stripes show the exact
 
 ### 战术符石腰带 · Tactical charm belt
 
-每枚符石使用一次，消耗 0 能量。普通战、精英战、首领战的战后掉落率分别为 35%、75%、100%。领取符石与选择奖励牌可分别操作。商店基础售价依稀有度为 20、28、40 金，进阶会调整价格。腰带满时可先弃置一枚。图鉴的「战术符石」分类可搜到全部 20 种效果。
+每枚符石使用一次，消耗 0 能量。普通战、精英战、首领战的战后掉落率分别为 35%、75%、100%。选牌或跳过时，有空槽的腰带会自动收下掉落符石，回图横幅列出所得。商店基础售价依稀有度为 20、28、40 金，进阶会调整价格。腰带满时可先弃置一枚。图鉴的「战术符石」分类可搜到全部 20 种效果。
 
-A charm takes one belt slot. Select it, inspect the preview and confirm to use it for zero Energy. Unused charms carry into the next room. Battle, elite and boss rewards roll a charm at 35%, 75% and 100% respectively. Shops and some events also supply them. Discard a charm to free a slot.
+A charm takes one belt slot. Select it, inspect the preview and confirm to use it for zero Energy. Unused charms carry into the next room. Battle, elite and boss rewards roll a charm at 35%, 75% and 100% respectively. Shops and some events also supply them. Choosing or skipping a reward card automatically stows its charm if a slot is free. A full belt lets you discard a charm first or leave the drop behind.
 
 | 试用 / Try | 预览时留意 / What to inspect |
 | --- | --- |
@@ -140,9 +144,9 @@ At a Forge or Campfire, pick two eligible base cards. **Swap base / catalyst** c
 | 回声金箔 / Echo Foil | 每回合首次打出共鸣牌，抽 1 张。 · Draw one on the first resonant card each turn. |
 | 玄金纺锤 / Gilt Spindle | 每战首次打出传奇牌，获得 1 步和 1 能量。 · Gain one step and one Energy on the first mythic card each battle. |
 
-游戏会自动保存远征。刷新可恢复进度，也可在标题页选择「继续远征」。要将当前局面带到另一个浏览器，复制远征分享码，并在另一端导入。
+标题页分别显示进行中的标准与自定义远征，以及各自的职业、幕数和当前生命。结算页可以刷新，可按原种子重试或用同职业开启新种子。返回标题会清理已结束的活动存档，图鉴、战史、进阶和回放继续保留。要跨浏览器恢复当前局面，可导出并导入 RD1 分享码。
 
-Runs save automatically to local browser storage. Refresh to resume, or use **Continue run** on the title screen. To move a position between browsers, export its **RD1** share code and import it on the other device.
+The title screen shows your active standard and custom expeditions with their hero, act and current HP. You can refresh the results screen, retry the same seed, or start a fresh seed with the same hero. Returning to the title clears the finished save and keeps your codex, history, unlocks and replays. Export an **RD1** code to resume a position in another browser.
 
 ## 首领战 · Boss encounters
 

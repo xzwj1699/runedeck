@@ -4,7 +4,7 @@ import { canElevate, elevateCard, fuseDeck, imprintDeck } from '../cards/fusion'
 import { copyCard, type Card, type HeroId, type Refinement, type SigilId } from '../cards/types';
 import { heroCatalog } from '../heroes';
 import { createEncounter, type EncounterRank } from '../combat/enemies/encounters';
-import { createCombat, getHero, type CombatState } from '../combat/state';
+import { createCombat, getHero, isEnemyMechanism, type CombatState } from '../combat/state';
 import { PRNG } from '../prng';
 import { relicPool } from '../relics/catalog';
 import type { Unit } from '../types';
@@ -19,7 +19,8 @@ export type { RiftKey } from './mapGen';
 
 export type Phase = 'map' | 'combat' | 'reward' | 'event' | 'shop' | 'campfire' | 'forge' | 'treasure' | 'victory' | 'defeat';
 export interface Reward { gold: number; cards: Card[]; relic?: string; charm?:CharmId }
-export interface TowerProgress { cycle:number; rooms:number; retired?:boolean }
+export interface DefeatedCount { enemies:number; bosses:number; partial?:true }
+export interface TowerProgress { cycle:number; rooms:number; retired?:boolean; defeated?:DefeatedCount }
 export interface RunState {
   version: 1;
   journalId?: number;
@@ -48,6 +49,7 @@ export interface RunState {
   mythicUsed?: boolean;
   keys?: RiftKey[];
   tower?: TowerProgress;
+  defeated?: DefeatedCount;
 }
 
 export interface ChallengeOptions { ascension?: number; daily?: string }
@@ -61,7 +63,7 @@ export function createRun(seed: number, hero: HeroId = 'vanguard', options: Chal
   const run: RunState = {
     version: 1, ascension, ...(daily && { daily }), seed: seed >>> 0, rng: new PRNG(seed).getState(), act: 1, hero,
     hp: maxHp, maxHp, gold: settings.initialGold + (hasMutator(daily, 'purse') ? 40 : 0), phase: 'map', deck: def.starterDeck(), relics: [def.starterRelic],
-    map: generateMap(seed, 1), visited: [], nodeId: null, belt:[],
+    map: generateMap(seed, 1), visited: [], nodeId: null, belt:[], defeated:{enemies:0,bosses:0},
   };
   if (hasMutator(daily, 'forge')) run.map[0].type = 'forge';
   if (hasMutator(daily, 'swift')) imprintDeck(run.deck, 0, 'SWIFT');
@@ -135,6 +137,15 @@ export function enterRoom(run: RunState, id: string): boolean {
 export function finishBattle(run: RunState): boolean {
   const battle = run.combat;
   if (run.phase !== 'combat' || !battle || battle.outcome === 'active') return false;
+  const ledger=run.tower??run;
+  // Older checkpoints have no casualty totals. Only claim a complete tally if this is the first room.
+  const rooms=run.tower?.rooms??run.visited.length;
+  const total=ledger.defeated??={enemies:0,bosses:0,...(rooms>1 && {partial:true})};
+  const deaths=new Set(battle.log.filter(event=>event.kind==='death').map(event=>event.unitId));
+  for(const unit of battle.units) if(unit.kind==='enemy' && unit.hp===0 && deaths.has(unit.id) && !isEnemyMechanism(unit)) {
+    total.enemies++;
+    if(unit.boss) total.bosses++;
+  }
   run.hp = getHero(battle).hp;
   run.belt=[...(battle.belt??[])];
   delete run.combat;
@@ -203,6 +214,7 @@ export function takeReward(run: RunState, index: number | null, openRift = false
   const reward = run.reward;
   if (run.phase !== 'reward' || !reward || (index !== null && (!Number.isInteger(index) || !reward.cards[index]))) return false;
   if (index !== null) run.deck.push(copyCard(reward.cards[index]));
+  claimRewardCharm(run);
   collectReward(run, reward);
   run.phase = 'map';
   if (run.map.find(node => node.id === run.nodeId)?.type === 'boss') {
@@ -239,7 +251,7 @@ export function canEnterTower(run:RunState):boolean {
 
 export function enterTower(run:RunState):boolean {
   if(!canEnterTower(run)) return false;
-  run.tower={cycle:1,rooms:0};
+  run.tower={cycle:1,rooms:0,defeated:{enemies:0,bosses:0}};
   startChapter(run,1);
   return true;
 }
@@ -271,9 +283,14 @@ export function leaveRoom(run: RunState): boolean {
   return true;
 }
 
+export function campHealing(run:RunState):number {
+  return run.phase==='campfire' ? Math.max(0,Math.min(run.maxHp-run.hp,Math.ceil(run.maxHp*difficulty(run.ascension).restFraction))) : 0;
+}
+
 export function rest(run: RunState): boolean {
-  if (run.phase !== 'campfire') return false;
-  run.hp = Math.min(run.maxHp, run.hp + Math.ceil(run.maxHp * difficulty(run.ascension).restFraction));
+  const healing=campHealing(run);
+  if (!healing) return false;
+  run.hp+=healing;
   return leaveRoom(run);
 }
 

@@ -8,7 +8,7 @@ function finalCamp(){
   const run=createRun(14);
   let plays=0;
   for(let i=0;i<1600;i++){
-    if(run.phase==='map' && availableNodes(run).some(n=>n.row===10 && n.type==='campfire')) return run;
+    if(run.phase==='map' && run.hp<run.maxHp && availableNodes(run).some(n=>n.row===10 && n.type==='campfire')) return run;
     const action=nextBotAction(run,plays);
     if(!applyBotAction(run,action)) break;
     if(action.kind==='play') plays++;

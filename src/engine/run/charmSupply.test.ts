@@ -90,7 +90,7 @@ describe('seeded charm supplies',()=>{
     expect(run.reward.charm).toBe('healing-dew');
     run.relics.push('wide-belt');
     expect(claimRewardCharm(run)).toBe(true);expect(run.belt).toHaveLength(4);
-    run.reward.charm='spike-stone';
+    run.belt!.push('melt-stone');run.reward.charm='spike-stone';
     expect(takeReward(run,null)).toBe(true);
     expect(run.belt).not.toContain('spike-stone');
   });

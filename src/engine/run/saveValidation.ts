@@ -160,7 +160,7 @@ function towerProgress(value:Record<string,unknown>,nodes:Record<string,unknown>
   const tower=value.tower;
   if(tower===undefined) return !entries.length && nodes.every(n=>!/^t\d+-a/.test(String(n.id)));
   if(!record(tower) || !integer(tower.cycle) || tower.cycle<1 || !integer(tower.rooms) || act>3 ||
-      !optionalBoolean(tower.retired) || (tower.retired===true)!==(value.phase==='victory')) return false;
+      !validDefeated(tower.defeated) || !optionalBoolean(tower.retired) || (tower.retired===true)!==(value.phase==='victory')) return false;
   const prefix='t'+tower.cycle+'-a'+act+'r';
   if(!nodes.every(n=>n.id===prefix+n.row+'l'+n.lane)) return false;
   const previousRooms=((tower.cycle-1)*3+act-1)*12;
@@ -171,8 +171,13 @@ function towerProgress(value:Record<string,unknown>,nodes:Record<string,unknown>
     (!current || entries.at(-1)===current.id);
 }
 
+function validDefeated(value:unknown):boolean {
+  return value===undefined || (record(value) && integer(value.enemies) && between(value.bosses,0,value.enemies) &&
+    (value.partial===undefined || value.partial===true));
+}
+
 export function isRunState(value: unknown): value is RunState {
-  if (!record(value) || value.version !== 1 ||
+  if (!record(value) || value.version !== 1 || !validDefeated(value.defeated) ||
       (value.journalId !== undefined && (!integer(value.journalId) || value.journalId < 1)) || !between(value.ascension, 0, 10) || !option(value.hero, heroes) || !between(value.act, 1, 4) ||
       !validBelt(value.belt,value.relics) || !integer(value.maxHp) || !between(value.hp, 0, value.maxHp) || !integer(value.gold) ||
       !optionalBoolean(value.mythicUsed) || !integer(value.seed) || !integer(value.rng) || !list(value.deck, permanentCard) || !value.deck.length ||

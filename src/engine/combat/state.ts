@@ -117,11 +117,16 @@ export function drawCards(state: CombatState, count: number): number {
   return drawn;
 }
 
+/** These pieces disappear with their owner. A summoned Rift Minion fights on as an enemy. */
+export function isEnemyMechanism(unit:Unit):boolean {
+  return unit.templateId==='rock-pillar' || unit.templateId==='sigil-mirror' || isBossPiece(unit);
+}
+
 export function refreshOutcome(state: CombatState): void {
   const hero = getHero(state);
   for (const unit of state.units) {
     if (!unit.hp) continue;
-    if (unit.ownerId && (unit.templateId === 'rock-pillar' || unit.templateId === 'sigil-mirror' || isBossPiece(unit)) &&
+    if (unit.ownerId && isEnemyMechanism(unit) &&
       !state.units.some(owner => owner.id === unit.ownerId && owner.hp > 0)) {
       unit.hp = 0;
       state.log.push({ kind: 'vanish', unitId: unit.id, detail: 'owner-defeated' });

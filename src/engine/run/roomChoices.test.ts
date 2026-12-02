@@ -6,7 +6,7 @@ import {claimKey,createRun,forgeElevate,forgeFuse,forgeImprint,rest,upgrade} fro
 
 describe('available camp and forge actions',()=>{
   it.each(['rest','upgrade','gold','fuse'] as const)('commits the single camp action %s and exhausts the room',kind=>{
-    const run=createRun(14);run.phase='campfire';
+    const run=createRun(14);run.phase='campfire';run.hp--;
     expect(remainingRoomActions(run)).toEqual(['rest','upgrade','gold','fuse']);
     const ok=kind==='rest'?rest(run):kind==='upgrade'?upgrade(run,0):kind==='gold'?claimKey(run,'gold'):forgeFuse(run,0,1);
     expect(ok).toBe(true);expect(run.phase).toBe('map');expect(remainingRoomActions(run)).toEqual([]);
@@ -14,7 +14,8 @@ describe('available camp and forge actions',()=>{
   it('only offers upgrades, key and valid pairs when the permanent deck and expedition allow them',()=>{
     const run=createRun(14);run.phase='campfire';run.keys=['gold'];
     run.deck=[{...run.deck[0],temporary:true}];
-    expect(remainingRoomActions(run)).toEqual(['rest']);
+    expect(remainingRoomActions(run)).toEqual([]);
+    run.hp--;expect(remainingRoomActions(run)).toEqual(['rest']);
     run.phase='shop';expect(remainingRoomActions(run)).toEqual([]);
   });
   it('keeps independent legal services, including elevation first unlocked by fusion',()=>{

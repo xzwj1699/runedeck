@@ -7,11 +7,12 @@ import { handHotkeys,handView } from './handView';
 
 describe('自定义远征入口与公开规则',()=>{
   it('keeps the ordinary and custom resume controls independent in both languages',()=>{
-    expect(titleView('zh',false,undefined,true)).toContain('data-custom-continue');
-    expect(titleView('zh',false,undefined,true)).not.toContain('data-continue');
-    expect(titleView('en',true)).toContain('data-continue');
-    expect(titleView('en',true)).not.toContain('data-custom-continue');
-    expect(titleView('en',false)).toContain('Custom mode');
+    const custom=createCustomRun({seed:7,hero:'artificer',mutators:[]});
+    expect(titleView('zh',undefined,undefined,custom)).toContain('data-custom-continue');
+    expect(titleView('zh',undefined,undefined,custom)).not.toContain('data-continue');
+    expect(titleView('en',createRun(7))).toContain('data-continue');
+    expect(titleView('en',createRun(7))).not.toContain('data-custom-continue');
+    expect(titleView('en')).toContain('Custom mode');
   });
   it('shares a starting setup with the actual hero, seed and chosen rules from an active custom run',()=>{
     const config={seed:7,hero:'artificer',mutators:['glass-cannon','endless-steps']} as const;

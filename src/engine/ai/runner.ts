@@ -89,7 +89,7 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
     if(offer?.kind==='relic') report.relicPurchases++;
     if(offer?.charm) forCharm(report.charms,offer.charm).purchases++;
     if(action.kind==='finish' && run.reward?.charm) forCharm(report.charms,run.reward.charm).offered++;
-    if(action.kind==='take-charm' || action.kind==='event') {
+    if(action.kind==='take-charm' || action.kind==='reward' || action.kind==='event') {
       const acquired=run.belt?.[beltSize];
       if(acquired) forCharm(report.charms,acquired)[action.kind==='event'?'events':'drops']++;
     }

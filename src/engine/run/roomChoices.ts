@@ -1,7 +1,7 @@
 import { canFuse,canImprint } from '../cards/fusion';
 import { sigilIds } from '../cards/sigils';
 import { canUpgrade } from '../cards/upgrade';
-import { canClaimKey,canForgeElevate,leaveRoom,type RunState } from './runState';
+import { campHealing,canClaimKey,canForgeElevate,leaveRoom,type RunState } from './runState';
 
 export type RoomActionKind='rest'|'upgrade'|'gold'|'fuse'|'imprint'|'mythic';
 
@@ -11,7 +11,7 @@ export function remainingRoomActions(run:RunState):RoomActionKind[] {
   if(!camp && (run.phase!=='forge' || !run.forgeUsed)) return [];
   const choices:RoomActionKind[]=[];
   if(camp){
-    choices.push('rest');
+    if(campHealing(run)) choices.push('rest');
     if(run.deck.some(canUpgrade)) choices.push('upgrade');
     if(canClaimKey(run,'gold')) choices.push('gold');
   }

@@ -25,12 +25,14 @@ import { localCalendarDay, createJournal } from './ui/journal';
 import { codexCategories, codexTabs, codexView, type CodexTab } from './ui/codexView';
 import { beginAttempt,recordPuzzleWin } from './engine/meta/profile';
 import { dailyChallenge } from './engine/run/challenges';
-import { heroes } from './engine/heroes';
-import type { HeroId } from './engine/cards/types';
-import { heroView } from './ui/heroView';
+import { createExpeditionSetup,freshSeed } from './ui/expeditionSetup';
+import { canResume,createRunSlots,expeditionSlot } from './ui/runSlots';
+import { requestExpeditionStart } from './ui/overwriteDialog';
+import { restartRun } from './engine/run/runEnding';
+import { bindServicePreviews } from './ui/servicePreviews';
 import { sigilIds } from './engine/cards/sigils';
-import { createRun, finishBattle, type RunState } from './engine/run/runState';
-import { deserializeRun, importRun, serializeRun, shareRun } from './engine/run/serialization';
+import { finishBattle, type RunState } from './engine/run/runState';
+import { importRun, shareRun } from './engine/run/serialization';
 import { exitSpentForge } from './engine/run/roomChoices';
 import { roomAction } from './ui/roomActions';
 import { createRoomReturn } from './ui/roomReturn';
@@ -55,46 +57,35 @@ const journal = createJournal();
 let libraryTab: CodexTab = 'codex';
 let query = '';
 let category: NonNullable<Parameters<typeof codexView>[4]> = 'all';
-let chosenLevel = 0;
-let dailyDate: string | undefined;
-const saveKey = 'runedeck.run.v1';
-const customSaveKey = 'runedeck.custom.v1';
+const slots=createRunSlots(()=>localStorage);
+const heroSetup=createExpeditionSetup(root,journal.profile.ascension,render,startExpedition);
 const puzzleKey = 'runedeck.puzzle.v1';
 let puzzle: PuzzleAttempt|undefined;
 let puzzlePage:'puzzles'|'puzzle'|undefined;
 let lang: Lang = 'zh';
 const replayShelf=createReplayShelf(()=>localStorage);
 const replayPlayer=createReplayPlayer(root,()=>lang,replayShelf.list,replayShelf.unsaved,presentation);
-let saved: RunState | undefined;
-let customSaved: RunState | undefined;
 let side:'custom'|'workshop'|'tutorial'|undefined;
 const tutorial=createTutorial(root,()=>lang,render);
 const workshop=createWorkshop(root,()=>lang,render);
 const lesson=()=>side==='workshop'?workshop:side==='tutorial'?tutorial:undefined;
-const customSetup=createCustomSetup(root,()=>lang,render,next=>{
-  if(customSaved && !['victory','defeat'].includes(customSaved.phase) && !window.confirm(tr(lang)('替换已有的自定义远征存档？','Replace your current custom expedition?'))) return;
-  side=undefined;run=next;forge=defaultChoice();afterAction();
-});
+const customSetup=createCustomSetup(root,()=>lang,render,startExpedition);
 let run: RunState | undefined;
+const syncServicePreviews=bindServicePreviews(root,()=>run,()=>lang);
 let introCombat:RunState['combat'];
 const roomReturn=createRoomReturn(root,()=>lang,presentation.reduced,render);
 const viewport=createPageViewport();
 let storageFailed = false;
 try {
-  saved = deserializeRun(localStorage.getItem(saveKey) ?? '');
-  customSaved = deserializeRun(localStorage.getItem(customSaveKey) ?? '');
   puzzle=readPuzzle(localStorage.getItem(puzzleKey)??'');
   const screen=sessionStorage.getItem('runedeck.screen');
-  if (screen === 'run') run = saved;
-  if (screen === 'custom-run') run=customSaved;
+  if(screen==='run' || screen==='custom-run') run=slots.read(screen==='run'?'standard':'custom');
   if(screen==='workshop' || screen==='tutorial' || screen==='custom') side=screen;
   if (screen === 'puzzles' || screen === 'puzzle') puzzlePage=screen==='puzzle' && puzzle?'puzzle':'puzzles';
   if (puzzle && recordPuzzleWin(journal.profile,puzzle)) journal.save();
   lang = localStorage.getItem('runedeck.language') === 'en' ? 'en' : 'zh';
+  archiveEnding(slots.read('standard'));
 } catch { storageFailed = true; }
-let choosingHero = false;
-let chosenHero: HeroId = 'vanguard';
-let chosenSeed = '';
 let forge = defaultChoice();
 let riftReward:number|null=null;
 type Panel = 'draw' | 'discard' | 'deck' | 'share' | 'settings' | 'codex' | 'replay';
@@ -128,7 +119,7 @@ const battle=createBattleControls(root,{
     else if(attempt) delete attempt.awaitingResult;
     else if(run) finishBattle(run);
     afterAction();
-    root.querySelector<HTMLElement>('[data-puzzle-next],[data-puzzle-retry],[data-ws-edit],[data-tutorial-fuse],[data-tutorial-complete] [data-home],[data-tutorial-retry],[data-reward="0"],[data-rift-card],main [data-home]')?.focus({preventScroll:true});
+    root.querySelector<HTMLElement>('[data-puzzle-next],[data-puzzle-retry],[data-ws-edit],[data-tutorial-fuse],[data-tutorial-complete] [data-home],[data-tutorial-retry],[data-reward="0"],[data-rift-card],[data-retry-seed],main [data-home]')?.focus({preventScroll:true});
   },
   commit:(input,observe)=>{
     const practice=lesson();
@@ -142,30 +133,44 @@ const battle=createBattleControls(root,{
   },
   afterAction:(redraw=true)=>{introCombat=undefined;afterAction(true,redraw);},presentation,
 });
+/** The result checkpoint can repair a journal write interrupted before a reload. */
+function archiveEnding(ending?:RunState):boolean {
+  if(!ending || canResume(ending) || ending.custom) return true;
+  try {journal.observe(ending,lang);journal.save();return true;}
+  catch {storageFailed=true;return false;}
+}
+function startExpedition(next:RunState):void {
+  const current=()=>slots.read(expeditionSlot(next));
+  requestExpeditionStart(root,current,lang,()=>{
+    const previous=current();
+    if(!archiveEnding(run) || (previous!==run && !archiveEnding(previous))){
+      run=run??previous;side=undefined;heroSetup.close();render();return;
+    }
+    side=undefined;heroSetup.close();run=next;introCombat=undefined;forge=defaultChoice();
+    roomReturn.clear();beginAttempt(journal.profile,next);afterAction();
+  });
+}
 function save(): void {
   if (!side && !puzzlePage && !run) return;
+  storageFailed=false;
+  try {if(!side && !run?.custom) journal.save();} catch {storageFailed=true;}
   try {
     if(puzzlePage){
       if(puzzle) localStorage.setItem(puzzleKey,writePuzzle(puzzle));
-    }else if(run){
-      if(run.custom) customSaved=run;else saved=run;
-      localStorage.setItem(run.custom?customSaveKey:saveKey,serializeRun(run));
-    }
-    if(!side && !run?.custom) journal.save();
+    }else if(run) slots.write(run);
     sessionStorage.setItem('runedeck.screen',side??puzzlePage??(run?.custom?'custom-run':'run'));
-    storageFailed = false;
   } catch { storageFailed = true; }
 }
 function afterAction(keepAim=false,redraw=true): void {
   if(!keepAim) battle.clear();
   if(puzzlePage==='puzzle' && puzzle) recordPuzzleWin(journal.profile,puzzle);
   if(run) {exitSpentForge(run);journal.observe(run,lang);}
-  riftReward=null;
+  if(run?.phase!=='reward') riftReward=null;
   save();
   if(redraw) render();
 }
 function openPuzzle(id?:string,fresh=false):void {
-  run=undefined; choosingHero=false; panel=null; introCombat=undefined;
+  run=undefined; heroSetup.close(); panel=null; introCombat=undefined;
   battle.clear(); cancelMotion(); clearBossFeedback(); clearCombo();
   if(id && puzzles.some(p=>p.id===id)){
     if(fresh || puzzle?.id!==id || puzzleResult(puzzle)!=='active') puzzle=startPuzzle(id);
@@ -196,10 +201,8 @@ function render(): void {
   if(practice) body=practice.view();
   else if(side==='custom') body=customSetup.view();
   else if(puzzlePage) body=puzzlePage==='puzzle' && puzzle?puzzleRoom(puzzle,journal.profile,lang):puzzleLibrary(journal.profile,puzzle,lang);
-  else if (!run) body = choosingHero
-    ? heroView(chosenHero,lang,{ ascension:chosenLevel, unlocked:journal.profile.ascension[chosenHero],
-      daily: dailyDate ? dailyChallenge(dailyDate) : undefined })
-    : titleView(lang,!!saved,dailyChallenge(localCalendarDay()),!!customSaved,tutorial.entry());
+  else if (!run) body = heroSetup.choosing() ? heroSetup.view(lang)
+    : titleView(lang,slots.read('standard'),dailyChallenge(localCalendarDay()),slots.read('custom'),tutorial.entry());
   else if (run.phase === 'map') body = mapView(run,lang);
   else if (run.phase === 'combat' && run.combat) body = battleView(run.combat,run.act,lang,introCombat===run.combat);
   else {
@@ -207,18 +210,20 @@ function render(): void {
     body = roomView(run,lang,forge,riftReward);
   }
   body=roomReturn.banner(run)+body;
-  root.innerHTML = `${masthead(lang,!!run,!!(run || activeCombat()))}<main class="shell" data-screen="${side ?? puzzlePage ?? run?.phase ?? (choosingHero ? 'heroes' : 'title')}">${run ? runBar(run,lang)+towerStatus(run,lang)+customSummary(run,lang) : ''}${body}${storageFailed ? `<p role="status">${puzzlePage?t('本地存储不可用，本次残局仅保留在当前页面。','Storage is unavailable. This puzzle will last for the current page session.'):t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
+  root.innerHTML = `${masthead(lang,!!run,!!(run || activeCombat()))}<main class="shell" data-screen="${side ?? puzzlePage ?? run?.phase ?? (heroSetup.choosing() ? 'heroes' : 'title')}">${run ? runBar(run,lang)+towerStatus(run,lang)+customSummary(run,lang) : ''}${body}${storageFailed ? `<p role="status">${puzzlePage?t('本地存储不可用，本次残局仅保留在当前页面。','Storage is unavailable. This puzzle will last for the current page session.'):t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
+  syncServicePreviews();
   const hint=root.querySelector<HTMLDetailsElement>('[data-puzzle-hint]');
   if(hint && hintOpen) hint.open=true;
   const seedInput = root.querySelector<HTMLInputElement>('[data-seed]');
-  if (seedInput) seedInput.value = chosenSeed;
+  if (seedInput) seedInput.value = heroSetup.seed();
   const main=root.querySelector<HTMLElement>('main')!;
   const arrived=viewport.enter(main,run?.nodeId,activeCombat()??run,presentation.reduced());
   const ending=pendingResult();
   if(battle.busy()) battle.refreshPresentation();
   else if(ending) battle.restoreResult(ending);
   else battle.sync();
-  if(!arrived) viewport.restore(main,offsets);
+  if(arrived) main.querySelector<HTMLElement>('[data-retry-seed]')?.focus({preventScroll:true});
+  else viewport.restore(main,offsets);
   root.querySelector('dialog')?.showModal();
 }
 function closePanel(): void {
@@ -231,9 +236,6 @@ function serviceIndex(id: string): number {
   const field = [...root.querySelectorAll<HTMLSelectElement>('[data-service]')].find(s=>s.dataset.service === id);
   return field ? Number(field.value) : -1;
 }
-root.addEventListener('input',e=>{
-  if(e.target instanceof HTMLInputElement && e.target.hasAttribute('data-seed')) chosenSeed=e.target.value;
-});
 root.addEventListener('input', event => {
   if (panel === 'codex' && event.target instanceof HTMLInputElement && 'codexSearch' in event.target.dataset) {
     query = event.target.value;
@@ -246,18 +248,9 @@ root.addEventListener('input', event => {
 });
 root.addEventListener('change',e=>{
   const select=e.target;
-  if (select instanceof HTMLSelectElement && 'ascension' in select.dataset && choosingHero) {
-    chosenLevel = Math.max(0, Math.min(journal.profile.ascension[chosenHero], Number(select.value) || 0));
-    render(); root.querySelector<HTMLElement>('[data-ascension]')?.focus(); return;
-  }
   if (select instanceof HTMLSelectElement && 'codexCategory' in select.dataset) {
     category = codexCategories.find(id => id === select.value) ?? 'all';
     render(); root.querySelector<HTMLElement>('[data-codex-category]')?.focus(); return;
-  }
-  if (select instanceof HTMLInputElement && choosingHero) {
-    const hero=heroes.find(h=>h.id===select.dataset.hero);
-    if(hero){chosenHero=hero.id;chosenLevel=Math.min(chosenLevel,journal.profile.ascension[chosenHero]);render();root.querySelector<HTMLElement>(`[data-hero="${chosenHero}"]`)?.focus();}
-    return;
   }
   if (!(select instanceof HTMLSelectElement) || !run) return;
   if('riftCard' in select.dataset){
@@ -279,7 +272,7 @@ root.addEventListener('click',e=>{
   }
   const button=(e.target as Element).closest<HTMLButtonElement>('button');
   if (!button || button.disabled) return;
-  const d=button.dataset, t=tr(lang);
+  const d=button.dataset;
   if ('replays' in d) { cancelMotion();replayPlayer.open();panel='replay';render();return; }
   if (panel==='replay' && !('close' in d) && !('bookLang' in d)) {replayPlayer.click(button);return;}
   if ('openCodex' in d) { panel='codex'; render(); return; }
@@ -295,18 +288,30 @@ root.addEventListener('click',e=>{
     render(); root.querySelector<HTMLElement>((panel==='codex'||panel==='replay')?'[data-book-lang]':'[data-lang]')?.focus(); return;
   }
   if ('home' in d || 'backTitle' in d) {
+    try {
+      sessionStorage.setItem('runedeck.screen','menu');
+      if(run && archiveEnding(run)) slots.clearFinished(run);
+    } catch { storageFailed=true; }
     battle.cancelPresentation();lesson()?.leave();side=undefined;
-    clearBossFeedback(); clearCombo(); puzzlePage=undefined; choosingHero=false;run=undefined; introCombat=undefined; battle.clear(); panel=null;
-    try { sessionStorage.setItem('runedeck.screen','menu'); } catch { storageFailed=true; }
+    clearBossFeedback(); clearCombo(); puzzlePage=undefined; riftReward=null; heroSetup.close();run=undefined; introCombat=undefined; battle.clear(); panel=null;
     render(); return;
   }
   if ('puzzles' in d || 'puzzleList' in d) {lesson()?.leave();side=undefined;openPuzzle();return;}
   if('dismissTutorial' in d){tutorial.dismiss();render();root.querySelector<HTMLElement>('[data-tutorial]')?.focus();return;}
-  if('customContinue' in d && customSaved){run=customSaved;side=undefined;afterAction();return;}
+  if('continue' in d || 'customContinue' in d){
+    const current=slots.read('customContinue' in d?'custom':'standard');
+    if(canResume(current)){run=current;side=undefined;afterAction();}else render();
+    return;
+  }
+  if(run && ('retrySeed' in d || 'retryHero' in d)){
+    const fresh=restartRun(run,'retryHero' in d?freshSeed(run.seed):undefined);
+    if(fresh) startExpedition(fresh);
+    return;
+  }
   if('custom' in d || 'tutorial' in d || 'workshop' in d){
     const seed=root.querySelector<HTMLInputElement>('[data-seed]')?.value??'';
     side='custom' in d?'custom':'workshop' in d?'workshop':'tutorial';
-    run=undefined;puzzlePage=undefined;choosingHero=false;battle.clear();panel=null;
+    run=undefined;puzzlePage=undefined;heroSetup.close();battle.clear();panel=null;
     if(side==='custom') customSetup.open(seed);else lesson()?.open();
     save();render();
     root.querySelector<HTMLElement>('main h1')?.setAttribute('tabindex','-1');
@@ -317,28 +322,12 @@ root.addEventListener('click',e=>{
   if (d.puzzleNext && puzzlePage==='puzzle') {openPuzzle(d.puzzleNext,true);return;}
   if (puzzle && 'puzzleResume' in d) {openPuzzle(puzzle.id);return;}
   if (puzzle && puzzlePage==='puzzle' && 'puzzleRetry' in d) {openPuzzle(puzzle.id,true);return;}
-  if ('new' in d || 'daily' in d) {
-    dailyDate='daily' in d ? localCalendarDay() : undefined;
-    chosenLevel=0;
-    const field=root.querySelector<HTMLInputElement>('[data-seed]');
-    if (!dailyDate && field && !field.reportValidity()) return;
-    chosenSeed=field?.value ?? '';
-    choosingHero=true;
-    render();
-    root.querySelector<HTMLElement>(`[data-hero="${chosenHero}"]`)?.focus({preventScroll:true});
-    return;
-  }
-  if ('start' in d && choosingHero) {
-    if (saved && !['victory','defeat'].includes(saved.phase) && !window.confirm(t('开始新的远征将覆盖当前存档。继续？','Replace the current save with a new expedition?'))) return;
-    const seed=chosenSeed ? Number(chosenSeed) : crypto.getRandomValues(new Uint32Array(1))[0];
-    run=createRun(seed,chosenHero,{ascension:chosenLevel,daily:dailyDate}); beginAttempt(journal.profile,run); choosingHero=false; forge=defaultChoice(); afterAction(); return;
-  }
-  if ('continue' in d && saved) { run=saved; afterAction(); return; }
+  if(heroSetup.click(d)) return;
   if ('share' in d) { panel='share'; render(); root.querySelector<HTMLTextAreaElement>('[data-code]')?.select(); return; }
   if ('import' in d) {
     const imported=importRun(root.querySelector<HTMLTextAreaElement>('[data-code]')?.value.trim() ?? '');
-    if (imported) { battle.cancelPresentation();lesson()?.leave();side=undefined;puzzlePage=undefined;roomReturn.clear();run=imported;panel=null;afterAction(); }
-    else { const error=root.querySelector('[data-code-error]'); if(error) error.textContent=t('此分享码无效。','Invalid share code.'); }
+    if (imported) { battle.cancelPresentation();lesson()?.leave();side=undefined;puzzlePage=undefined;roomReturn.clear();run=imported;riftReward=null;panel=null;afterAction(); }
+    else { const error=root.querySelector('[data-code-error]'); if(error) error.textContent=tr(lang)('此分享码无效。','Invalid share code.'); }
     return;
   }
   if ('close' in d) { closePanel(); return; }
@@ -367,7 +356,7 @@ root.addEventListener('click',e=>{
     afterAction(false,false);
     if(!roomReturn.present(run,result.receipt)) {
       render();
-      root.querySelector<HTMLElement>('main [data-forge-confirm]:enabled,[data-room-receipt] button')?.focus({preventScroll:true});
+      if(result.receipt.room!=='reward') root.querySelector<HTMLElement>('main [data-forge-confirm]:enabled,[data-room-receipt] button')?.focus({preventScroll:true});
     }
     return;
   }

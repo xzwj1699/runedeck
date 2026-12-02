@@ -43,7 +43,7 @@ describe('post-victory tower',()=>{
       expect(run[key]).toEqual(before[key]);
     }
     expect(run.hp).toBe(Math.min(run.maxHp,before.hp+Math.ceil(before.maxHp*.25)));
-    expect([run.phase,run.act,run.tower,towerFloor(run),run.nodeId]).toEqual(['map',1,{cycle:1,rooms:0},1,null]);
+    expect([run.phase,run.act,run.tower,towerFloor(run),run.nodeId]).toEqual(['map',1,{cycle:1,rooms:0,defeated:{enemies:0,bosses:0}},1,null]);
     expect(run.map).toEqual(generateMap(seed,1,1));
     const saved=serializeRun(run);
     expect(enterTower(run)).toBe(false);

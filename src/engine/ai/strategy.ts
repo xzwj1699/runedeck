@@ -1,4 +1,5 @@
 import { canFuse, canImprint, fuseCards } from '../cards/fusion';
+import { canUpgrade } from '../cards/upgrade';
 import type { Card } from '../cards/types';
 import { cardValue, deckProfile, rewardValue } from './deckValue';
 import { canChooseEvent, eventCatalog } from '../run/events';
@@ -90,8 +91,11 @@ export function roomAction(run:RunState,expedition:Expedition='standard'):BotAct
   }
   if(run.phase==='campfire'){
     if(run.hp<run.maxHp*.75) return {kind:'rest'};
-    const i=bestIndex(run.deck,c=>!c.upgraded && c.cost>0 && c.type!=='curse' && c.type!=='status' ? value(c) : -Infinity);
-    return i>=0 ? {kind:'upgrade',index:i} : {kind:'rest'};
+    const i=bestIndex(run.deck,c=>canUpgrade(c) && c.cost>0 ? value(c) : -Infinity);
+    if(i>=0) return {kind:'upgrade',index:i};
+    if(run.hp<run.maxHp) return {kind:'rest'};
+    const free=run.deck.findIndex(canUpgrade);
+    return free>=0 ? {kind:'upgrade',index:free} : {kind:'leave'};
   }
   if(run.phase==='forge'){
     if(!run.forgeUsed?.fusion && run.deck.length>=5){

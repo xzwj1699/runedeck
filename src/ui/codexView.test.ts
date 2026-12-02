@@ -40,7 +40,7 @@ describe('expedition journal and challenge setup',()=>{
   });
   it('shows the actual date and mutators before daily play; only unlocked ascensions can be selected',()=>{
     const daily=dailyChallenge('20261202');
-    const title=titleView('zh',true,daily),hero=heroView('elementalist','en',{daily,ascension:0,unlocked:5});
+    const title=titleView('zh',undefined,daily),hero=heroView('elementalist','en',{daily,ascension:0,unlocked:5});
     expect(title).toContain('2026-12-02');
     for(const id of daily.mutators){
       expect(title).toContain(mutators[id].description.zh);

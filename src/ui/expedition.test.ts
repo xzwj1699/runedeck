@@ -10,9 +10,9 @@ import { titleView } from './titleView';
 
 describe('expedition room views', () => {
   it('exposes a resume control only when there is a valid save and shows all real map routes', () => {
-    expect(titleView('zh',true)).toContain('data-continue');
-    expect(titleView('en',false)).not.toContain('data-continue');
     const run = createRun(230);
+    expect(titleView('zh',run)).toContain('data-continue');
+    expect(titleView('en')).not.toContain('data-continue');
     const chart = mapView(run,'en');
     expect(chart.match(/<line /g)?.length).toBe(run.map.reduce((n,node)=>n+node.next.length,0));
     const active = availableNodes(run);

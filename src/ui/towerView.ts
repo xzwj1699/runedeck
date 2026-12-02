@@ -5,7 +5,8 @@ import { icon } from './runes';
 export function towerEntry(run:RunState,lang:Lang):string {
   if(!canEnterTower(run)) return '';
   const t=tr(lang);
-  return `<section class="tower-invite"><h2>${t('无尽星塔','Endless Star Tower')}</h2><p>${t('带着当前牌组、传奇和遗物再走三幕。每完成三幕，星塔升一轮，敌人继续变强。你的结局与战绩已记录。','Carry your deck, Mythics and relics into three more acts. Each three-act cycle strengthens enemies. Your expedition ending and score are recorded.')}</p><button data-tower-enter>${icon('map')}${t('进入无尽星塔','Enter the Endless Star Tower')}</button></section>`;
+  const score=run.custom?'':t('你的结局与战绩已记录。',' Your expedition ending and score are recorded.');
+  return `<section class="tower-invite"><h2>${t('无尽星塔','Endless Star Tower')}</h2><p>${t('带着当前牌组、传奇和遗物再走三幕。每完成三幕，星塔升一轮，敌人继续变强。','Carry your deck, Mythics and relics into three more acts. Each three-act cycle strengthens enemies.')}${score}</p><button data-tower-enter>${icon('map')}${t('进入无尽星塔','Enter the Endless Star Tower')}</button></section>`;
 }
 export function towerStatus(run:RunState,lang:Lang):string {
   if(!run.tower) return '';

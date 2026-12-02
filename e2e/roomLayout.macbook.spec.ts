@@ -1,5 +1,6 @@
 import { expect,test,type Page } from './fixtures';
 import { activate } from './combatInput';
+import { onScreen } from './roomGeometry';
 import { restore,savedRun } from './runHelpers';
 import { applyBotAction,nextBotAction } from '../src/engine/ai/bot';
 import { availableNodes,createRun,type RunState } from '../src/engine/run/runState';
@@ -23,32 +24,11 @@ function checkpoint(ready:(r:RunState)=>boolean) {
 }
 
 async function visit(page:Page,room:Room) {
-  const run=checkpoint(r=>(room!=='forge'||r.act===2) && availableNodes(r).some(n=>n.type===room));
+  const run=checkpoint(r=>(room!=='forge'||r.act===2) && (room!=='campfire'||r.hp<r.maxHp) && availableNodes(r).some(n=>n.type===room));
   await restore(page,shareRun(run));
   await activate(page.locator('[data-room-type="'+room+'"]:enabled').first(),false);
   await expect(page.locator('main')).toHaveAttribute('data-screen',room);
   return run;
-}
-
-// Check the painted surface including clipping by ancestors. A scrollable child may itself
-// fit the viewport while a button or stat is still below the bottom edge of that child.
-async function onScreen(page:Page,selector:string) {
-  const elements=page.locator(selector);
-  expect(await elements.count(),selector).toBeGreaterThan(0);
-  const missing=await elements.evaluateAll(nodes=>nodes.flatMap(node=>{
-    const r=node.getBoundingClientRect();
-    let top=0,left=0,bottom=innerHeight,right=document.documentElement.clientWidth;
-    for(let p=node.parentElement;p;p=p.parentElement){
-      const s=getComputedStyle(p),bounds=p.getBoundingClientRect();
-      if(/auto|scroll|hidden|clip/.test(s.overflowY)){top=Math.max(top,bounds.top);bottom=Math.min(bottom,bounds.bottom);}
-      if(/auto|scroll|hidden|clip/.test(s.overflowX)){left=Math.max(left,bounds.left);right=Math.min(right,bounds.right);}
-    }
-    const hit=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);
-    return r.height>0 && r.width>0 && r.top>=top-1 && r.bottom<=bottom+1 && r.left>=left-1 && r.right<=right+1
-      && hit && node.contains(hit)?[]:[node.outerHTML.split('>')[0]+' ('+r.top.toFixed(1)+'–'+r.bottom.toFixed(1)+')'];
-  }));
-  expect(missing,selector).toEqual([]);
-  expect(await page.evaluate(()=>({offset:scrollY,overflow:document.documentElement.scrollHeight-innerHeight}))).toEqual({offset:0,overflow:0});
 }
 
 test('精英奖励的三张牌、符石、秘钥和跳过按钮在首屏内领取',async({page})=>{

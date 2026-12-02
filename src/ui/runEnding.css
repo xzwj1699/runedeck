@@ -1,0 +1,14 @@
+.room .run-ending {max-width:900px}
+.run-ending .ending-stats {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin:12px 0 16px;gap:1px;border:1px solid var(--line);background:var(--line)}
+.ending-stats>div {grid-column:span 3;padding:9px 12px;background:#292e27;min-width:0}
+.ending-stats>div:nth-child(-n+3) {grid-column:span 4}
+.ending-stats dt,.run-ending .ending-note {font:12px/1.45 system-ui;color:var(--faint)}
+.ending-stats dd {margin:3px 0 0;font:600 19px/1.2 Georgia,'Songti SC',serif;color:var(--ink);overflow-wrap:anywhere}
+.ending-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ending-actions button {min-height:38px}
+@media(max-width:640px) {
+  .run-ending .ending-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ending-stats>div:nth-child(n) {grid-column:auto}
+  .ending-stats>div:first-child {grid-column:span 2}
+  .ending-actions button {min-height:44px}
+}

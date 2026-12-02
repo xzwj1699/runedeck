@@ -14,6 +14,8 @@ const keys:Record<RiftKey,{name:Text;source:Text;shape:string}>={
   gold:{name:{zh:'金钥匙',en:'Gold Key'},source:{zh:'花费篝火的一次行动领取。',en:'Spend your Campfire action to collect this key.'},shape:'<path d="M5 2h6l3 5-3 5H5L2 7Z"/>'},
 };
 
+export const keyName=(key:RiftKey,lang:Lang):string=>keys[key].name[lang];
+
 function keyIcon(key:RiftKey):string {
   return `<svg class="key-icon ${key}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${keys[key].shape}<path d="m11 11 10 10m-6-6 3-3m0 6 3-3"/></svg>`;
 }

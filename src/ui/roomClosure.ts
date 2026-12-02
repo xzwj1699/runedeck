@@ -8,7 +8,7 @@ import './roomClosure.css';
 
 export type RoomAction={kind:'rest'|'gold'}|{kind:'fuse';base:number;catalyst:number}|
   {kind:'upgrade'|'imprint'|'mythic';index:number};
-export interface RoomReceipt {kind:RoomActionKind;room:'campfire'|'forge';title:Text;detail:Text;cardIndex?:number}
+export interface RoomReceipt {kind:RoomActionKind|'reward'|'event'|'treasure';room:'campfire'|'forge'|'reward'|'event'|'treasure';title:Text;detail:Text;cardIndex?:number}
 const names:Record<RoomActionKind,Text>={
   rest:{zh:'休息完成',en:'Rested'},gold:{zh:'获得金钥匙',en:'Gold Key acquired'},upgrade:{zh:'升级完成',en:'Card upgraded'},
   fuse:{zh:'融合完成',en:'Card fused'},imprint:{zh:'铭刻完成',en:'Sigil imprinted'},mythic:{zh:'传奇升华',en:'Mythic elevation'},

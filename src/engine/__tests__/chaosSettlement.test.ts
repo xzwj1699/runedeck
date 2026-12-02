@@ -8,6 +8,7 @@ import { cloneCombat,type CombatState } from '../combat/state';
 import { canResetTurn } from '../combat/turnReset';
 import { createRun,enterRoom,availableNodes,finishBattle,takeReward,type RunState } from '../run/runState';
 import { importRun, shareRun } from '../run/serialization';
+import { hasBeltSpace } from '../run/charmLoot';
 
 function chooseStone(battle:CombatState):CombatInput|undefined {
   for(const [slot,charmId] of (battle.belt??[]).entries()){
@@ -48,7 +49,7 @@ function win(run:RunState):void {
   expect(run.combat?.outcome).toBe('victory');
 }
 
-/** Decline optional new supplies so the next encounter must inherit exactly the settled belt. */
+/** Follow the map after settlement without buying any new supplies. */
 function nextEncounter(run:RunState):CombatState {
   for(let i=0;i<30;i++){
     if(run.combat) return run.combat;
@@ -56,8 +57,7 @@ function nextEncounter(run:RunState):CombatState {
       const next=availableNodes(run);
       const room=next.find(n=>n.type==='battle' || n.type==='elite')??next[0];
       expect(enterRoom(run,room.id)).toBe(true);
-    } else if(run.phase==='reward') expect(takeReward(run,null)).toBe(true);
-    else if(run.phase==='shop' || run.phase==='forge' || run.phase==='treasure') expect(applyBotAction(run,{kind:'leave'})).toBe(true);
+    } else if(run.phase==='shop' || run.phase==='forge' || run.phase==='treasure') expect(applyBotAction(run,{kind:'leave'})).toBe(true);
     else expect(applyBotAction(run,nextBotAction(run))).toBe(true);
   }
   throw new Error('Expedition did not reach its next battle');
@@ -92,10 +92,14 @@ describe('consumable settlement after a real combat rewind',()=>{
     run=importRun(saved)!;
     expect(finishBattle(run)).toBe(false);
     expect(shareRun(run)).toBe(saved);
+    const drop=run.reward?.charm;
+    const settled=drop && hasBeltSpace(run)?[...belt,drop]:belt;
+    expect(takeReward(run,null)).toBe(true);
+    expect(run.belt).toEqual(settled);expect(takeReward(run,null)).toBe(false);
     const next=nextEncounter(run);
-    expect(next.belt??[]).toEqual(belt);
+    expect(next.belt??[]).toEqual(settled);
     expect(canResetTurn(next)).toBe(true);
     expect(applyCombatInput(next,{kind:'reset'})).toBe(true);
-    expect(next.belt??[]).toEqual(belt);
+    expect(next.belt??[]).toEqual(settled);
   });
 });

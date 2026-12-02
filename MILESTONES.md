@@ -1,4 +1,4 @@
-# MILESTONES.md — 《弈界牌阵 / RuneDeck》执行路线图（M1 → M25）
+# MILESTONES.md — 《弈界牌阵 / RuneDeck》执行路线图（M1 → M26）
 
 Execute milestones strictly in order. Every milestone must keep the browser app playable, pass all checks (`npm run typecheck && npm test && npm run build`), update `PROGRESS.md`, and land as a clean independent git commit on `main`.
 
@@ -211,3 +211,7 @@ AI 能步移接敌、绕后、寻找共鸣及升华机会。用 150 局 A0 和�
 ## Milestone 25 — MacBook 单屏牌桌与星图定位
 
 桌面宽度达到 900px 时，战斗以 100dvh 分配顶栏、状态带、棋盘、手牌和底部操作。1280×720 和 1440×820 两个窗口分别检查普通战、精英战、首领与残局的完整可见性、三行战术读数与选牌零抖动。奖励和房间的主要操作在同屏内可用。进入新页面或战斗从顶部开始，返回星图时自动居中下一层。390px 触屏继续使用纵向布局。
+
+## Milestone 26 — 终局存档、快速重开与房间操作预览
+
+按远征类型独立判断续玩、覆盖和清档，结算列出战绩并支持两种重开。战利品自动收下有槽位的符石，满血禁休。营地升级和商店铭刻、移除提供选牌预览，奇遇与宝箱回图展示实际所得。验收覆盖三种桌面窗口与 390px 触屏。

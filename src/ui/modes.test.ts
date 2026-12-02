@@ -14,7 +14,7 @@ import { titleView } from './titleView';
 it('lists twenty native puzzle buttons and resumes an active attempt independently of an expedition',()=>{
   const profile=createProfile(),saved=startPuzzle('p01');
   for(const lang of ['zh','en'] as const) {
-    const title=titleView(lang,true);
+    const title=titleView(lang,createRun(6));
     expect(title).toContain('data-continue');
     expect(title).toContain('data-puzzles');
     expect(title.indexOf('data-puzzles')).toBeGreaterThan(title.indexOf('data-seed'));

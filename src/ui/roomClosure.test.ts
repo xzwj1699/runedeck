@@ -5,13 +5,12 @@ import {createScreenTransition} from './screenTransition';
 import {approachReadout} from './spatialView';
 
 describe('room completion feedback',()=>{
-  it('shows the actual capped healing and readable zero healing in both languages',()=>{
+  it('shows the actual capped healing and rejects a second rest at full health',()=>{
     const run=createRun(7);run.phase='campfire';run.hp=run.maxHp-2;
     const receipt=captureRoomAction(run,{kind:'rest'});rest(run);
     expect(roomClosureView(receipt(),run,'zh')).toContain('生命 62 → 64 / 64 (+2)');
     expect(roomClosureView(receipt(),run,'en')).toContain('View deck');
-    run.phase='campfire';const again=captureRoomAction(run,{kind:'rest'});rest(run);
-    expect(again().detail.en).toContain('(+0)');
+    run.phase='campfire';expect(rest(run)).toBe(false);expect(run.phase).toBe('campfire');
   });
   it('reports the precise upgraded card and real free-card block enhancement',()=>{
     const run=createRun(7);run.phase='campfire';

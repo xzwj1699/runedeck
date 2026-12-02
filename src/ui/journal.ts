@@ -31,6 +31,11 @@ export function createJournal() {
       region.append(toast);
       window.setTimeout(() => { toast.remove(); if (!region.childElementCount) region.remove(); }, 4300);
     },
-    save() { localStorage.setItem(profileKey, writeProfile(profile)); },
+    save() {
+      const next=writeProfile(profile);
+      if(next===raw) return;
+      localStorage.setItem(profileKey,next);
+      raw=next;
+    },
   };
 }
