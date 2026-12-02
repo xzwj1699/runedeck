@@ -1,5 +1,7 @@
 import { allCards } from '../cards/catalog';
 import { rangeNames } from '../cards/range';
+import { resonanceCatalog } from '../cards/resonances';
+import type { Card } from '../cards/types';
 import { sigilIds } from '../cards/sigils';
 import { constructKinds } from '../combat/constructs';
 import { affixes, intentKinds } from '../combat/enemies/intentGeometry';
@@ -30,20 +32,28 @@ const optionalBoolean = (value: unknown) => value === undefined || typeof value 
 const rangeFields = (value: Record<string, unknown>) =>
   (value.range === undefined || option(value.range, ranges)) && optionalBoolean(value.linePierce) && optionalBoolean(value.lob);
 
-function card(value: unknown): boolean {
+export function isSavedCard(value: unknown): value is Card {
   if (!record(value) || !string(value.id) || !localized(value.name) || !localized(value.description)) return false;
+  const hybrid = value.rarity === 'fused' && Array.isArray(value.fusedFrom);
+  if (!optionalBoolean(value.mythic) || !optionalBoolean(value.temporary) ||
+      ((value.mythic || value.temporary || value.resonance || value.refinement) && !hybrid) ||
+      (value.mythic && value.temporary) ||
+      (value.resonance !== undefined && !option(value.resonance, Object.keys(resonanceCatalog))) ||
+      (value.refinement !== undefined && !option(value.refinement,['discount','power']))) return false;
   return rangeFields(value) && (value.recycledTurn === undefined || integer(value.recycledTurn)) && option(value.hero, [...heroes, 'neutral']) && between(value.cost, 0, 3) && (value.xCost === undefined || typeof value.xCost === 'boolean') && option(value.targeting, rules) &&
     option(value.rarity, ['starter', 'common', 'uncommon', 'rare', 'fused']) &&
     option(value.type, ['attack', 'skill', 'construct', 'power', 'status', 'curse']) && typeof value.upgraded === 'boolean' &&
-    list(value.sigils, id => option(id, sigilIds)) && value.sigils.length <= 2 &&
+    list(value.sigils, id => option(id, sigilIds)) && value.sigils.length <= (value.mythic ? 3 : 2) &&
     list(value.effects, step => record(step) && rangeFields(step) && string(step.kind) && kinds.has(step.kind) && integer(step.amount) && (step.perEnergy === undefined || typeof step.perEnergy === 'boolean') &&
-      (step.kind !== 'SUMMON' || option(step.construct, constructKinds)) &&
+      (step.resonanceBase === undefined || integer(step.resonanceBase)) && (step.kind !== 'SUMMON' || option(step.construct, constructKinds)) &&
       (step.shape === undefined || option(step.shape, ['row', 'cross'])) &&
       (step.targeting === undefined || option(step.targeting, rules)) && (step.tile === undefined || option(step.tile, tiles))) &&
     (value.fusedFrom === undefined || (list(value.fusedFrom, string) && value.fusedFrom.length === 2)) &&
     (value.endTurnPenalty === undefined || (record(value.endTurnPenalty) &&
       [value.endTurnPenalty.hp, value.endTurnPenalty.energy].every(n => n === undefined || integer(n))));
 }
+
+const permanentCard = (value:unknown): value is Card => isSavedCard(value) && !value.temporary;
 
 function unit(value: unknown): boolean {
   if (!record(value) || !string(value.id) || !string(value.templateId) || !localized(value.name) || !position(value.pos)) return false;
@@ -67,19 +77,21 @@ function combat(value: unknown): boolean {
   return (value.collisionMultiplier === undefined || between(value.collisionMultiplier, 1, 2)) && (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
     integer(value.energy) && integer(value.maxEnergy) && integer(value.rng) &&
     (value.freeSteps === undefined || integer(value.freeSteps)) && (value.maxFreeSteps === undefined || integer(value.maxFreeSteps)) &&
-    option(value.outcome, ['active', 'victory', 'defeat']) && [value.hand, value.drawPile, value.discardPile].every(p => list(p, card)) &&
+    (value.landingStrike === undefined || integer(value.landingStrike)) &&
+    (value.crucibleMaterials === undefined || list(value.crucibleMaterials, c => permanentCard(c) && !c.fusedFrom)) &&
+    option(value.outcome, ['active', 'victory', 'defeat']) && [value.hand, value.drawPile, value.discardPile].every(p => list(p, isSavedCard)) &&
     list(value.log, e => record(e) && string(e.kind) && (e.to === undefined || position(e.to)) &&
       (e.from === undefined || position(e.from))) && list(value.relics, id => string(id) && relicCatalog.has(id)) &&
     record(value.relicCharges) && Object.values(value.relicCharges).every(n => n === -1 || integer(n));
 }
 
 function reward(value: unknown): boolean {
-  return record(value) && integer(value.gold) && list(value.cards, card) && (value.relic === undefined || string(value.relic));
+  return record(value) && integer(value.gold) && list(value.cards, permanentCard) && (value.relic === undefined || string(value.relic));
 }
 
 function shop(value: unknown): boolean {
   return record(value) && list(value.offers, offer => record(offer) && string(offer.id) && integer(offer.price) && typeof offer.sold === 'boolean' &&
-    ((offer.kind === 'card' && card(offer.card)) || (offer.kind === 'relic' && string(offer.relic)) ||
+    ((offer.kind === 'card' && permanentCard(offer.card)) || (offer.kind === 'relic' && string(offer.relic)) ||
       (offer.kind === 'imprint' && option(offer.sigil, sigilIds)) || offer.kind === 'remove'));
 }
 
@@ -87,7 +99,7 @@ export function isRunState(value: unknown): value is RunState {
   if (!record(value) || value.version !== 1 ||
       (value.journalId !== undefined && (!integer(value.journalId) || value.journalId < 1)) || !between(value.ascension, 0, 10) || !option(value.hero, heroes) || !between(value.act, 1, 3) ||
       !integer(value.maxHp) || !between(value.hp, 0, value.maxHp) || !integer(value.gold) ||
-      !integer(value.seed) || !integer(value.rng) || !list(value.deck, card) || !value.deck.length ||
+      !optionalBoolean(value.mythicUsed) || !integer(value.seed) || !integer(value.rng) || !list(value.deck, permanentCard) || !value.deck.length ||
       !list(value.relics, id => string(id) && relicCatalog.has(id)) || !list(value.visited, string) || !list(value.map, node => record(node) &&
         string(node.id) && between(node.row, 0, 11) && between(node.lane, 0, 3) &&
         option(node.type, Object.keys(roomNames)) && list(node.next, string))) return false;

@@ -12,13 +12,14 @@ import { heroes } from './engine/heroes';
 import type { HeroId } from './engine/cards/types';
 import { heroView } from './ui/heroView';
 import { sigilIds } from './engine/cards/sigils';
-import { createRun, enterRoom, finishBattle, takeReward, resolveEvent, rest, upgrade, forgeFuse, forgeImprint, leaveRoom, type RunState } from './engine/run/runState';
+import { createRun, enterRoom, finishBattle, takeReward, resolveEvent, rest, upgrade, forgeFuse, forgeImprint, forgeElevate, leaveRoom, type RunState } from './engine/run/runState';
 import { deserializeRun, importRun, serializeRun, shareRun } from './engine/run/serialization';
 import { purchase } from './engine/run/shop';
 import { createBattleControls } from './ui/battleControls';
 import { rangeBadge } from './ui/spatialView';
 import { battleView } from './ui/battleView';
-import { defaultChoice, legalChoice } from './ui/forgeView';
+import { defaultChoice, roomChoice, swapForgeChoice } from './ui/forgeView';
+import { fusedValues, resonanceTerm } from './ui/resonanceView';
 import { printedCost, cardName, sigilList } from './ui/handView';
 import { escape, tr, type Lang } from './ui/i18n';
 import { mapView, runBar } from './ui/mapView';
@@ -85,7 +86,7 @@ function overlay(): string {
   const t = tr(lang);
   const groups = {draw:t('抽牌堆','Draw pile'),discard:t('弃牌堆','Discard pile'),deck:t('整副牌组','Full deck')};
   const cards = panel === 'deck' ? run.deck : panel === 'draw' ? run.combat?.drawPile ?? [] : run.combat?.discardPile ?? [];
-  return `<dialog class="pile-dialog" aria-labelledby="pile-title"><div class="section-head"><h2 id="pile-title">${icon('deck')}${t('牌组','Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${run.phase==='combat' ? `<div class="tabs">${Object.entries(groups).map(([id,label])=>`<button data-pile="${id}" aria-pressed="${id===panel}">${label}</button>`).join('')}</div>` : ''}${panel === 'draw' || panel === 'discard' ? '<p class="pile-rule">' + t('每张牌每回合最多从弃牌堆回洗一次。','Each physical card can reshuffle from discard once per turn.') + '</p>' : ''}<div class="pile-list">${cards.map(c=>`<div><strong>${cardName(c,lang)}</strong><small>${rangeBadge(c,lang)} ${escape(c.description[lang])}${sigilList(c,lang,true)}</small><b>${printedCost(c)}</b></div>`).join('') || t('暂无卡牌','No cards')}</div></dialog>`;
+  return `<dialog class="pile-dialog" aria-labelledby="pile-title"><div class="section-head"><h2 id="pile-title">${icon('deck')}${t('牌组','Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${run.phase==='combat' ? `<div class="tabs">${Object.entries(groups).map(([id,label])=>`<button data-pile="${id}" aria-pressed="${id===panel}">${label}</button>`).join('')}</div>` : ''}${panel === 'draw' || panel === 'discard' ? '<p class="pile-rule">' + t('每张牌每回合最多从弃牌堆回洗一次。','Each physical card can reshuffle from discard once per turn.') + '</p>' : ''}<div class="pile-list">${cards.map(c=>`<div class="${c.mythic?'mythic-panel':''}"><strong>${cardName(c,lang)}</strong><small>${rangeBadge(c,lang,run?.relics)} ${escape(c.description[lang])}${resonanceTerm(c,lang,true)}${fusedValues(c,lang)}${sigilList(c,lang,true)}</small><b>${printedCost(c)}</b></div>`).join('') || t('暂无卡牌','No cards')}</div></dialog>`;
 }
 function render(): void {
   presentation.scene(run);
@@ -99,11 +100,7 @@ function render(): void {
   else if (run.phase === 'map') body = mapView(run,lang);
   else if (run.phase === 'combat' && run.combat) body = battleView(run.combat,run.act,lang);
   else {
-    if (run.phase === 'campfire') forge.mode = 'fuse';
-    if (run.phase === 'forge' && run.forgeUsed) {
-      if (run.forgeUsed.fusion) forge.mode = 'imprint'; else if (run.forgeUsed.imprint) forge.mode = 'fuse';
-    }
-    if (run.phase === 'forge' || run.phase === 'campfire') forge = legalChoice(run.deck,forge);
+    if (run.phase === 'forge' || run.phase === 'campfire') forge = roomChoice(run,forge);
     body = roomView(run,lang,forge);
   }
   root.innerHTML = `<header class="mast"><div class="mast-inner"><button class="brand home-brand" data-home aria-label="${t('弈界牌阵 · 主界面','RuneDeck · Main menu')}">${icon('brand')}<span>弈界牌阵<small>RUNEDECK</small></span></button>
@@ -176,10 +173,10 @@ root.addEventListener('click',e=>{
     libraryTab=tab; render(); root.querySelector<HTMLElement>(`[data-codex-tab="${libraryTab}"]`)?.focus(); return;
   }
   if ('settings' in d) { cancelMotion(); panel='settings'; render(); return; }
-  if ('lang' in d) {
+  if ('lang' in d || 'bookLang' in d) {
     lang=lang==='zh'?'en':'zh';
     try { localStorage.setItem('runedeck.language',lang); } catch { storageFailed=true; }
-    render(); root.querySelector<HTMLElement>('[data-lang]')?.focus(); return;
+    render(); root.querySelector<HTMLElement>(panel==='codex'?'[data-book-lang]':'[data-lang]')?.focus(); return;
   }
   if ('home' in d || 'backTitle' in d) {
     choosingHero=false;run=undefined; battle.clear(); panel=null;
@@ -213,8 +210,14 @@ root.addEventListener('click',e=>{
   if ('close' in d) { closePanel(); return; }
   if (!run) return;
   if (d.pile==='draw'||d.pile==='discard'||d.pile==='deck') { panel=d.pile; render(); return; }
-  if (d.forgeMode==='fuse'||d.forgeMode==='imprint') {
+  if (d.forgeMode==='fuse'||d.forgeMode==='imprint'||d.forgeMode==='mythic') {
     forge.mode=d.forgeMode; render(); root.querySelector<HTMLElement>(`[data-forge-mode="${d.forgeMode}"]`)?.focus(); return;
+  }
+  if ('forgeSwap' in d) {
+    forge=swapForgeChoice(run.deck,forge); render(); root.querySelector<HTMLElement>('[data-forge-swap]')?.focus(); return;
+  }
+  if (d.refinement==='discount'||d.refinement==='power') {
+    forge.refinement=d.refinement; render(); root.querySelector<HTMLElement>(`[data-refinement="${d.refinement}"]`)?.focus(); return;
   }
   let changed=false;
   if (d.node) { changed=enterRoom(run,d.node); forge=defaultChoice(); }
@@ -224,7 +227,7 @@ root.addEventListener('click',e=>{
   else if ('rest' in d) changed=rest(run);
   else if ('upgrade' in d) changed=upgrade(run,serviceIndex('upgrade'));
   else if (d.buy) changed=purchase(run,d.buy,serviceIndex(d.buy));
-  else if ('forgeConfirm' in d) changed=forge.mode==='fuse'?forgeFuse(run,forge.base,forge.catalyst):forgeImprint(run,forge.base,forge.sigil);
+  else if ('forgeConfirm' in d) changed=forge.mode==='fuse'?forgeFuse(run,forge.base,forge.catalyst,forge.refinement):forge.mode==='mythic'?forgeElevate(run,forge.base):forgeImprint(run,forge.base,forge.sigil);
   else battle.activate(button,e.detail);
   if(changed) {
     if ('forgeConfirm' in d) presentation.audio.play('forge');

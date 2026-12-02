@@ -49,9 +49,11 @@ it('shows and spends all energy for an X card, including a fused catalyst and ze
   }
   const hybrid = fuseCards(spell('silk-ward'), spell('glass-tide'));
   expect(hybrid.xCost).toBe(true);
+  expect(hybrid.resonance).toBe('aegis-edge');
   const state = createCombat(9, { deck: [hybrid] });
+  state.units[1].hp = state.units[1].maxHp = 28;
   expect(playCard(state, 0, getHero(state).pos)).toBe(true);
   expect(state.energy).toBe(0);
   expect(getHero(state).block).toBe(7);
-  expect(state.units[1].hp).toBe(1);
+  expect(state.units[1].hp).toBe(11); // 3 Energy × 5, plus 30% of the 7 newly gained Block.
 });

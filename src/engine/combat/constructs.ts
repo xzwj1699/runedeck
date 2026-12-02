@@ -42,34 +42,34 @@ function adjacentEnemies(state: BoardState, unit: Unit): Unit[] {
     Math.abs(v.pos.x - unit.pos.x) + Math.abs(v.pos.y - unit.pos.y) === 1);
 }
 
-type Pulse = (state: BoardState, unit: Unit, bonus: number) => void;
+type Pulse = (state: BoardState, unit: Unit, power: (base: number) => number) => void;
 const pulses: Partial<Record<ConstructKind, Pulse>> = {
-  turret(state, unit, bonus) {
+  turret(state, unit, power) {
     let nearest: Unit | undefined;
     for (const v of state.units) {
       if (v.hp <= 0 || v.kind !== 'enemy' || v.pos.y !== unit.pos.y) continue;
       if (!nearest || Math.abs(v.pos.x - unit.pos.x) < Math.abs(nearest.pos.x - unit.pos.x)) nearest = v;
     }
-    if (nearest) damage(state, nearest, 4 + bonus);
+    if (nearest) damage(state, nearest, power(4));
   },
-  'frost-beacon'(state, unit, bonus) {
+  'frost-beacon'(state, unit, power) {
     for (const v of adjacentEnemies(state, unit)) {
       if (v.hp <= 0) continue;
-      damage(state, v, 1 + bonus);
+      damage(state, v, power(1));
       paintTile(state, v.pos, 'FROST');
     }
   },
-  'shock-coil'(state, unit, bonus) {
-    for (const enemy of adjacentEnemies(state, unit)) damage(state, enemy, 3 + bonus);
-    if (tileAt(state, unit.pos) === 'SHOCK') conductiveShock(state, unit.pos, 3 + bonus);
+  'shock-coil'(state, unit, power) {
+    for (const enemy of adjacentEnemies(state, unit)) damage(state, enemy, power(3));
+    if (tileAt(state, unit.pos) === 'SHOCK') conductiveShock(state, unit.pos, power(3));
   },
 };
 
-export function pulseConstructs(state: BoardState): void {
+export function pulseConstructs(state: BoardState, extraActionMultiplier?: number): void {
   for (const unit of state.units) {
     if (unit.kind !== 'construct' || unit.hp <= 0) continue;
     const kind = constructKind(unit);
-    if (kind) pulses[kind]?.(state, unit, 2 * (unit.charge ?? 0));
-    turnEndTerrain(state, unit);
+    if (kind) pulses[kind]?.(state, unit, base => Math.floor((base + 2 * (unit.charge ?? 0)) * (extraActionMultiplier ?? 1)));
+    if (extraActionMultiplier === undefined) turnEndTerrain(state, unit);
   }
 }

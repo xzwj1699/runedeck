@@ -17,6 +17,9 @@ export function runBar(run: RunState,lang: Lang): string {
   }).join('')}</ul></details></div>`;
 }
 const marks = {battle:'⚔',elite:'♜',event:'?',shop:'◈',campfire:'♨',forge:'⚒',treasure:'✧',boss:'♛'};
+export function roomLabel(type:MapNode['type'],act:number,lang:Lang):string {
+  return type==='forge' && act>=2 ? tr(lang)('远古熔炉','Ancient Forge') : roomNames[type][lang];
+}
 export function mapView(run: RunState,lang: Lang): string {
   const t = tr(lang);
   const available = new Set(availableNodes(run).map(n => n.id));
@@ -28,6 +31,6 @@ export function mapView(run: RunState,lang: Lang): string {
   })).join('');
   return `<div class="encounter-head"><div><p class="act-line"><span></span>${t('第','Act ')}${run.act}${t('幕 · 分支星图',' · Star map')}</p><h1>${actName(run.act,lang)}</h1></div></div>
     <section class="panel chart"><h2>${icon('map')}${t('选择下一站','Choose your next room')}</h2><div class="chart-scroll"><div class="chart-track"><svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">${routes}</svg>
-      ${run.map.map(n => `<button data-node="${escape(n.id)}" data-room-type="${n.type}" class="map-node ${run.visited.includes(n.id) ? 'visited' : ''}" style="left:${x(n)/12}%;top:${y(n)/3}%" ${available.has(n.id) ? '' : 'disabled'} aria-label="${t('第','Row ')}${n.row+1}${t('层','')}, ${roomNames[n.type][lang]}"><b>${marks[n.type]}</b><small>${roomNames[n.type][lang]}</small></button>`).join('')}</div></div></section>
+      ${run.map.map(n => `<button data-node="${escape(n.id)}" data-room-type="${n.type}" class="map-node ${run.visited.includes(n.id) ? 'visited' : ''}" style="left:${x(n)/12}%;top:${y(n)/3}%" ${available.has(n.id) ? '' : 'disabled'} aria-label="${t('第','Row ')}${n.row+1}${t('层','')}, ${roomLabel(n.type,run.act,lang)}"><b>${marks[n.type]}</b><small>${roomLabel(n.type,run.act,lang)}</small></button>`).join('')}</div></div></section>
     <div class="chart-legend"><span>◉ ${t('可前往','Reachable')}</span><span>● ${t('已踏足','Visited')}</span><small>${t('种子','Seed')} ${run.seed}</small></div>`;
 }

@@ -1,3 +1,4 @@
+import { resonanceHall } from './resonanceView';
 import { cardCatalog } from '../engine/cards/catalog';
 import { rangeBadge } from './spatialView';
 import { achievements } from '../engine/meta/achievements';
@@ -8,11 +9,12 @@ import { escape, tr, type Lang } from './i18n';
 import { icon } from './runes';
 import './codex.css';
 
-export const codexTabs=['codex','achievements','history','daily'] as const;
+export const codexTabs=['codex','achievements','history','daily','resonances'] as const;
 export type CodexTab = (typeof codexTabs)[number];
-export const codexCategories=['all','card','relic','sigil','reaction','enemy'] as const;
+export const codexCategories=['all','card','relic','sigil','reaction','enemy','resonance'] as const;
 const names = {
   codex:{zh:'图鉴',en:'Codex'}, achievements:{zh:'成就',en:'Achievements'}, history:{zh:'远征记录',en:'History'}, daily:{zh:'每日榜',en:'Daily bests'},
+  resonances:{zh:'融合共鸣谱 & 神牌名人堂',en:'Resonance recipes & Mythic hall'},resonance:{zh:'融合共鸣',en:'Resonances'},
   all:{zh:'全部分类',en:'All categories'},card:{zh:'卡牌',en:'Cards'},relic:{zh:'遗物',en:'Relics'},sigil:{zh:'印记',en:'Sigils'},reaction:{zh:'元素反应',en:'Reactions'},enemy:{zh:'敌人',en:'Enemies'},
 };
 function encyclopedia(profile:Profile,lang:Lang,query:string,category:CodexCategory|'all'):string {
@@ -39,7 +41,7 @@ function ledger(entries:HistoryEntry[],lang:Lang,daily:boolean):string {
 }
 export function codexView(profile:Profile,lang:Lang,tab:CodexTab='codex',query='',category:CodexCategory|'all'='all'):string {
   const t=tr(lang);
-  const body=tab==='codex'?encyclopedia(profile,lang,query,category):tab==='achievements'?achievementWall(profile,lang):ledger(tab==='daily'?profile.dailyBest:profile.history,lang,tab==='daily');
-  return `<dialog class="pile-dialog codex-dialog" aria-labelledby="codex-title"><div class="section-head"><h2 id="codex-title">${icon('book')}${t('远征手册','Expedition journal')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div>
+  const body=tab==='codex'?encyclopedia(profile,lang,query,category):tab==='resonances'?resonanceHall(profile,lang):tab==='achievements'?achievementWall(profile,lang):ledger(tab==='daily'?profile.dailyBest:profile.history,lang,tab==='daily');
+  return `<dialog class="pile-dialog codex-dialog" aria-labelledby="codex-title"><div class="section-head"><h2 id="codex-title">${icon('book')}${t('远征手册','Expedition journal')}</h2><div class="journal-tools"><button data-book-lang aria-label="${t('切换语言','Switch language')}">中 / EN</button><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div></div>
     <nav class="tabs codex-tabs" aria-label="${t('手册章节','Journal sections')}">${codexTabs.map(key=>`<button data-codex-tab="${key}" aria-pressed="${key===tab}">${names[key][lang]}</button>`).join('')}</nav>${body}</dialog>`;
 }

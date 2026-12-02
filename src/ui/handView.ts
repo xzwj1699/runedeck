@@ -1,6 +1,7 @@
 import type { Card, CardType } from '../engine/cards/types';
 import { sigils } from '../engine/cards/sigils';
 import { escape, tr, type Lang } from './i18n';
+import { resonanceTerm } from './resonanceView';
 import { rangeBadge } from './spatialView';
 import { cardArt } from './cardArt';
 import './cardArt.css';
@@ -20,11 +21,12 @@ export function printedCost(card: Card): string {
   return card.xCost ? (card.cost ? 'X≥' + card.cost : 'X') : String(card.cost);
 }
 export function cardName(card: Card, lang: Lang): string {
-  return escape(card.name[lang]) + (card.rarity === 'fused' ? ` <em>${tr(lang)('融合','Fused')}</em>` : '');
+  return escape(card.name[lang]) + (card.rarity === 'fused' ? ` <em>${card.mythic?tr(lang)('传奇','Mythic'):tr(lang)('融合','Fused')}</em>` : '') +
+    (card.temporary ? ` <span class="temporary-label">${tr(lang)('临时 · 打出后消失','Temporary · exhausts on play')}</span>` : '');
 }
-export function handView(cards: readonly Card[], energy: number, lang: Lang, costFor: (card: Card) => number = card => card.cost): string {
-  return cards.map((card, i) => `<button type="button" data-card="${i}" aria-pressed="false" class="card ${card.type} ${card.rarity}" ${energy < costFor(card) ? 'disabled' : ''}>
+export function handView(cards: readonly Card[], energy: number, lang: Lang, costFor: (card: Card) => number = card => card.cost, relics:readonly string[]=[]): string {
+  return cards.map((card, i) => `<button type="button" data-card="${i}" aria-pressed="false" class="card ${card.type} ${card.rarity}${card.mythic?' mythic':''}" ${energy < costFor(card) ? 'disabled' : ''}>
     <span class="card-top"><b class="cost">${card.xCost ? 'X·' + costFor(card) : costFor(card)}</b><span>${types[card.type][lang]}</span><kbd>${i+1}</kbd></span>
-    ${cardArt(card)}<strong>${cardName(card,lang)}</strong>${rangeBadge(card,lang)}<small>${escape(card.description[lang])}</small>${sigilList(card,lang)}
+    ${cardArt(card)}<strong>${cardName(card,lang)}</strong>${rangeBadge(card,lang,relics)}${resonanceTerm(card,lang,true)}<small>${escape(card.description[lang])}</small>${sigilList(card,lang)}
   </button>`).join('');
 }

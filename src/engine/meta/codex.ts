@@ -1,4 +1,5 @@
 import { allCards } from '../cards/catalog';
+import { resonances } from '../cards/resonances';
 import { sigilIds, sigils } from '../cards/sigils';
 import { enemies } from '../combat/enemies/catalog';
 import { reactionNames } from '../elements';
@@ -6,7 +7,7 @@ import { heroCatalog } from '../heroes';
 import { relics } from '../relics/catalog';
 import type { Reaction, Text } from '../types';
 
-export type CodexCategory = 'card' | 'relic' | 'sigil' | 'reaction' | 'enemy';
+export type CodexCategory = 'card' | 'relic' | 'sigil' | 'reaction' | 'enemy' | 'resonance';
 export interface CodexEntry {
   key: string;
   id: string;
@@ -38,6 +39,9 @@ export const codexEntries: CodexEntry[] = [
   }),
   ...relics.map(r=>entry('relic',r.id,r.name,r.description)),
   ...sigilIds.map(id=>entry('sigil',id,sigils[id].name,sigils[id].description)),
+  ...resonances.map(r => entry('resonance',r.id,r.name,{
+    zh: r.recipe.zh + '。' + r.description.zh, en: r.recipe.en + '. ' + r.description.en,
+  })),
   ...(Object.keys(reactions) as Reaction[]).map(id=>entry('reaction',id,reactionNames[id],reactions[id])),
   ...enemies.map(enemy => {
     const moves = [...enemy.pattern,...(enemy.phaseTwo ?? [])].map(i=>i.name);

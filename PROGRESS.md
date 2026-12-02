@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: Milestone 12
+- **Next Milestone**: Milestone 13
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -18,7 +18,7 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 9**: 蒙特卡洛 AI 牌手自动平衡压测与边界大审计
 - [x] **Milestone 10**: 全量生产版 Chrome Playwright E2E 回归与双语 README
 - [x] **Milestone 11**: 真实射程、免费步移、背刺与迈步接敌预览
-- [ ] **Milestone 12**: 14 种融合共鸣、传奇升华、主题遗物和收藏
+- [x] **Milestone 12**: 14 种融合共鸣、传奇升华、主题遗物和收藏
 - [ ] **Milestone 13**: 战术 AI、A0 与高阶调优、混沌与生产 Chrome 回归
 
 ## Changelog & Metrics
@@ -90,8 +90,16 @@ Update this file at the end of every milestone with completed items, test counts
 
 用 `git log -1 --format=%h --grep="^test: verify the production game in desktop and mobile Chrome$"` 可定位本阶段独立提交。
 
-### M11 · 战术射程与步移
+### M11 · `0cad5ff` · 战术射程与步移
 
 120 张基础牌逐张配置射程，只有三张高费稀有秘术可选全图。步移每回合恢复一次，冰缓时消耗 1 能量；预览在副本上结算落脚地形和敌方阶段。贴身或中距从敌人右侧攻击时伤害乘以 1.3，按整数向下取整。RD1 迁移保留永久牌、升级／融合边界与各战斗牌堆，新版存档会保留已经用掉的步数。
 
 双类型检查、457 项 Vitest（44 个文件）与生产构建通过。种子 9 实测 B2 不能直接推到 D2，按 D 进入 C2 后，显示并实际结算 13 点伤害，使目标抵达 E2。真实 Chrome 147 桌面与 390px 触屏共 30/30 通过，回归修复了触屏点选期间浏览器合成的鼠标悬浮事件意外撤销确认的问题。A0 150 局复验为剑士 49/50、织者 50/50、机关师 50/50，共 4,680 回合、1,765 场战斗，四类循环护栏均为 0。
+
+### M12 · 共鸣熔炉与传奇收藏
+
+14 种配方全部可用同一职业与中立牌池内的真实素材获得，分别验证了普通与传奇触发和预览一致性。互换「回钩索」与「裂地猛推」可在锁喉处决和幻影折跃之间切换。减费调谐降低 1 费，强化数值增加 2 点。第二／三幕远古熔炉共用整局一次升华额度，传奇开放第三个印记槽。六件主题遗物加入实际奖励池，图鉴扩至 259 个条目，名人堂保存合成实例。
+
+双类型检查、523 项 Vitest（50 个文件）、生产构建、150 局平衡基准及桌面／390px 共 30 项生产 Chrome 回归均通过。覆盖随身坩埚跨刷新配对、零费衍生牌打出后消散、满手进抽牌堆、音叉仅放大共鸣额外伤害，以及旧图鉴迁移。种子 14 的强化融合牌在下一场实际打出，预览斩杀、战利品页和永久牌组均验证一致。
+
+此时三职业 A0 各 50/50，1,765 场战斗、4,586 回合、573 次融合，四类护栏触发 0 次。使用同一组种子的前 10 个分别测试 A5、A10 时，两阶各 30/30 通关；这些结果作为 M13 调优前基线。

@@ -1,4 +1,5 @@
-import type { Card, HeroId } from '../cards/types';
+import { copyCard, type Card, type HeroId } from '../cards/types';
+import { isSavedCard } from '../run/saveValidation';
 import { heroes } from '../heroes';
 import type { RunState } from '../run/runState';
 import { achievements, type Achievement } from './achievements';
@@ -23,10 +24,11 @@ export interface Profile {
   discovered: string[];
   history: HistoryEntry[];
   dailyBest: HistoryEntry[];
+  mythicHall: Card[];
 }
 
 export function createProfile(): Profile {
-  return { version:1,nextAttempt:1,ascension:{vanguard:0,elementalist:0,artificer:0},achievements:[],discovered:[],history:[],dailyBest:[] };
+  return { version:1,nextAttempt:1,ascension:{vanguard:0,elementalist:0,artificer:0},achievements:[],discovered:[],history:[],dailyBest:[],mythicHall:[] };
 }
 
 /** Allocate an identity only when the local player actually starts an attempt. Simulation RNG is independent. */
@@ -48,6 +50,14 @@ function discover(profile: Profile, run: RunState): void {
     for (const s of c.sigils) record('sigil',s);
   };
   run.deck.forEach(card);
+  for (const owned of run.deck) {
+    if (owned.resonance) record('resonance',owned.resonance);
+    if (owned.mythic && !owned.temporary) {
+      const previous = profile.mythicHall.findIndex(c => c.id === owned.id);
+      if (previous === -1) profile.mythicHall.push(copyCard(owned));
+      else if (profile.mythicHall[previous].sigils.length < owned.sigils.length) profile.mythicHall[previous] = copyCard(owned);
+    }
+  }
   run.relics.forEach(id=>record('relic',id));
   run.reward?.cards.forEach(card);
   if (run.reward?.relic) record('relic',run.reward.relic);
@@ -59,6 +69,7 @@ function discover(profile: Profile, run: RunState): void {
   const battle = run.combat;
   if (!battle) return;
   battle.hand.forEach(card);
+  for (const c of [...battle.hand,...battle.drawPile,...battle.discardPile]) if (c.resonance) record('resonance',c.resonance);
   for (const unit of battle.units) if (unit.kind === 'enemy') record('enemy',unit.templateId);
   for (const event of battle.log) if (event.kind === 'reaction' && event.detail) record('reaction',event.detail);
 }
@@ -117,12 +128,14 @@ function validProfile(value: unknown): value is Profile {
     Array.isArray(value.discovered) && value.discovered.every(id=>typeof id==='string' && entries.has(id)) &&
     Array.isArray(value.achievements) && value.achievements.every(id=>typeof id==='string' && knownAchievements.has(id)) &&
     Array.isArray(value.history) && value.history.every(historyRow) && Array.isArray(value.dailyBest) &&
-    value.dailyBest.every(row=>historyRow(row) && record(row) && typeof row.dailyDate==='string');
+    value.dailyBest.every(row=>historyRow(row) && record(row) && typeof row.dailyDate==='string') &&
+    Array.isArray(value.mythicHall) && value.mythicHall.every(c=>isSavedCard(c) && c.mythic && !c.temporary);
 }
 
 export function readProfile(raw: string): Profile {
   try {
     const value: unknown = JSON.parse(raw);
+    if (record(value) && value.mythicHall === undefined) value.mythicHall = [];
     if (validProfile(value)) return value;
   } catch { /* Missing or damaged local journal. Gameplay saves are independent. */ }
   return createProfile();

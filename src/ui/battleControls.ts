@@ -1,3 +1,4 @@
+import { resonanceCatalog } from '../engine/cards/resonances';
 import type { Card } from '../engine/cards/types';
 import { cardRange, legalCardTargets, rangeTiles } from '../engine/cards/range';
 import { freeStep, freeStepTargets, previewFreeStep, stepsToReach } from '../engine/combat/freeStep';
@@ -74,11 +75,12 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     const card=state.hand[selected];
     let summary=card?card.name[lang]+' · '+(state.energy<cardEnergyCost(state,card)?t('能量不足','Insufficient energy'):t('没有合法目标','No legal targets')):
       touch?t('轻点手牌，再点目标查看预览','Tap a card, then a target to preview'):t('选择手牌，或查看绿色步移格','Choose a card or inspect a green step');
-    let forecast;
+    let forecast, triggered=false;
     if(aim?.kind==='cast' && card){
       const exact=previewCardPlay(state,selected,aim.pos);
       if(exact){
         forecast=previewView(state,exact,lang);
+        triggered=exact.events.some(e=>e.kind==='resonance' && e.detail===card.resonance);
         summary=card.name[lang]+' → '+coord(aim.pos)+' · '+forecast.summary;
       }
     }else if(aim?.kind==='outside' && card){
@@ -97,7 +99,22 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     }
     paintPreview(root,forecast);
     const hint=root.querySelector('.aim-readout');
-    if(hint) hint.textContent=summary;
+    if(hint) {
+      hint.textContent=summary;
+      if(card?.resonance && aim?.kind==='cast'){
+        const name='✦ '+resonanceCatalog[card.resonance].name[lang];
+        const term=document.createElement('span');
+        term.className='resonance-term';
+        if(triggered){
+          const [first,...rest]=summary.split(name);
+          hint.textContent=first;
+          for(const text of rest){term.textContent=name;hint.append(term.cloneNode(true),text);}
+        }else{
+          term.textContent=name+' · '+t('此目标不触发','Inactive on this target');
+          hint.append(' · ',term);
+        }
+      }
+    }
     const approachHint=root.querySelector<HTMLElement>('.approach-hint');
     if(approachHint) {
       approachHint.hidden=!plan.enables.length;

@@ -1,3 +1,4 @@
+import type { Card } from '../cards/types';
 import { samePos, WIDTH } from '../grid';
 import type { CombatEvent, Pos, Status, Text, Tile, Unit } from '../types';
 import { playCard } from './resolver';
@@ -28,6 +29,8 @@ export interface ActionPreview {
   events: CombatEvent[];
   energyDelta: number;
   freeStepsDelta?: number;
+  landingStrikeAfter?: number;
+  generatedCard?: { card: Card; pile: 'hand' | 'drawPile' };
   blockDelta: number;
   goldDelta: number;
 }
@@ -75,5 +78,13 @@ export function combatDifference(state: CombatState, simulated: CombatState): Ac
     energyDelta: simulated.energy - state.energy, blockDelta: getHero(simulated).block - getHero(state).block,
     goldDelta: (simulated.bonusGold ?? 0) - (state.bonusGold ?? 0),
   };
+  if ((simulated.landingStrike ?? 0) !== (state.landingStrike ?? 0)) forecast.landingStrikeAfter = simulated.landingStrike ?? 0;
+  const generated = forecast.events.find(e => e.kind === 'relic' && e.detail === 'pocket-crucible');
+  if (generated) {
+    for (const pile of ['hand','drawPile'] as const) {
+      const card = simulated[pile].find(c => c.temporary && c.id === generated.targetId);
+      if (card) { forecast.generatedCard = { card, pile }; break; }
+    }
+  }
   return forecast;
 }

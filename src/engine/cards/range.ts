@@ -24,6 +24,7 @@ const descriptions: Record<CardRange, Text> = {
 };
 
 export const cardRange = (card: Card): CardRange => card.range;
+export const meleeReach = (relics?:readonly string[]) => relics?.includes('longhaft-rune') ? 2 : 1;
 
 export function rangeDescription(card: RangeSpec): Text {
   if (card.range === 'HERO_ROW' && card.linePierce) {
@@ -47,7 +48,7 @@ function clearPath(board: BoardState, from: Pos, to: Pos): boolean {
 export function inRange(board: BoardState, hero: Unit, spec: RangeSpec, pos: Pos): boolean {
   if (!inBounds(pos)) return false;
   const distance = manhattan(hero.pos, pos);
-  if (spec.range === 'MELEE') return distance === 1;
+  if (spec.range === 'MELEE') return distance >= 1 && distance <= meleeReach(board.relics);
   if (spec.range === 'REACH_2') return distance >= 1 && distance <= 2;
   if (spec.range === 'AROUND_HERO') return distance <= 1;
   if (spec.range === 'RANGED_2_4') {

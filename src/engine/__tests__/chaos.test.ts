@@ -4,6 +4,7 @@ import { canFuse, canImprint, fuseCards, imprintCard } from '../cards/fusion';
 import { sigilIds } from '../cards/sigils';
 import { copyCard } from '../cards/types';
 import { createEncounter, type EncounterRank } from '../combat/enemies/encounters';
+import { freeStep, freeStepTargets } from '../combat/freeStep';
 import { endTurn, playCard, validTargets } from '../combat/resolver';
 import { createCombat, HAND_CAP, type CombatState } from '../combat/state';
 import { inBounds } from '../grid';
@@ -42,7 +43,7 @@ function encounter(id: number): CombatState {
   });
 }
 
-type Action = { index: number; pos: Pos; card: string } | 'end';
+type Action = { index: number; pos: Pos; card: string } | { step:Pos } | 'end';
 interface TurnRecord { actions: Action[]; snapshot: string }
 interface Coverage { plays: number; fused: number; summons: number; reactions: Set<string>; sigils: Set<string>; maxEvents: number }
 
@@ -83,6 +84,8 @@ function snapshot(state: CombatState): string {
 }
 
 function randomAction(state: CombatState, rng: PRNG): Action {
+  const steps=freeStepTargets(state);
+  if (steps.length && rng.chance(.24)) return {step:{...rng.pick(steps)}};
   if (rng.chance(.18)) return 'end';
   const playable = state.hand.map((card, index) => ({ card, index, targets: validTargets(state, index) }))
     .filter(move => move.targets.length);
@@ -98,6 +101,8 @@ function perform(state: CombatState, action: Action, reset: () => void, coverage
     const turn = state.turn;
     endTurn(state);
     if (state.outcome === 'active' && state.turn !== turn + 1) throw new Error('End turn did not advance');
+  } else if ('step' in action) {
+    if (!freeStep(state,action.step)) throw new Error('Illegal recorded tactical step');
   } else {
     const card = state.hand[action.index];
     if (card?.id !== action.card || !playCard(state, action.index, action.pos)) throw new Error('Illegal recorded card play');

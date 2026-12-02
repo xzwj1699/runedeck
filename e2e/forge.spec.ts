@@ -49,9 +49,11 @@ test('从真实遭遇走到熔炉，确认融合预览并在下一战打出永�
   }
   await expect(page.locator('.aim-readout')).toContainText(fusedName);
   await expect(page.locator('.trajectory line')).toHaveCount(1);
+  await expect(page.locator('.aim-readout')).toContainText('斩杀');
   await page.keyboard.press('Enter');
   await expect(hybrid).toHaveCount(0);
-  await page.locator('.piles [data-pile="discard"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-screen','reward');
+  await page.keyboard.press('u');
   await expect(page.locator('.pile-list strong').filter({ hasText: fusedName })).toHaveCount(1);
   await expect(page.locator('.pile-list em')).toHaveText('融合');
 });

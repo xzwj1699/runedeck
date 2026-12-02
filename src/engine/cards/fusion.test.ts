@@ -17,7 +17,8 @@ describe('fusion workbench', () => {
         const fused = fuseCards(base, catalyst);
         expect(fused).toEqual(fuseCards(base, catalyst));
         expect(fused.targeting).toBe(base.targeting);
-        expect(fused.effects.map(s => s.kind)).toEqual([...base.effects, ...catalyst.effects].map(s => s.kind));
+        const sequence = i === j ? base.effects : [...base.effects, ...catalyst.effects];
+        expect(fused.effects.map(s => s.kind)).toEqual(sequence.map(s => s.kind));
         expect(fused.sigils.length).toBeGreaterThan(0);
         expect(fused.name.zh).toContain(base.name.zh);
         expect(fused.name.en).toContain(base.name.en);
@@ -38,8 +39,9 @@ describe('fusion workbench', () => {
   it('caps costs at three, discounts a matched pair and keeps a zero-cost pair free', () => {
     const strike = template('strike'), dash = template('dash');
     expect(fuseCards(strike, strike).cost).toBe(1);
-    expect(fuseCards(strike, { ...strike, rarity: 'rare' }).cost).toBe(2);
-    expect(fuseCards({ ...strike, cost: 3 }, { ...strike, rarity: 'rare' }).cost).toBe(3);
+    const rare = { ...template('pommel'), rarity: 'rare' as const, cost: 1 };
+    expect(fuseCards(strike, rare).cost).toBe(2);
+    expect(fuseCards({ ...strike, cost: 3 }, rare).cost).toBe(3);
     expect(fuseCards(dash, dash).cost).toBe(0);
     expect(fuseCards(dash, strike).cost).toBe(1);
   });
@@ -57,7 +59,8 @@ describe('fusion workbench', () => {
     expect(playCard(state, 0, hero.pos)).toBe(true);
     expect(hero.hp).toBe(hero.maxHp);
     expect(hero.block).toBe(7);
-    expect(enemy.hp).toBe(enemy.maxHp - 10);
+    expect(fused.resonance).toBe('aegis-edge');
+    expect(enemy.hp).toBe(enemy.maxHp - 12); // 3 + 7 Block, plus 30% of that Block from Aegis Reprisal.
     fused.effects[0].amount = 100;
     expect(guard.effects[0].amount).toBe(7);
   });
@@ -75,7 +78,7 @@ describe('fusion workbench', () => {
   });
 
   it('keeps a shared enemy target locked through both halves after a lethal first strike', () => {
-    const fused = fuseCards(template('strike'), template('strike'));
+    const fused = fuseCards(template('strike'), template('pommel'));
     const state = createCombat(4, { deck: [fused] });
     const enemy = state.units[1];
     enemy.pos = { x: 2, y: 1 };

@@ -5,6 +5,7 @@ import { summonConstruct } from '../combat/constructs';
 import { inBounds, isRewardedDeath, step, unitAt } from '../grid';
 import type { CombatEvent, Unit } from '../types';
 import { relicCatalog, type Relic, type RelicHook, type RelicReward } from './catalog';
+import { fireCrucible } from './crucible';
 
 interface Trigger {
   event?: CombatEvent;
@@ -16,6 +17,9 @@ function qualifies(state: CombatState, relic: Relic, { event, card }: Trigger): 
   if (relic.filter === 'wounded') return getHero(state).hp * 2 <= getHero(state).maxHp;
   if (relic.filter === 'emptyEnergy') return state.energy === 0;
   if (relic.filter === 'fused') return card?.rarity === 'fused';
+  if (relic.filter === 'mythic') return card?.mythic === true;
+  if (relic.filter === 'resonant') return card?.resonance !== undefined;
+  if (relic.filter === 'longShot') return card?.type === 'attack' && (card.range === 'HERO_ROW' || card.range === 'RANGED_2_4');
   return card?.type === relic.filter || event?.detail === relic.filter;
 }
 
@@ -38,6 +42,7 @@ function glimmerTurret(state: CombatState, hero: Unit): void {
 
 type ApplyReward = (state: CombatState, hero: Unit, amount: number) => void;
 const rewards: Record<RelicReward, ApplyReward> = {
+  step: (state, _, amount) => { state.freeSteps += amount; },
   block(state, hero, amount) {
     hero.block += amount;
     state.log.push({ kind: 'block', unitId: hero.id, amount });
@@ -65,6 +70,11 @@ export function triggerRelics(state: CombatState, hook: RelicHook, trigger: Trig
   for (const id of state.relics) {
     const relic = relicCatalog.get(id);
     if (!relic || relic.hook !== hook || !qualifies(state, relic, trigger)) continue;
+    if (hook === 'passive') continue;
+    if (id === 'pocket-crucible') {
+      if (trigger.card) fireCrucible(state, trigger.card);
+      continue;
+    }
     if (relic.limit) {
       const counter = relic.limit === 'turn' ? state.turn : -1;
       if (state.relicCharges[id] === counter) continue;

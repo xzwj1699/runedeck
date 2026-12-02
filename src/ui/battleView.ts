@@ -19,9 +19,9 @@ export function battleView(state: CombatState, act: number, lang: Lang): string 
       <aside><section class="panel hero-panel"><div class="hero-title"><span class="hero-portrait">${tokenArt(hero.templateId,true)}</span><div><small>${t('当前英雄','Active hero')}</small><h2>${escape(hero.name[lang])}</h2></div></div>
         <div class="stat">${icon('heart')}${t('生命','Health')}<b>${hero.hp} / ${hero.maxHp}</b></div><div class="hp-track"><i style="width:${Math.max(0,hero.hp/hero.maxHp)*100}%"></i></div>
         <div class="stat">${icon('shield')}${t('格挡','Block')}<b>${hero.block}</b></div>
-        <div class="stat energy">${icon('spark')}${t('能量','Energy')}<b>${state.energy} / ${state.maxEnergy}</b></div>${statusText(hero,lang) ? `<small class="status-line">${statusText(hero,lang)}</small>` : ''}</section>${enemiesView(state,lang)}</aside></div>
+        <div class="stat energy">${icon('spark')}${t('能量','Energy')}<b>${state.energy} / ${state.maxEnergy}</b></div>${state.landingStrike?`<small class="resonance-term">${t('下次直接攻击穿甲并加伤','Next direct hit pierces and gains')} +${state.landingStrike}</small>`:''}${statusText(hero,lang) ? `<small class="status-line">${statusText(hero,lang)}</small>` : ''}</section>${enemiesView(state,lang)}</aside></div>
     <section class="hand"><div class="section-head"><h2>${icon('deck')}${t('手牌','Hand')} <small>${state.hand.length}</small></h2><div class="piles"><button data-pile="draw">${t('抽牌堆','Draw')} <b>${state.drawPile.length}</b></button><button data-pile="discard">${t('弃牌堆','Discard')} <b>${state.discardPile.length}</b></button></div></div>
-      <div class="hand-cards">${handView(state.hand,state.energy,lang,card => cardEnergyCost(state,card))}</div></section>
+      <div class="hand-cards">${handView(state.hand,state.energy,lang,card => cardEnergyCost(state,card),state.relics)}</div></section>
     <footer><div class="hotkeys"><kbd>1–9</kbd> ${t('选牌','Select')} <kbd>← →</kbd> ${t('选目标','Aim')} <kbd>↵</kbd> ${t('出牌','Play')} <kbd>WASD</kbd> ${t('步移','Step')} <kbd>M</kbd> ${t('预览步移','Inspect step')} <kbd>R</kbd> ${t('射程外敌人','Distant foes')} <kbd>Esc</kbd> ${t('取消','Cancel')}</div>
     <button class="primary" data-end>${t('结束回合','End turn')} <kbd>E</kbd> ${icon('arrow')}</button></footer>`;
 }

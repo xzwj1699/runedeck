@@ -2,11 +2,11 @@ import type { HeroId } from '../cards/types';
 import type { Text } from '../types';
 
 export type RelicRarity = 'common' | 'uncommon' | 'rare' | 'boss' | 'shop';
-export type RelicHook = 'onCombatStart' | 'onTurnStart' | 'onCardPlay' | 'onCollision' |
+export type RelicHook = 'passive' | 'onCombatStart' | 'onTurnStart' | 'onCardPlay' | 'onCollision' |
   'onReaction' | 'onKill' | 'onConstructSummon' | 'onTurnEnd';
-export type RelicReward = 'block' | 'draw' | 'energy' | 'heal' | 'gold' | 'counter' | 'poison' | 'chill' | 'turret';
+export type RelicReward = 'block' | 'draw' | 'energy' | 'heal' | 'gold' | 'counter' | 'poison' | 'chill' | 'turret' | 'step';
 export type RelicFilter = 'attack' | 'skill' | 'fused' | 'power' | 'emptyEnergy' | 'wounded' | 'wall' | 'unit' |
-  'MELT' | 'SUPERCONDUCT' | 'DETONATE' | 'OVERLOAD' | 'SHATTER';
+  'MELT' | 'SUPERCONDUCT' | 'DETONATE' | 'OVERLOAD' | 'SHATTER' | 'longShot' | 'resonant' | 'mythic';
 export interface Relic {
   id: string;
   name: Text;
@@ -22,6 +22,7 @@ export const starterRelics: Record<HeroId, string> = {
   vanguard: 'iron-bracer', elementalist: 'prism', artificer: 'clockwork-core',
 };
 const triggers: Record<RelicHook, Text> = {
+  passive: { zh: '持续生效', en: 'Always active' },
   onCombatStart: { zh: '战斗开始', en: 'At combat start' },
   onTurnStart: { zh: '回合开始', en: 'At turn start' },
   onCardPlay: { zh: '打出卡牌后', en: 'After playing a card' },
@@ -32,6 +33,8 @@ const triggers: Record<RelicHook, Text> = {
   onTurnEnd: { zh: '结束回合时', en: 'At turn end' },
 };
 const conditions: Record<RelicFilter, Text> = {
+  longShot:{zh:'同行或远程攻击牌',en:'Row or ranged attack'}, resonant:{zh:'共鸣牌',en:'Resonant card'},
+  mythic:{zh:'传奇牌',en:'Mythic card'},
   attack: { zh: '攻击牌', en: 'Attack cards' }, skill: { zh: '技艺牌', en: 'Skill cards' },
   fused: { zh: '融合牌', en: 'Fused cards' }, power: { zh: '能力牌', en: 'Power cards' },
   emptyEnergy: { zh: '剩余能量为零', en: 'with zero Energy' }, wounded: { zh: '生命不高于半数', en: 'at half HP or less' },
@@ -40,6 +43,7 @@ const conditions: Record<RelicFilter, Text> = {
   DETONATE: { zh: '爆燃', en: 'Detonate' }, OVERLOAD: { zh: '过载', en: 'Overload' }, SHATTER: { zh: '碎冰', en: 'Shatter' },
 };
 const gains: Record<RelicReward, Text> = {
+  step:{zh:'本回合步移',en:'tactical steps this turn'},
   block: { zh: '格挡', en: 'Block' }, draw: { zh: '抽牌', en: 'draw' }, energy: { zh: '能量', en: 'Energy' },
   heal: { zh: '回复生命', en: 'HP healed' }, gold: { zh: '战利金币', en: 'loot gold' },
   counter: { zh: '反击', en: 'retaliation' }, poison: { zh: '最近敌人中毒', en: 'Poison on nearest enemy' },
@@ -59,6 +63,15 @@ function relic(id: string, zh: string, en: string, rarity: RelicRarity, hook: Re
 }
 
 export const relics: Relic[] = [
+  { id:'pocket-crucible', name:{zh:'随身坩埚',en:'Pocket Crucible'}, rarity:'rare', hook:'onCardPlay', rewards:{},
+    description:{zh:'每场战斗首次打出两张满足共鸣配方的基础牌时，把其零费临时融合牌放入手牌，满手则置于抽牌堆顶。打出后消散。',en:'The first two compatible base cards played each battle create a free hybrid in hand, or on top of your draw pile if full. It exhausts on play.'} },
+  { id:'longhaft-rune', name:{zh:'长柄符文',en:'Longhaft Rune'}, rarity:'uncommon', hook:'passive', rewards:{},
+    description:{zh:'贴身牌的目标距离从 1 格延长到 2 格。背刺仍然生效。',en:'Melee cards can reach targets two tiles away and keep their backstab bonus.'} },
+  { id:'resonance-fork', name:{zh:'共鸣音叉',en:'Resonance Fork'}, rarity:'rare', hook:'passive', rewards:{},
+    description:{zh:'共鸣词条造成的额外伤害增加 35%，向下取整。',en:'Bonus damage from resonance increases by 35%, rounded down.'} },
+  relic('sightline-glass','观星照尺','Sightline Glass','uncommon','onCardPlay',{block:4},'turn','longShot'),
+  relic('echo-foil','回声金箔','Echo Foil','shop','onCardPlay',{draw:1},'turn','resonant'),
+  relic('mythic-spindle','玄金纺锤','Gilt Spindle','boss','onCardPlay',{step:1,energy:1},'battle','mythic'),
   relic('iron-bracer', '玄铁护腕', 'Blacksteel Bracer', 'common', 'onCollision', { block: 6, draw: 1 }, 'battle'),
   relic('prism', '三相棱晶', 'Trine Prism', 'common', 'onReaction', { energy: 1 }, 'turn'),
   relic('clockwork-core', '发条核心', 'Clockwork Core', 'common', 'onCombatStart', { turret: 1 }, 'battle'),

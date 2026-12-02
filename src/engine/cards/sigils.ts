@@ -36,11 +36,12 @@ export interface SigilContext {
   hero: Unit;
   target?: Unit;
   pos: Pos;
+  sigilPush?: (target: Unit) => void;
 }
 
-export function dealCardAttack(context: SigilContext, target: Unit, amount: number): void {
+export function dealCardAttack(context: SigilContext, target: Unit, amount: number, pierce = false): void {
   const { state, card } = context;
-  const piercing = card.sigils.includes('PIERCE');
+  const piercing = pierce || card.sigils.includes('PIERCE');
   const hit = (victim: Unit, power: number) => {
     const exposed = piercing && (victim.status?.vulnerable ?? 0) > 0;
     damage(state, victim, Math.floor(power * (exposed ? 1.5 : 1)), piercing);
@@ -66,9 +67,10 @@ const onResolve: Partial<Record<SigilId, SigilHook>> = {
   },
   CHILL: ({ state, pos }) => paintTile(state, pos, 'FROST'),
   VOLT: ({ state, pos }) => paintTile(state, pos, 'SHOCK', 3),
-  FORCE({ state, hero, target, card }) {
+  FORCE({ state, hero, target, card, sigilPush }) {
     if (target && !samePos(hero.pos, target.pos) && !card.effects.some(effect => effect.kind === 'PUSH')) {
-      push(state, target, toward(hero.pos, target.pos), 1);
+      if (sigilPush) sigilPush(target);
+      else push(state, target, toward(hero.pos, target.pos), 1);
     }
   },
 };

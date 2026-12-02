@@ -10,13 +10,13 @@ describe('the forge workbench', () => {
     const deck = galleryDeck();
     const choice = legalChoice(deck,{...defaultChoice(),base:1,catalyst:1});
     expect(choice.base).not.toBe(choice.catalyst);
-    const result = fuseCards(deck[choice.base],deck[choice.catalyst]);
+    const result = fuseCards(deck[choice.base],deck[choice.catalyst],choice.refinement);
     for (const lang of ['zh','en'] as const) {
       const panel = forgeView(deck,choice,lang,'OK');
       expect(panel).toContain(result.name[lang]);
       expect(panel).toContain(sigils[result.sigils[0]].name[lang]);
     }
-    expect(fuseDeck(deck,choice.base,choice.catalyst)).toEqual(result);
+    expect(fuseDeck(deck,choice.base,choice.catalyst,choice.refinement)).toEqual(result);
     const battle = createGalleryCombat(86,deck);
     expect([...battle.drawPile,...battle.hand]).toContainEqual(result);
     expect(handView([result],3,'zh')).toContain('融合');

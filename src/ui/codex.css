@@ -28,3 +28,15 @@
 .achievement-notices {position:fixed;bottom:16px;right:16px;z-index:12;max-width:min(350px,90vw);pointer-events:none;display:grid;gap:6px}
 .achievement-toast {padding:10px 14px;color:#f0dfba;background:#35372af0;border:1px solid var(--gold);border-radius:5px}
 @media(max-width:640px){.award-grid {grid-template-columns:1fr}.daily-entry {align-items:start;flex-direction:column}.codex-tabs button {padding:5px;font-size:12px}.codex-filters {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.resonance-library h3 {margin:12px 0 7px;color:#ead29b;font-family:"Songti SC",Georgia,serif}
+.resonance-library h3 small {font:11px system-ui;color:var(--faint)}
+.resonance-library .codex-entries {max-height:36vh}
+.recipe-facts {padding-left:15px}
+.recipe-facts dt {font-weight:600}
+.hall-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}
+.hall-cards article {padding:9px;border-radius:4px;min-width:0;overflow-wrap:anywhere}
+.hall-cards .card-art {height:56px}
+.hall-cards h4 {margin:4px 0;color:#f3d897}
+.hall-cards p,.hall-cards small {font-size:11px;line-height:1.6}
+.journal-tools {display:flex;align-items:center;gap:5px}
+.journal-tools [data-book-lang] {font:11px system-ui;padding:4px 6px}

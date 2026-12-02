@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { matchResonance } from '../cards/resonances';
 import { copyCard } from '../cards/types';
 import { vanguardCards } from '../cards/vanguard';
 import { endTurn, playCard } from '../combat/resolver';
@@ -9,22 +10,25 @@ import type { CombatEvent } from '../types';
 
 describe('relic library', () => {
   it('has sixty distinct relics, five tiers, unique bilingual names and three exclusive starters', () => {
-    expect(relicCatalog.size).toBe(60);
-    expect(new Set(relics.map(r => r.name.zh)).size).toBe(60);
-    expect(new Set(relics.map(r => r.description.en)).size).toBe(60);
+    expect(relicCatalog.size).toBe(66);
+    expect(new Set(relics.map(r => r.name.zh)).size).toBe(66);
+    expect(new Set(relics.map(r => r.description.en)).size).toBe(66);
     expect(new Set(relics.map(r => r.rarity)).size).toBe(5);
-    expect(relicPool()).toHaveLength(57);
+    expect(relicPool()).toHaveLength(63);
     for (const id of Object.values(starterRelics)) expect(relicPool().some(r => r.id === id)).toBe(false);
     const shops = relicPool('shop');
     expect(relicPool('shop', [shops[0].id])).toEqual(shops.slice(1));
   });
-  it.each(relics.map(r => [r.id, r] as const))('%s grants the stated gains only on its configured hook', (_, relic) => {
+  it.each(relics.filter(r=>r.hook!=='passive' && r.id!=='pocket-crucible').map(r => [r.id, r] as const))('%s grants the stated gains only on its configured hook', (_, relic) => {
     const state = createCombat(42), hero = getHero(state);
     state.relics = [relic.id];
     state.energy = 0; hero.hp = 20;
     state.hand = [];
     const card = copyCard(vanguardCards[0]);
     if (relic.filter === 'skill' || relic.filter === 'power') card.type = relic.filter;
+    if (relic.filter === 'longShot') card.range = 'HERO_ROW';
+    if (relic.filter === 'mythic') card.mythic = true;
+    if (relic.filter === 'resonant') card.resonance = matchResonance(card,card)!;
     if (relic.filter === 'fused') card.rarity = 'fused';
     const event: CombatEvent = { kind: 'reaction', detail: relic.filter };
     const before = cloneCombat(state);
@@ -38,6 +42,7 @@ describe('relic library', () => {
     expect(state.energy).toBe(reward.energy ?? 0);
     expect(state.hand.length).toBe(reward.draw ?? 0);
     expect(state.bonusGold ?? 0).toBe(reward.gold ?? 0);
+    expect(state.freeSteps - before.freeSteps).toBe(reward.step ?? 0);
     expect(state.counter ?? 0).toBe(reward.counter ?? 0);
     expect(enemy.status?.chill ?? 0).toBe(reward.chill ?? 0);
     expect(enemy.status?.poison ?? 0).toBe(reward.poison ?? 0);

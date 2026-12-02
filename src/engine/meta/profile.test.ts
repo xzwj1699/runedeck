@@ -28,10 +28,10 @@ function completed(profile: Profile, run: RunState, won: boolean): void {
 
 describe('progress journal', () => {
   it('indexes the complete bilingual catalogs and normalizes multi-word queries and category filters', () => {
-    expect(codexEntries).toHaveLength(239);
-    expect(new Set(codexEntries.map(e=>e.key)).size).toBe(239);
+    expect(codexEntries).toHaveLength(259);
+    expect(new Set(codexEntries.map(e=>e.key)).size).toBe(259);
     expect(searchCodex('','card')).toHaveLength(120);
-    expect(searchCodex('','relic')).toHaveLength(60);
+    expect(searchCodex('','relic')).toHaveLength(66);
     expect(searchCodex('','sigil')).toHaveLength(12);
     expect(searchCodex('','reaction')).toHaveLength(5);
     expect(searchCodex('','enemy')).toHaveLength(42);

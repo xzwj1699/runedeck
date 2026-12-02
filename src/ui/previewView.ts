@@ -1,3 +1,4 @@
+import { resonances } from '../engine/cards/resonances';
 import type { ActionPreview } from '../engine/combat/preview';
 import type { CombatState } from '../engine/combat/state';
 import { reactionNames, tileNames } from '../engine/elements';
@@ -28,6 +29,13 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
   for (const e of preview.events) {
     if (e.kind === 'move' && e.from && e.to) {
       paths.push(`<line x1="${e.from.x*100+50}" y1="${e.from.y*100+50}" x2="${e.to.x*100+50}" y2="${e.to.y*100+50}" marker-end="url(#trajectory-tip)"/>`);
+    } else if (e.kind === 'resonance') {
+      const entry=resonances.find(r=>r.id===e.detail);
+      if(entry){
+        const label='✦ '+entry.name[lang];
+        if(e.to) add(e.to,label);
+        text.push(label);
+      }
     } else if (e.kind === 'backstab') {
       const target=state.units.find(u=>u.id===e.targetId || u.id===e.unitId);
       const label=t('背刺 +30%','Backstab +30%');
@@ -88,6 +96,14 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
   }
   const drawn = preview.events.filter(e => e.kind === 'draw').reduce((n,e) => n + (e.amount ?? 0), 0);
   if (drawn) text.push(t('抽牌','Draw') + ' +' + drawn);
+  if (preview.landingStrikeAfter!==undefined) {
+    text.push(t('待用穿甲加伤','Next piercing hit bonus')+' '+(state.landingStrike??0)+'→'+preview.landingStrikeAfter);
+  }
+  if(preview.generatedCard){
+    const {card,pile}=preview.generatedCard;
+    const location=pile==='hand'?t('加入手牌','to hand'):t('加入抽牌堆','to draw pile');
+    text.push(t('熔炉生成','Crucible forges')+' '+card.name[lang]+' · '+card.cost+t(' 能量',' Energy')+' · '+location);
+  }
   if (preview.freeStepsDelta) text.push(t('步数','Steps')+' '+signed(preview.freeStepsDelta));
   if (preview.goldDelta) text.push(t('金币','Gold') + ' ' + signed(preview.goldDelta));
   text.push(t('能量','Energy') + ' ' + state.energy + '→' + (state.energy + preview.energyDelta));
@@ -99,6 +115,6 @@ export function paintPreview(root: HTMLElement, view?: PreviewView): void {
   if (!view) return;
   if (view.trajectories) root.querySelector('.grid')?.insertAdjacentHTML('beforeend', view.trajectories);
   for (const [i, labels] of view.badges) {
-    root.querySelector(`[data-cell="${i}"]`)?.insertAdjacentHTML('beforeend', `<span class="forecast" aria-hidden="true">${labels.map(s => `<b>${escape(s)}</b>`).join('')}</span>`);
+    root.querySelector(`[data-cell="${i}"]`)?.insertAdjacentHTML('beforeend', `<span class="forecast" aria-hidden="true">${labels.map(s => `<b${s.startsWith('✦ ')?' class="resonance-impact"':''}>${escape(s)}</b>`).join('')}</span>`);
   }
 }

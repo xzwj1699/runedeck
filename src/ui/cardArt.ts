@@ -42,7 +42,7 @@ export function cardArt(card:Card):string {
   const seed=hash(card.id);
   const element=card.effects.find(effect=>effect.tile && elementMotifs[effect.tile])?.tile;
   const motif=element && elementMotifs[element];
-  const ink=inks[card.hero];
+  const ink=card.mythic?{paper:'#161511',shadow:'#080908',edge:'#ad8742',light:'#ffe3a2'}:inks[card.hero];
   const light=motif?.color ?? ink.light;
   const fused=card.rarity==='fused';
   const stars=Array.from({length:12},(_,i)=>{
@@ -50,12 +50,12 @@ export function cardArt(card:Card):string {
     return `<circle cx="${5+n%139}" cy="${5+(n>>>12)%58}" r="${n%4===0?1.1:.6}"/>`;
   }).join('');
   const rays=Array.from({length:9},(_,i)=>`<path transform="rotate(${i*40+seed%28} 76 34)" d="m76 5 1 3-1 3-1-3Z"/>`).join('');
-  const foil=fused ? `<path fill="none" stroke="#d8ba80" d="m1 17 14-14h117l17 14v34l-14 14H17L1 50Z"/><path fill="none" stroke="#9cc8bc" d="M4 22 20 6h28m56 56h23l18-18"/><path fill="none" stroke="#dba3b5" d="M5 43 23 61h19m66-54h22l15 15"/>` : '';
+  const foil=card.mythic ? `<g fill="none" stroke="#d3ab62"><path stroke-width="2" d="M2 16 16 2h118l14 14v36l-14 14H16L2 52Z"/><path d="m5 22 15-16h29m53 0h29l13 14m0 27-13 16h-29m-53 0H20L5 46"/><path d="m110 29 7 5-7 5-7-5Zm11 0 7 5-7 5-7-5Z"/></g>` : fused ? `<path fill="none" stroke="#d8ba80" d="m1 17 14-14h117l17 14v34l-14 14H17L1 50Z"/><path fill="none" stroke="#9cc8bc" d="M4 22 20 6h28m56 56h23l18-18"/><path fill="none" stroke="#dba3b5" d="M5 43 23 61h19m66-54h22l15 15"/>` : '';
   const stamp=motif ? `<g transform="translate(93 34) scale(.29) translate(-76 -34)">${symbols[card.type]}</g>` : '';
   const main=motif?.shape ?? symbols[card.type];
   // Stroke-only incisions keep the silhouettes readable at hand-card size.
   const engrave=(shape:string)=>shape.replaceAll('class="cut"',`fill="none" stroke="${ink.shadow}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`);
-  return `<svg class="card-art${fused?' foil':''}" viewBox="0 0 150 68" aria-hidden="true" focusable="false"><rect x="1" y="1" width="148" height="66" rx="2" fill="${ink.paper}"/><path fill="${ink.shadow}" opacity=".6" d="M0 47 28 26l10 6 17-17 21 23 21-17 12 8 18-16 23 23v32H0Z"/>
+  return `<svg class="card-art${card.mythic?' mythic-art':fused?' foil':''}" viewBox="0 0 150 68" aria-hidden="true" focusable="false"><rect x="1" y="1" width="148" height="66" rx="2" fill="${ink.paper}"/><path fill="${ink.shadow}" opacity=".6" d="M0 47 28 26l10 6 17-17 21 23 21-17 12 8 18-16 23 23v32H0Z"/>
     <g fill="${light}" opacity=".58">${stars}</g><g fill="none" stroke="${ink.edge}" opacity=".55"><circle cx="76" cy="34" r="27"/><circle cx="76" cy="34" r="23" stroke-dasharray="${3+seed%5} 4"/><path d="M5 34h13m22 0h8m57 0h19l12-10m-12 10 12 10"/><g opacity=".8">${seal[card.hero]}</g></g>
     <g fill="${light}">${rays}<g transform="rotate(${(seed%11)-5} 76 34)">${engrave(main)}</g>${engrave(stamp)}</g>${foil}</svg>`;
 }

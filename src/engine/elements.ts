@@ -54,9 +54,7 @@ const reactionEffects: Record<PaintReaction, ReactionHandler> = {
     }
   },
   DETONATE(state, center, target) {
-    const stacks = target?.status?.poison ?? 0;
-    if (target) addStatus(target, 'poison', -stacks);
-    for (const unit of cross(state, center)) damage(state, unit, stacks * 2);
+    detonatePoison(state, center, target);
   },
   OVERLOAD(state, center) {
     const victims = cross(state, center);
@@ -67,15 +65,19 @@ const reactionEffects: Record<PaintReaction, ReactionHandler> = {
   },
 };
 
+export function detonatePoison(state: BoardState, center: Pos, target?: Unit, multiplier = 1): void {
+  const stacks = target?.status?.poison ?? 0;
+  if (target) addStatus(target, 'poison', -stacks);
+  for (const unit of cross(state, center)) damage(state, unit, Math.floor(stacks * 2 * multiplier));
+}
+
 /** A conductor can branch or loop. Visit every conductive tile at most once. */
-export function conductiveShock(state: BoardState, origin: Pos, amount = 5): void {
-  if (tileAt(state, origin) !== 'SHOCK') return;
+export function visitConduit(state: BoardState, origin: Pos, visit: (pos: Pos) => void): void {
   const queue = [origin];
   const visited = new Set<number>([origin.y * WIDTH + origin.x]);
   for (let i = 0; i < queue.length; i++) {
     const pos = queue[i];
-    const unit = unitAt(state, pos);
-    if (unit) damage(state, unit, amount);
+    visit(pos);
     for (const neighbor of neighbors(pos)) {
       const key = neighbor.y * WIDTH + neighbor.x;
       if (visited.has(key) || tileAt(state, neighbor) !== 'SHOCK') continue;
@@ -83,6 +85,14 @@ export function conductiveShock(state: BoardState, origin: Pos, amount = 5): voi
       queue.push(neighbor);
     }
   }
+}
+
+export function conductiveShock(state: BoardState, origin: Pos, amount = 5): void {
+  if (tileAt(state, origin) !== 'SHOCK') return;
+  visitConduit(state, origin, pos => {
+    const unit = unitAt(state, pos);
+    if (unit) damage(state, unit, amount);
+  });
 }
 
 /** Paint impacts resolve one reaction, then the incoming element contacts the tile's occupant. */

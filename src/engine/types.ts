@@ -47,7 +47,7 @@ export interface Unit {
 }
 
 export interface CombatEvent {
-  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw' | 'reaction' | 'tile' | 'status' | 'summon' | 'relic' | 'phase' | 'affix' | 'vanish' | 'free-step' | 'backstab';
+  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw' | 'reaction' | 'tile' | 'status' | 'summon' | 'relic' | 'phase' | 'affix' | 'vanish' | 'free-step' | 'backstab' | 'resonance';
   unitId?: string;
   targetId?: string;
   amount?: number;
@@ -58,6 +58,7 @@ export interface CombatEvent {
 
 export interface BoardState {
   units: Unit[];
+  relics?: readonly string[];
   tiles?: Tile[];
   bonusGold?: number;
   collisionMultiplier?: number;

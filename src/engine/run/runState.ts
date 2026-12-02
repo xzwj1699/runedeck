@@ -1,5 +1,5 @@
-import { fuseDeck, imprintDeck } from '../cards/fusion';
-import { copyCard, type Card, type HeroId, type SigilId } from '../cards/types';
+import { canElevate, elevateCard, fuseDeck, imprintDeck } from '../cards/fusion';
+import { copyCard, type Card, type HeroId, type Refinement, type SigilId } from '../cards/types';
 import { heroCatalog } from '../heroes';
 import { createEncounter, type EncounterRank } from '../combat/enemies/encounters';
 import { createCombat, getHero, type CombatState } from '../combat/state';
@@ -36,6 +36,7 @@ export interface RunState {
   eventId?: string;
   shop?: Shop;
   forgeUsed?: { fusion: boolean; imprint: boolean };
+  mythicUsed?: boolean;
 }
 
 export interface ChallengeOptions { ascension?: number; daily?: string }
@@ -181,7 +182,7 @@ export function rest(run: RunState): boolean {
 
 export function upgrade(run: RunState, index: number): boolean {
   const original = run.deck[index];
-  if (run.phase !== 'campfire' || !original || original.upgraded || original.type === 'status' || original.type === 'curse') return false;
+  if (run.phase !== 'campfire' || !original || original.temporary || original.upgraded || original.type === 'status' || original.type === 'curse') return false;
   const card = copyCard(original);
   card.upgraded = true;
   card.name = { zh: card.name.zh + '＋', en: card.name.en + '+' };
@@ -195,9 +196,9 @@ export function upgrade(run: RunState, index: number): boolean {
   return leaveRoom(run);
 }
 
-export function forgeFuse(run: RunState, a: number, b: number): boolean {
+export function forgeFuse(run: RunState, a: number, b: number, refinement: Refinement = 'power'): boolean {
   if (run.phase !== 'campfire' && (run.phase !== 'forge' || !run.forgeUsed || run.forgeUsed.fusion)) return false;
-  if (!fuseDeck(run.deck, a, b)) return false;
+  if (!fuseDeck(run.deck, a, b, refinement)) return false;
   if (run.forgeUsed) run.forgeUsed.fusion = true;
   else leaveRoom(run);
   return true;
@@ -206,5 +207,18 @@ export function forgeFuse(run: RunState, a: number, b: number): boolean {
 export function forgeImprint(run: RunState, index: number, sigil: SigilId): boolean {
   if (run.phase !== 'forge' || !run.forgeUsed || run.forgeUsed.imprint || !imprintDeck(run.deck, index, sigil)) return false;
   run.forgeUsed.imprint = true;
+  return true;
+}
+
+export function canForgeElevate(run: RunState, index: number): boolean {
+  const card = run.deck[index];
+  return run.phase === 'forge' && !!run.forgeUsed && (run.act === 2 || run.act === 3) &&
+    !run.mythicUsed && Number.isInteger(index) && !!card && canElevate(card);
+}
+
+export function forgeElevate(run: RunState, index: number): boolean {
+  if (!canForgeElevate(run, index)) return false;
+  run.deck[index] = elevateCard(run.deck[index]);
+  run.mythicUsed = true;
   return true;
 }

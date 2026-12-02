@@ -13,6 +13,7 @@ export const HAND_CAP = 9;
 export const TURN_DRAW = 5;
 
 export interface CombatState extends BoardState {
+  landingStrike?: number;
   tiles: Tile[];
   relics: string[];
   relicCharges: Record<string, number>;
@@ -30,6 +31,7 @@ export interface CombatState extends BoardState {
   hand: Card[];
   drawPile: Card[];
   discardPile: Card[];
+  crucibleMaterials?: Card[];
 }
 
 export interface CombatOptions {

@@ -1,4 +1,7 @@
 import type { ConstructKind, Text, Tile } from '../types';
+import type { ResonanceId } from './resonances';
+
+export type Refinement = 'discount' | 'power';
 
 export type HeroId = 'vanguard' | 'elementalist' | 'artificer';
 export type Rarity = 'starter' | 'common' | 'uncommon' | 'rare' | 'fused';
@@ -18,6 +21,8 @@ export interface EffectStep extends Partial<RangeSpec> {
   construct?: ConstructKind;
   shape?: 'row' | 'cross';
   amount: number;
+  /** Value before the Twinned resonance multiplier. */
+  resonanceBase?: number;
   perEnergy?: boolean;
   domino?: boolean;
   tile?: Tile;
@@ -40,6 +45,10 @@ export interface Card extends RangeSpec {
   sigils: SigilId[];
   upgraded: boolean;
   fusedFrom?: [string, string];
+  resonance?: ResonanceId;
+  refinement?: Refinement;
+  mythic?: boolean;
+  temporary?: boolean;
   endTurnPenalty?: { hp?: number; energy?: number };
 }
 

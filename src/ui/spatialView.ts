@@ -1,5 +1,5 @@
 import type { Card } from '../engine/cards/types';
-import { cardRange, rangeDescription, rangeNames } from '../engine/cards/range';
+import { cardRange, meleeReach, rangeDescription, rangeNames } from '../engine/cards/range';
 import { freeStepCost, freeStepTargets, type FreeStepPreview } from '../engine/combat/freeStep';
 import { getHero, type CombatState } from '../engine/combat/state';
 import { tileNames } from '../engine/elements';
@@ -21,7 +21,11 @@ export function rangeLabel(card:Card,lang:Lang):string {
   const lob=type==='RANGED_2_4' && card.lob ? t(' · 越障',' · lob') : '';
   return text+lob;
 }
-export function rangeBadge(card:Card,lang:Lang):string {
+export function rangeBadge(card:Card,lang:Lang,relics:readonly string[]=[]):string {
+  if(cardRange(card)==='MELEE' && meleeReach(relics)>1) {
+    const t=tr(lang),label=t('贴身1→2','Melee 1→2');
+    return `<span class="range-badge extended" data-range="MELEE" title="${t('长柄符文使贴身射程延长至 2 格，保留背刺。','Longhaft Rune extends melee range to 2 tiles and preserves backstab.')}">${label}</span>`;
+  }
   return `<span class="range-badge" data-range="${cardRange(card)}" title="${escape(rangeDescription(card)[lang])}">${escape(rangeLabel(card,lang))}</span>`;
 }
 export function stepControlView(state:CombatState,lang:Lang):string {

@@ -1,4 +1,5 @@
 import { pulseConstructs, summonConstruct } from './constructs';
+import { afterMove, afterPull, afterSummon, beginResonance, elementalContact, finishResonance, resonantHit, resonantPush, type ResonantContext } from './resonanceEffects';
 import { detonateConstruct } from './constructImpact';
 import { intentTiles } from './enemies/intentGeometry';
 import { executeIntent, resolveAffixes } from './enemies/intents';
@@ -6,10 +7,10 @@ export { executeIntent } from './enemies/intents';
 import { processRelicEvents, triggerRelics } from '../relics/hooks';
 import { cells, legalCardTargets, manhattan } from '../cards/range';
 import { adaptCatalyst } from '../cards/fusion';
-import { dealCardAttack, runSigils, type SigilContext } from '../cards/sigils';
+import { dealCardAttack, runSigils } from '../cards/sigils';
 import type { Card, EffectStep, RangeSpec, TargetRule } from '../cards/types';
 import { attackAmount, blockAmount, moveSurcharge, neighbors, paintTile, turnEndTerrain, turnStartTerrain } from '../elements';
-import { damage, inBounds, moveUnit, pull, push, samePos, swap, toward, unitAt } from '../grid';
+import { damage, inBounds, moveUnit, pull, samePos, swap, unitAt } from '../grid';
 import type { Pos, Unit } from '../types';
 import { drawCards, getHero, refreshOutcome, startTurn, type CombatState } from './state';
 
@@ -24,26 +25,29 @@ export function validTargets(state: CombatState, handIndex: number): Pos[] {
   return legalCardTargets(state,getHero(state),card);
 }
 
-interface EffectContext extends SigilContext {
+interface EffectContext extends ResonantContext {
   geometry: RangeSpec;
   scale: number;
   spent: number;
 }
 
-function attack(context: EffectContext, victim: Unit, base: number): void {
+function attack(context: EffectContext, victim: Unit, base: number, twinBonus = 0): void {
   if (victim.hp <= 0) return;
   const power = attackAmount(context.state, context.hero, base) * context.scale;
   const rear = (context.geometry.range === 'MELEE' || context.geometry.range === 'REACH_2') &&
     victim.kind === 'enemy' && context.hero.pos.x > victim.pos.x;
   const amount = Math.floor(power * (rear ? 1.3 : 1));
-  if (rear) context.state.log.push({ kind:'backstab', unitId:context.hero.id, targetId:victim.id, to:{...victim.pos}, amount });
-  dealCardAttack(context, victim, amount);
+  const landing = context.state.landingStrike ?? 0;
+  if (landing) delete context.state.landingStrike;
+  const strength = resonantHit(context, victim, amount, context.scale, twinBonus) + landing;
+  if (rear) context.state.log.push({ kind:'backstab', unitId:context.hero.id, targetId:victim.id, to:{...victim.pos}, amount:strength });
+  dealCardAttack(context, victim, strength, landing > 0);
 }
 
 type EffectHandler = (context: EffectContext, step: EffectStep) => void;
 const effects: Record<EffectStep['kind'], EffectHandler> = {
   GAIN_STEP: ({ state }, effect) => { state.freeSteps += effect.amount; },
-  SUMMON: ({ state, pos }, effect) => { if (effect.construct) summonConstruct(state, pos, effect.construct, effect.amount); },
+  SUMMON: (ctx, effect) => { if (effect.construct) afterSummon(ctx, summonConstruct(ctx.state, ctx.pos, effect.construct, effect.amount)); },
   OVERCHARGE: ({ target }, effect) => {
     if (target?.kind === 'construct' && target.hp > 0) target.charge = (target.charge ?? 0) + effect.amount;
   },
@@ -52,20 +56,27 @@ const effects: Record<EffectStep['kind'], EffectHandler> = {
       if (unit.kind === 'construct' && unit.hp > 0) detonateConstruct(state, unit, effect.amount);
     }
   },
-  SET_TILE: ({ state, pos }, effect) => {
+  SET_TILE: (ctx, effect) => {
+    const { state, pos } = ctx;
     if (!effect.tile) return;
     const area = effect.shape === 'row' ? cells.filter(p => p.y === pos.y) :
       effect.shape === 'cross' ? [pos, ...neighbors(pos)] : [pos];
-    for (const tile of area) paintTile(state, tile, effect.tile);
+    for (const tile of area) {
+      elementalContact(ctx, tile);
+      paintTile(state, tile, effect.tile);
+    }
   },
-  DAMAGE: (ctx, effect) => { if (ctx.target) attack(ctx, ctx.target, effect.amount); },
-  BLOCK_SLAM: (ctx, effect) => { if (ctx.target) attack(ctx, ctx.target, ctx.hero.block + effect.amount); },
+  DAMAGE: (ctx, effect) => { if (ctx.target) attack(ctx, ctx.target, effect.amount, effect.amount - (effect.resonanceBase ?? effect.amount)); },
+  BLOCK_SLAM: (ctx, effect) => { if (ctx.target) attack(ctx, ctx.target, ctx.hero.block + effect.amount, effect.amount - (effect.resonanceBase ?? effect.amount)); },
   ROW_DAMAGE: (ctx, effect) => {
     for (const unit of ctx.state.units) {
       if (unit.kind !== 'enemy' || unit.hp <= 0) continue;
       const hit = ctx.geometry.range === 'AROUND_HERO' ? manhattan(unit.pos,ctx.hero.pos) === 1 :
         ctx.geometry.range === 'HERO_ROW' && !ctx.geometry.linePierce ? unit === ctx.target : unit.pos.y === ctx.pos.y;
-      if (hit) attack(ctx, unit, effect.amount);
+      if (hit) {
+        if (ctx.frame?.id === 'tidal-push') ctx.frame.row.add(unit);
+        attack(ctx, unit, effect.amount, effect.amount - (effect.resonanceBase ?? effect.amount));
+      }
     }
   },
   COUNTER: ({ state }, effect) => { state.counter = (state.counter ?? 0) + effect.amount; },
@@ -74,11 +85,16 @@ const effects: Record<EffectStep['kind'], EffectHandler> = {
     hero.block += amount;
     state.log.push({ kind: 'block', unitId: hero.id, amount });
   },
-  MOVE: ({ state, hero, pos }) => { moveUnit(state, hero, pos); },
-  PUSH: ({ state, hero, target, card }, effect) => {
-    if (target) push(state, target, toward(hero.pos, target.pos), effect.amount + Number(card.sigils.includes('FORCE')), effect.domino);
+  MOVE: ctx => { if (moveUnit(ctx.state, ctx.hero, ctx.pos)) afterMove(ctx); },
+  PUSH: (ctx, effect) => {
+    if (ctx.target) resonantPush(ctx, ctx.target, effect.amount + Number(ctx.card.sigils.includes('FORCE')), effect.domino);
   },
-  PULL: ({ state, hero, target }, effect) => { if (target) pull(state, target, hero.pos, effect.amount); },
+  PULL: (ctx, effect) => {
+    if (!ctx.target) return;
+    const previous = manhattan(ctx.target.pos, ctx.hero.pos);
+    pull(ctx.state, ctx.target, ctx.hero.pos, effect.amount);
+    afterPull(ctx, ctx.target, previous);
+  },
   SWAP: ({ state, hero, target }) => { if (target) swap(state, hero, target); },
   GAIN_ENERGY: ({ state }, effect) => { state.energy += effect.amount; },
   DRAW: ({ state }, effect) => { drawCards(state, effect.amount); },
@@ -109,29 +125,31 @@ function resolveEffects(context: EffectContext, logStart: number): void {
     }
     if (catalyst) effects[effect.kind](catalyst, effect);
   }
-  runSigils(context, 'resolve', logStart);
+  runSigils(context.frame ? { ...context, sigilPush: unit => resonantPush(context, unit, 1) } : context, 'resolve', logStart);
 }
 
 export function playCard(state: CombatState, handIndex: number, pos: Pos): boolean {
   if (!inBounds(pos) || !validTargets(state, handIndex).some(target => samePos(target, pos))) return false;
   const [card] = state.hand.splice(handIndex, 1);
   const spent = cardEnergyCost(state, card);
-  const context = { spent, scale: 1, state, card, geometry:card, hero: getHero(state), target: unitAt(state, pos), pos: { ...pos } };
+  const context: EffectContext = { spent, scale: 1, state, card, geometry:card, hero: getHero(state), target: unitAt(state, pos), pos: { ...pos } };
+  context.frame = beginResonance(context);
   state.energy -= spent;
   state.log.push({ kind: 'play', unitId: context.hero.id, detail: card.id, to: { ...pos } });
   const logStart = state.log.length;
   resolveEffects(context, logStart);
-  if (card.sigils.includes('ECHO') && state.echoTurn !== state.turn) {
+  if ((card.sigils.includes('ECHO') || card.resonance === 'colossus') && state.echoTurn !== state.turn) {
     state.echoTurn = state.turn;
     resolveEffects({ ...context, scale: 0.6 }, logStart);
   }
+  finishResonance(context);
   if (card.sigils[0]) state.lastSigil = card.sigils[0];
   else delete state.lastSigil;
   resolveAffixes(state, logStart, true);
   runSigils(context, 'afterPlay', logStart);
   processRelicEvents(state, logStart);
   triggerRelics(state, 'onCardPlay', { card });
-  state.discardPile.push(card);
+  if (!card.temporary) state.discardPile.push(card);
   refreshOutcome(state);
   return true;
 }

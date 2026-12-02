@@ -96,3 +96,19 @@ textarea {width:100%;margin:10px 0;resize:vertical;overflow-wrap:anywhere}
 .tile.aim {outline:2px solid #f3d9a3;outline-offset:-3px}
 @media(max-width:640px){.step-strip {padding:4px 6px;gap:5px}.step-strip button {min-width:31px;padding:3px}.range-badge {font-size:9px}}
 .approach-hint:not([hidden]) {display:block;color:#95d9d4;font-size:11px;line-height:1.5}
+.forge-workbench {min-width:0}.forge-workbench .tabs,.forge-output {flex-wrap:wrap}
+.forge-workbench>.tabs button {min-height:36px}
+.forge-workbench [data-forge-swap] {justify-self:start;color:var(--gold)}
+.forge-compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.forge-compare>div {padding:9px;min-width:0;overflow-wrap:anywhere}
+.forge-compare>div+div {border-left:1px solid var(--line);background:#20261f}
+.forge-compare h4 {margin:0 0 5px;color:var(--gold);font-size:12px}
+.forge-compare strong {font-size:12px}
+.forge-compare dl,.recipe-facts {margin:6px 0 0;font-size:12px;line-height:1.6}
+.forge-compare dt,.recipe-facts dt {color:var(--faint)}
+.forge-compare dd,.recipe-facts dd {margin:0 0 4px}
+.forge-refines {display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:7px 9px;border:1px solid var(--line);border-radius:4px}
+.forge-refines legend,.ancient-status {color:var(--gold);font-size:12px}
+.forge-refines button {display:grid;gap:2px;flex:1}
+.forge-refines button[aria-pressed=true] {border-color:var(--gold);background:#3c3829;color:#f1d59e}
+.forge-inputs select {max-width:100%;min-width:0;width:100%}

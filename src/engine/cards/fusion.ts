@@ -1,17 +1,19 @@
 import { samePos } from '../board';
+import { cardCatalog } from './catalog';
 import { legalCardTargets, manhattan } from './range';
+import { matchResonance } from './resonances';
 import { copyRange } from './restoreRange';
 import type { BoardState, Pos, Text, Unit } from '../types';
-import { copyCard, type Card, type SigilId, type TargetRule, type RangeSpec } from './types';
+import { copyCard, type Card, type EffectStep, type Refinement, type SigilId, type TargetRule, type RangeSpec } from './types';
 
-const forgeable = (card: Card) => card.type !== 'curse' && card.type !== 'status';
+const forgeable = (card: Card) => !card.temporary && card.type !== 'curse' && card.type !== 'status';
 
 export function canFuse(base: Card, catalyst: Card): boolean {
   return [base, catalyst].every(card => forgeable(card) && !card.fusedFrom && card.rarity !== 'fused');
 }
 
 export function canImprint(card: Card, sigil: SigilId): boolean {
-  return forgeable(card) && card.sigils.length < 2 && !card.sigils.includes(sigil);
+  return forgeable(card) && card.sigils.length < (card.mythic ? 3 : 2) && !card.sigils.includes(sigil);
 }
 
 export function imprintCard(card: Card, sigil: SigilId): Card {
@@ -38,47 +40,112 @@ function alloyName(base: Card, catalyst: Card): Text {
   return { zh: zh + '·' + base.name.zh, en: en + ' ' + base.name.en };
 }
 
-function fusedId(base: Card, catalyst: Card): string {
+function fusedId(base: Card, catalyst: Card, refinement?: Refinement): string {
   // Upgrades and permanent imprints can produce different hybrids of the same two templates.
-  const variant = JSON.stringify([base, catalyst].map(c => [c.cost, c.upgraded, c.effects, c.sigils, ...(c.xCost ? [true] : [])]));
+  const variant = JSON.stringify([refinement, ...[base, catalyst].map(c =>
+    [c.rarity, c.cost, c.xCost, c.upgraded, copyRange(c), c.type, c.targeting, c.effects, c.sigils])]);
   let hash = 2166136261;
   for (let i = 0; i < variant.length; i++) hash = Math.imul(hash ^ variant.charCodeAt(i), 16777619);
   return 'fusion:' + base.id + '+' + catalyst.id + ':' + (hash >>> 0).toString(36);
 }
 
-export function fuseCards(base: Card, catalyst: Card): Card {
+const powerEffects = new Set<EffectStep['kind']>(['DAMAGE', 'ROW_DAMAGE', 'BLOCK_SLAM', 'BLOCK', 'COUNTER', 'SUMMON', 'DETONATE_CONSTRUCTS']);
+const unscaledEffects = new Set<EffectStep['kind']>(['SET_TILE', 'SWAP', 'MOVE']);
+
+function strengthen(effects: EffectStep[]): void {
+  const first = effects.find(step => powerEffects.has(step.kind));
+  if (first) first.amount += 2;
+  else effects.push({ kind: 'BLOCK', amount: 2 });
+}
+
+function twinnedStep(step: EffectStep, multiplier: number): EffectStep {
+  if (unscaledEffects.has(step.kind)) return { ...step };
+  const resonanceBase = step.resonanceBase ?? step.amount;
+  return { ...step, resonanceBase, amount: Math.floor(resonanceBase * multiplier) };
+}
+
+const refinementText: Record<Refinement, Text> = {
+  discount: { zh: '精炼使费用降低 1，最低为 0。', en: 'Refinement lowers the cost by 1, to a minimum of 0.' },
+  power: { zh: '精炼为首个伤害、格挡、反击或机关耐久基础值加 2；若均无，则获得 2 格挡。',
+    en: 'Refinement adds 2 to the first damage, Block, counter or construct HP value. Otherwise gain 2 Block.' },
+};
+
+export function fuseCards(base: Card, catalyst: Card, refinement?: Refinement): Card {
   if (!canFuse(base, catalyst)) throw new RangeError('Ineligible fusion materials');
+  if (refinement !== undefined && !Object.hasOwn(refinementText, refinement)) throw new RangeError('Invalid refinement');
+  const resonance = matchResonance(base, catalyst);
+  const twinned = resonance === 'twinned';
   const chargedPair = base.cost > 0 && catalyst.cost > 0;
   const sameRarityDiscount = chargedPair && base.rarity === catalyst.rarity ? 1 : 0;
-  const cost = Math.min(3, Math.max(base.cost, catalyst.cost) + Number(chargedPair) - sameRarityDiscount);
+  const combinedCost = twinned ? base.cost : Math.min(3, Math.max(base.cost, catalyst.cost) + Number(chargedPair) - sameRarityDiscount);
+  const cost = Math.max(0, combinedCost - Number(refinement === 'discount'));
   const sigils = [...new Set([...base.sigils, ...catalyst.sigils])].slice(0, 2);
   const converted = base.targeting !== catalyst.targeting || base.range !== catalyst.range ||
     !!base.lob !== !!catalyst.lob || !!base.linePierce !== !!catalyst.linePierce;
-  return {
-    ...copyCard(base), id: fusedId(base, catalyst), name: alloyName(base, catalyst),
-    rarity: 'fused', cost, ...(base.xCost || catalyst.xCost ? { xCost: true } : {}), fusedFrom: [base.id, catalyst.id], upgraded: false,
-    effects: [
-      ...base.effects.map(step => ({ ...step })),
-      ...catalyst.effects.map(step => ({ ...step, ...copyRange(catalyst), targeting: catalyst.targeting })),
-    ],
-    sigils: sigils.length ? sigils : [bonusSigil(catalyst)],
-    description: {
-      zh: base.description.zh + ' 然后：' + catalyst.description.zh +
-        (converted ? ' 催化效果优先选原目标，必要时改选最近的合法目标。' : ''),
-      en: base.description.en + ' Then: ' + catalyst.description.en +
-        (converted ? ' Catalyst effects use the chosen target, or the nearest legal target.' : ''),
-    },
+  const effects = base.effects.map(step => ({ ...step }));
+  if (!twinned) effects.push(...catalyst.effects.map(step => ({ ...step, ...copyRange(catalyst), targeting: catalyst.targeting })));
+  if (refinement === 'power') strengthen(effects);
+  const description = twinned ? { ...base.description } : {
+    zh: base.description.zh + ' 然后：' + catalyst.description.zh +
+      (converted ? ' 催化效果优先选原目标，必要时改选最近的合法目标。' : ''),
+    en: base.description.en + ' Then: ' + catalyst.description.en +
+      (converted ? ' Catalyst effects use the chosen target, or the nearest legal target.' : ''),
   };
+  if (refinement) {
+    description.zh += ' ' + refinementText[refinement].zh;
+    description.en += ' ' + refinementText[refinement].en;
+  }
+  return {
+    ...copyCard(base), id: fusedId(base, catalyst, refinement), name: alloyName(base, catalyst),
+    rarity: 'fused', cost, ...(base.xCost || catalyst.xCost ? { xCost: true } : {}), fusedFrom: [base.id, catalyst.id], upgraded: false,
+    effects: twinned ? effects.map(step => twinnedStep(step, 8 / 5)) : effects,
+    ...(resonance && { resonance }), ...(refinement && { refinement }), description,
+    sigils: sigils.length ? sigils : [bonusSigil(catalyst)],
+  };
+}
+
+export function canElevate(card: Card): boolean {
+  return forgeable(card) && card.rarity === 'fused' && !!card.fusedFrom && !card.mythic;
+}
+
+export function elevateCard(card: Card): Card {
+  if (!canElevate(card)) throw new RangeError('Ineligible elevation');
+  const result = copyCard(card);
+  result.mythic = true;
+  result.name = { zh: '传奇·' + card.name.zh, en: 'Mythic ' + card.name.en };
+  const [baseId, catalystId] = card.fusedFrom!;
+  const base = cardCatalog.get(baseId), catalyst = cardCatalog.get(catalystId);
+  if (!result.resonance && base && catalyst) {
+    const recipe = matchResonance(base, catalyst);
+    if (recipe) result.resonance = recipe;
+  }
+  if (result.resonance === 'twinned') {
+    if (card.resonance) {
+      result.effects = result.effects.map(step => step.resonanceBase === undefined ? step : twinnedStep(step, 2));
+    } else {
+      // A legacy hybrid kept both sequences. Its post-fusion campfire upgrade follows the tagged catalyst.
+      const boundary = result.effects.findIndex(step => step.targeting !== undefined);
+      const first = boundary < 0 ? result.effects : result.effects.slice(0, boundary);
+      const upgrades = boundary < 0 ? [] : result.effects.slice(boundary).filter(step => !step.targeting);
+      result.effects = [...first.map(step => twinnedStep(step, 2)), ...upgrades];
+    }
+  } else if (!result.resonance) {
+    result.effects.push({ kind: 'BLOCK', amount: 2 });
+    result.description.zh += ' 传奇强化：额外获得 2 格挡。';
+    result.description.en += ' Mythic enhancement grants 2 additional Block.';
+  }
+  return result;
 }
 
 function at(deck: Card[], index: number): Card | undefined {
   return Number.isInteger(index) && index >= 0 ? deck[index] : undefined;
 }
 
-export function fuseDeck(deck: Card[], baseIndex: number, catalystIndex: number): Card | undefined {
+export function fuseDeck(deck: Card[], baseIndex: number, catalystIndex: number, refinement?: Refinement): Card | undefined {
   const base = at(deck, baseIndex), catalyst = at(deck, catalystIndex);
   if (!base || !catalyst || baseIndex === catalystIndex || !canFuse(base, catalyst)) return;
-  const card = fuseCards(base, catalyst);
+  if (refinement !== undefined && !Object.hasOwn(refinementText, refinement)) return;
+  const card = fuseCards(base, catalyst, refinement);
   deck[baseIndex] = card;
   deck.splice(catalystIndex, 1);
   return card;

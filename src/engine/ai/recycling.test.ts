@@ -15,7 +15,8 @@ it('a zero-cost draw and energy fusion cannot recycle indefinitely with a second
     return plays;
   }
   expect(emptyHand()).toBe(4);
-  expect(state.energy).toBe(5);
+  expect(battery.resonance).toBe('flow');
+  expect(state.energy).toBe(6);
   expect(state.discardPile).toHaveLength(2);
   const restored = JSON.parse(JSON.stringify(state)) as typeof state;
   endTurn(state);
