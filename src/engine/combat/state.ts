@@ -1,3 +1,4 @@
+import { processRelicEvents, triggerRelics } from '../relics/hooks';
 import { starterDeck } from '../cards/vanguard';
 import type { Card } from '../cards/types';
 import { PRNG } from '../prng';
@@ -11,6 +12,8 @@ export const TURN_DRAW = 5;
 
 export interface CombatState extends BoardState {
   tiles: Tile[];
+  relics: string[];
+  relicCharges: Record<string, number>;
   rng: number;
   turn: number;
   energy: number;
@@ -25,6 +28,7 @@ export interface CombatState extends BoardState {
 }
 
 export interface CombatOptions {
+  relics?: readonly string[];
   tiles?: readonly Tile[];
   deck?: readonly Card[];
   hero?: Unit;
@@ -44,7 +48,7 @@ function copyUnit(unit: Unit): Unit {
 /** Cards, localized labels, and past log entries are immutable during combat. */
 export function cloneCombat(state: CombatState): CombatState {
   return {
-    ...state, tiles: [...state.tiles], units: state.units.map(copyUnit), log: [...state.log],
+    ...state, relics: [...state.relics], relicCharges: { ...state.relicCharges }, tiles: [...state.tiles], units: state.units.map(copyUnit), log: [...state.log],
     hand: [...state.hand], drawPile: [...state.drawPile], discardPile: [...state.discardPile],
   };
 }
@@ -89,6 +93,10 @@ export function startTurn(state: CombatState): void {
   }
   const innateCount = state.turn === 1 ? state.drawPile.filter(card => card.sigils.includes('INNATE')).length : 0;
   drawCards(state, Math.max(TURN_DRAW, innateCount));
+  const start = state.log.length;
+  if (state.turn === 1) triggerRelics(state, 'onCombatStart');
+  triggerRelics(state, 'onTurnStart');
+  processRelicEvents(state, start);
 }
 
 export function createCombat(seed = 1, options: CombatOptions = {}): CombatState {
@@ -103,6 +111,7 @@ export function createCombat(seed = 1, options: CombatOptions = {}): CombatState
   if (options.tiles && options.tiles.length !== WIDTH * HEIGHT) throw new RangeError('Combat requires 15 tiles');
   const state: CombatState = {
     tiles: options.tiles ? [...options.tiles] : Array<Tile>(WIDTH * HEIGHT).fill('NORMAL'),
+    relics: [...new Set(options.relics ?? [])], relicCharges: {},
     units: [hero, ...(options.enemies?.map(copyUnit) ?? makeStarterEnemies())], log: [],
     rng: rng.getState(), drawPile, hand: [], discardPile: [],
     turn: 0, maxEnergy: 3, energy: 0, outcome: 'active',

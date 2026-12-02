@@ -1,5 +1,9 @@
 import { vanguardSchool } from './vanguardSchool';
-import { copyCard, type Card, type CardType, type EffectStep, type TargetRule } from './types';
+import { copyCard, type Card, type CardType, type EffectStep, type Rarity, type TargetRule } from './types';
+
+const earnedTechniques: Record<string, Rarity | undefined> = {
+  exchange: 'uncommon', domino: 'rare', brace: 'common', riposte: 'common', study: 'uncommon',
+};
 
 function rune(
   id: string, zh: string, en: string, cost: number, type: CardType, targeting: TargetRule,
@@ -7,7 +11,7 @@ function rune(
 ): Card {
   return {
     id, hero: 'vanguard', name: { zh, en }, description: { zh: descriptionZh, en: descriptionEn },
-    cost, type, targeting, rarity: 'starter', effects, sigils: [], upgraded: false,
+    cost, type, targeting, rarity: earnedTechniques[id] ?? 'starter', effects, sigils: [], upgraded: false,
   };
 }
 

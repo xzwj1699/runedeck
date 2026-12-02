@@ -3,14 +3,14 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: Milestone 4
+- **Next Milestone**: Milestone 5
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
 - [x] **Milestone 1**: 确定性引擎骨架、3×5 棋盘碰撞物理与中文纯键盘可玩战斗
 - [x] **Milestone 2**: 元素地形反应矩阵 + 100% 精确实时行动预览
 - [x] **Milestone 3**: 卡牌融合炉、12 种符文印记与阵纹剑士全套 36 张牌
-- [ ] **Milestone 4**: 三幕分支星图、60 种遗物、商店/奇遇事件与自动存档
+- [x] **Milestone 4**: 三幕分支星图、60 种遗物、商店/奇遇事件与自动存档
 - [ ] **Milestone 5**: 30+ 多意图怪物、精英词缀与三大关底多阶段 Boss
 - [ ] **Milestone 6**: 第二职业「元素织者」与第三职业「秘术机关师」（总计 110+ 张牌）
 - [ ] **Milestone 7**: 视觉演出升级、程序化卡牌纹章与 Web Audio 音效/配乐
@@ -29,6 +29,10 @@ Update this file at the end of every milestone with completed items, test counts
 
 双类型检查、46 项 Vitest、生产构建通过。48 个种子的混合地形上逐目标验证预览与实战的血量、位置、状态、格挡、能量、金币、地形及事件一致，覆盖五种反应。20,000 次预览实测平均 0.00254 ms。Chrome 147 核对刻锋斩预览 16→9，Enter 后目标实际剩余 9 HP。
 
-### M3
+### M3 · `19d4370`
 
 双类型检查、121 项 Vitest、生产构建通过。36 张剑士牌、12 张中立牌可实战结算。逐个验证 12 枚印记，覆盖 144 组有序融合、催化目标适配及材料原子替换。Chrome 147 中将刻锋斩与裂地猛推合成「裂地·刻锋斩」，确认进入牌组并在新遭遇战实际打出。
+
+### M4
+
+双类型检查、198 项 Vitest、生产构建通过。50 种子 × 3 幕验证所有节点可达且可抵达首领；60 件遗物逐件验证，26 个双语事件逐分支重放。种子 221 以合法行动走完 36 房间。Chrome 147 中从星图进入战斗并出牌，刷新后单位、手牌和完整序列化状态一致。

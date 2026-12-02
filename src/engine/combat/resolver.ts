@@ -1,3 +1,4 @@
+import { processRelicEvents, triggerRelics, fireStarterTurrets } from '../relics/hooks';
 import { adaptCatalyst } from '../cards/fusion';
 import { dealCardAttack, runSigils, type SigilContext } from '../cards/sigils';
 import type { Card, EffectStep, TargetRule } from '../cards/types';
@@ -95,6 +96,8 @@ export function playCard(state: CombatState, handIndex: number, pos: Pos): boole
     resolveEffects({ ...context, scale: 0.6 }, logStart);
   }
   runSigils(context, 'afterPlay', logStart);
+  processRelicEvents(state, logStart);
+  triggerRelics(state, 'onCardPlay', { card });
   state.discardPile.push(card);
   refreshOutcome(state);
   return true;
@@ -119,11 +122,15 @@ export function executeIntent(state: CombatState, enemy: Unit): void {
 export function endTurn(state: CombatState): void {
   if (state.outcome !== 'active') return;
   const hero = getHero(state);
+  const start = state.log.length;
+  triggerRelics(state, 'onTurnEnd');
+  fireStarterTurrets(state);
   for (const card of state.hand) {
     if (card.endTurnPenalty?.hp) damage(state, hero, card.endTurnPenalty.hp, true);
     if (card.endTurnPenalty?.energy) state.energyPenalty = (state.energyPenalty ?? 0) + card.endTurnPenalty.energy;
   }
   turnEndTerrain(state, hero);
+  processRelicEvents(state, start);
   refreshOutcome(state);
   if (state.outcome !== 'active') return;
   state.discardPile.push(...state.hand.filter(card => !card.sigils.includes('RETAIN')));
@@ -132,9 +139,11 @@ export function endTurn(state: CombatState): void {
   for (const enemy of enemies) enemy.block = 0;
   for (const enemy of enemies) {
     if (enemy.hp <= 0) continue;
+    const enemyStart = state.log.length;
     turnStartTerrain(state, enemy);
     executeIntent(state, enemy);
     if (enemy.hp > 0) turnEndTerrain(state, enemy);
+    processRelicEvents(state, enemyStart);
     refreshOutcome(state);
     if (state.outcome !== 'active') return;
   }

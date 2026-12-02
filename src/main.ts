@@ -1,180 +1,221 @@
 import './style.css';
-import { getHero } from './engine/combat/state';
-import { cardEnergyCost, endTurn, playCard, validTargets } from './engine/combat/resolver';
-import { previewCardPlay } from './engine/combat/preview';
-import { fuseDeck, imprintDeck } from './engine/cards/fusion';
+import './ui/expedition.css';
 import { sigilIds } from './engine/cards/sigils';
-import { createGalleryCombat, galleryDeck } from './engine/combat/gallery';
-import { paintPreview, previewView } from './ui/previewView';
+import { endTurn, playCard, validTargets } from './engine/combat/resolver';
+import { previewCardPlay } from './engine/combat/preview';
 import { WIDTH } from './engine/grid';
+import { createRun, enterRoom, finishBattle, takeReward, resolveEvent, rest, upgrade, forgeFuse, forgeImprint, leaveRoom, type RunState } from './engine/run/runState';
+import { deserializeRun, importRun, serializeRun, shareRun } from './engine/run/serialization';
+import { purchase } from './engine/run/shop';
 import type { Pos } from './engine/types';
-import { boardView, coord, enemiesView, statusText } from './ui/boardView';
-import { defaultChoice, forgeView, legalChoice, type ForgeChoice } from './ui/forgeView';
-import { cardName, handView, sigilList } from './ui/handView';
+import { battleView } from './ui/battleView';
+import { coord } from './ui/boardView';
+import { defaultChoice, legalChoice } from './ui/forgeView';
+import { cardName, sigilList } from './ui/handView';
 import { escape, tr, type Lang } from './ui/i18n';
-import { icon, tokenArt } from './ui/runes';
+import { mapView, runBar } from './ui/mapView';
+import { paintPreview, previewView } from './ui/previewView';
+import { icon } from './ui/runes';
+import { roomView } from './ui/shopEventView';
+import { shareView, titleView } from './ui/titleView';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
-const permanentDeck = galleryDeck();
-let state = createGalleryCombat(2026,permanentDeck);
-let forge: ForgeChoice | null = null;
+const saveKey = 'runedeck.run.v1';
 let lang: Lang = 'zh';
+let saved: RunState | undefined;
+let run: RunState | undefined;
+let storageFailed = false;
+try {
+  saved = deserializeRun(localStorage.getItem(saveKey) ?? '');
+  if (sessionStorage.getItem('runedeck.screen') === 'run') run = saved;
+  lang = localStorage.getItem('runedeck.language') === 'en' ? 'en' : 'zh';
+} catch { storageFailed = true; }
+let forge = defaultChoice();
 let selected = -1;
 let targets: Pos[] = [];
 let targetIndex = 0;
-let pile: 'draw' | 'discard' | 'deck' | null = null;
+type Panel = 'draw' | 'discard' | 'deck' | 'share';
+let panel: Panel | null = null;
 
-function clearSelection(): void {
-  selected = -1;
-  targetIndex = 0;
-  targets = [];
-}
+function clearSelection(): void { selected = -1; targets = []; targetIndex = 0; }
 function renderSelection(): void {
+  const state = run?.combat;
+  if (!state || run?.phase !== 'combat') return;
   const current = targets[targetIndex];
   root.querySelectorAll<HTMLElement>('[data-card]').forEach(el => {
     el.setAttribute('aria-pressed', String(Number(el.dataset.card) === selected));
   });
   root.querySelectorAll<HTMLElement>('[data-cell]').forEach(el => {
     const index = Number(el.dataset.cell);
-    el.classList.toggle('legal', targets.some(p => p.x + WIDTH * p.y === index));
-    el.classList.toggle('aim', !!current && current.x + WIDTH * current.y === index);
+    el.classList.toggle('legal', targets.some(p => p.x + WIDTH*p.y === index));
+    el.classList.toggle('aim', !!current && current.x + WIDTH*current.y === index);
   });
+  const forecast = current && previewCardPlay(state,selected,current);
+  const view = forecast ? previewView(state,forecast,lang) : undefined;
+  paintPreview(root,view);
   const hint = root.querySelector('.aim-readout');
-  const t = tr(lang);
-  const preview = current && previewCardPlay(state, selected, current);
-  const view = preview ? previewView(state, preview, lang) : undefined;
-  paintPreview(root, view);
-  if (hint) hint.textContent = view ? state.hand[selected].name[lang] + ' → ' + coord(current) + ' · ' + view.summary : t('选择手牌以瞄准目标', 'Choose a card to aim');
+  if (hint) hint.textContent = view ? state.hand[selected].name[lang] + ' → ' + coord(current) + ' · ' + view.summary : tr(lang)('选择手牌以瞄准目标','Choose a card to aim');
 }
 function selectCard(index: number): void {
-  if (index === selected || pile || forge || state.outcome !== 'active') return;
-  const legal = validTargets(state, index);
+  const state = run?.combat;
+  if (!state || index === selected || panel || run?.phase !== 'combat') return;
+  const legal = validTargets(state,index);
   if (!legal.length) return;
-  selected = index;
-  targets = legal;
-  targetIndex = 0;
+  selected = index; targets = legal; targetIndex = 0;
   renderSelection();
+}
+function save(): void {
+  if (!run) return;
+  saved = run;
+  try {
+    localStorage.setItem(saveKey, serializeRun(run));
+    sessionStorage.setItem('runedeck.screen','run');
+    storageFailed = false;
+  } catch { storageFailed = true; }
+}
+function afterAction(): void {
+  clearSelection();
+  if (run?.phase === 'combat' && run.combat?.outcome !== 'active') finishBattle(run);
+  save(); render();
 }
 function resolve(): void {
-  if (targets[targetIndex] && playCard(state, selected, targets[targetIndex])) {
-    clearSelection();
-    render();
-  }
+  if (run?.combat && targets[targetIndex] && playCard(run.combat,selected,targets[targetIndex])) afterAction();
 }
 function finishTurn(): void {
-  if (state.outcome !== 'active') return;
-  clearSelection();
-  endTurn(state);
-  render();
+  if (run?.phase === 'combat' && run.combat) { endTurn(run.combat); afterAction(); }
 }
-
 function overlay(): string {
+  if (!panel) return '';
+  if (panel === 'share') return shareView(run ? shareRun(run) : '',lang);
+  if (!run) return '';
   const t = tr(lang);
-  if (forge) return `<dialog class="pile-dialog forge-dialog" aria-labelledby="forge-title"><div class="section-head"><h2 id="forge-title">${icon('rune')}${t('符文熔炉','Rune forge')}</h2><button data-close-forge aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${forgeView(permanentDeck,forge,lang,t('锻造并重新挑战','Craft and restart encounter'))}</dialog>`;
-  if (!pile) return '';
-  const groups = { draw: t('抽牌堆','Draw pile'), discard: t('弃牌堆','Discard pile'), deck: t('整副牌组','Full deck') };
-  const cards = pile === 'draw' ? state.drawPile : pile === 'discard' ? state.discardPile : [...state.hand, ...state.drawPile, ...state.discardPile];
-  return `<dialog class="pile-dialog"><div class="section-head"><h2>${icon('deck')}${t('牌组', 'Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div><div class="tabs">${Object.entries(groups).map(([id,label]) => `<button data-pile="${id}" aria-pressed="${id === pile}">${label}</button>`).join('')}</div><div class="pile-list">${cards.map(c => `<div><strong>${cardName(c,lang)}</strong><small>${escape(c.description[lang])}${sigilList(c,lang,true)}</small><b>${c.cost}</b></div>`).join('') || t('暂无卡牌', 'No cards')}</div></dialog>`;
+  const groups = {draw:t('抽牌堆','Draw pile'),discard:t('弃牌堆','Discard pile'),deck:t('整副牌组','Full deck')};
+  const cards = panel === 'deck' ? run.deck : panel === 'draw' ? run.combat?.drawPile ?? [] : run.combat?.discardPile ?? [];
+  return `<dialog class="pile-dialog" aria-labelledby="pile-title"><div class="section-head"><h2 id="pile-title">${icon('deck')}${t('牌组','Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${run.phase==='combat' ? `<div class="tabs">${Object.entries(groups).map(([id,label])=>`<button data-pile="${id}" aria-pressed="${id===panel}">${label}</button>`).join('')}</div>` : ''}<div class="pile-list">${cards.map(c=>`<div><strong>${cardName(c,lang)}</strong><small>${escape(c.description[lang])}${sigilList(c,lang,true)}</small><b>${c.cost}</b></div>`).join('') || t('暂无卡牌','No cards')}</div></dialog>`;
 }
 function render(): void {
-  const t = tr(lang), hero = getHero(state);
+  const t = tr(lang);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  root.innerHTML = `<header class="mast"><div class="mast-inner"><div class="brand">${icon('brand')}<div>弈界牌阵<small>RUNEDECK</small></div></div>
-    <div class="header-actions"><button data-open-forge>${icon('rune')} ${t('熔炉','Forge')}</button><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button><button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
-    <main class="shell"><div class="encounter-head"><div><p class="act-line"><span></span>${t('第一幕','ACT I')} &nbsp; / &nbsp; ${t('遭遇战','Encounter')}</p><h1>${t('碎石回廊','The Shattered Gallery')}</h1></div>
-      <div class="turn"><i></i>${t('回合','Turn')} <b>${String(state.turn).padStart(2,'0')}</b></div></div>
-    <div class="battle-layout"><div class="battle"><div class="board-heading"><h2>${icon('map')}${t('战术棋盘','Tactical board')}</h2><small><i class="dot ally"></i>${t('我方','Allies')}<i class="dot hostile"></i>${t('敌方','Enemies')}</small></div>
-      ${boardView(state,lang)}<div class="aim-bar">${icon('target')}<span class="aim-readout" role="status"></span></div></div>
-      <aside><section class="panel hero-panel"><div class="hero-title"><span class="hero-portrait">${tokenArt(hero.templateId,true)}</span><div><small>${t('当前英雄','Active hero')}</small><h2>${escape(hero.name[lang])}</h2></div></div>
-        <div class="stat">${icon('heart')}${t('生命','Health')}<b>${hero.hp} / ${hero.maxHp}</b></div><div class="hp-track"><i style="width:${Math.max(0,hero.hp/hero.maxHp)*100}%"></i></div>
-        <div class="stat">${icon('shield')}${t('格挡','Block')}<b>${hero.block}</b></div>
-        <div class="stat energy">${icon('spark')}${t('能量','Energy')}<b>${state.energy} / ${state.maxEnergy}</b></div>${statusText(hero,lang) ? `<small class="status-line">${statusText(hero,lang)}</small>` : ''}</section>${enemiesView(state,lang)}</aside></div>
-    <section class="hand"><div class="section-head"><h2>${icon('deck')}${t('手牌','Hand')} <small>${state.hand.length}</small></h2><div class="piles"><button data-pile="draw">${t('抽牌堆','Draw')} <b>${state.drawPile.length}</b></button><button data-pile="discard">${t('弃牌堆','Discard')} <b>${state.discardPile.length}</b></button></div></div>
-      <div class="hand-cards">${handView(state.hand,state.energy,lang,card => cardEnergyCost(state,card))}</div></section>
-    <footer><div class="hotkeys"><kbd>1–9</kbd> ${t('选牌','Select')} <kbd>← →</kbd> ${t('选目标','Aim')} <kbd>↵</kbd> ${t('出牌','Play')} <kbd>Esc</kbd> ${t('取消','Cancel')}</div>
-    ${state.outcome === 'active' ? `<button class="primary" data-end>${t('结束回合','End turn')} <kbd>E</kbd> ${icon('arrow')}</button>` : `<div class="result" role="status"><b>${state.outcome === 'victory' ? t('战斗胜利','Victory') : t('战斗失败','Defeat')}</b> <button class="primary" data-restart>${t('再次挑战','Play again')}</button></div>`}</footer></main>${overlay()}`;
+  let body: string;
+  if (!run) body = titleView(lang,!!saved);
+  else if (run.phase === 'map') body = mapView(run,lang);
+  else if (run.phase === 'combat' && run.combat) body = battleView(run.combat,run.act,lang);
+  else {
+    if (run.phase === 'campfire') forge.mode = 'fuse';
+    if (run.phase === 'forge' && run.forgeUsed) {
+      if (run.forgeUsed.fusion) forge.mode = 'imprint'; else if (run.forgeUsed.imprint) forge.mode = 'fuse';
+    }
+    if (run.phase === 'forge' || run.phase === 'campfire') forge = legalChoice(run.deck,forge);
+    body = roomView(run,lang,forge);
+  }
+  root.innerHTML = `<header class="mast"><div class="mast-inner"><button class="brand home-brand" data-home aria-label="${t('弈界牌阵 · 主界面','RuneDeck · Main menu')}">${icon('brand')}<span>弈界牌阵<small>RUNEDECK</small></span></button>
+    <div class="header-actions">${run ? `<button data-share>${t('分享','Share')}</button><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
+    <main class="shell" data-screen="${run?.phase ?? 'title'}">${run ? runBar(run,lang) : ''}${body}${storageFailed ? `<p role="status">${t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
   renderSelection();
   root.querySelector('dialog')?.showModal();
+  if (run?.phase === 'map') {
+    const node = root.querySelector<HTMLElement>('[data-node]:not(:disabled)');
+    const viewport = root.querySelector<HTMLElement>('.chart-scroll');
+    if (node && viewport) viewport.scrollLeft = node.offsetLeft - viewport.clientWidth / 2;
+  }
 }
-function closePile(): void {
-  pile = null;
-  render();
-  root.querySelector<HTMLElement>('.header-actions [data-pile]')?.focus();
+function closePanel(): void {
+  const wasShare = panel === 'share';
+  panel = null; render();
+  root.querySelector<HTMLElement>(wasShare ? '[data-share]' : '.header-actions [data-pile]')?.focus();
 }
-
-function closeForge(): void {
-  forge = null;
-  render();
-  root.querySelector<HTMLElement>('[data-open-forge]')?.focus();
+function serviceIndex(id: string): number {
+  const field = [...root.querySelectorAll<HTMLSelectElement>('[data-service]')].find(s=>s.dataset.service === id);
+  return field ? Number(field.value) : -1;
 }
-root.addEventListener('change', event => {
-  const select = event.target;
-  if (!(select instanceof HTMLSelectElement) || !forge) return;
-  const input = select.dataset.forgeInput;
+root.addEventListener('change',e=>{
+  const select=e.target;
+  if (!(select instanceof HTMLSelectElement) || !run) return;
+  const input=select.dataset.forgeInput;
   if (input === 'sigil') {
-    const sigil = sigilIds.find(id => id === select.value);
-    if (sigil) forge.sigil = sigil;
-  } else if (input === 'base' || input === 'catalyst') forge[input] = Number(select.value);
+    const sigil=sigilIds.find(id=>id===select.value);
+    if (sigil) forge.sigil=sigil;
+  } else if (input === 'base' || input === 'catalyst') forge[input]=Number(select.value);
   else return;
-  forge = legalChoice(permanentDeck,forge);
   render();
   root.querySelector<HTMLElement>(`[data-forge-input="${input}"]`)?.focus();
 });
-root.addEventListener('click', event => {
-  const button = (event.target as Element).closest<HTMLButtonElement>('button');
-  if (!button) return;
-  const d = button.dataset;
-  if ('lang' in d) { lang = lang === 'zh' ? 'en' : 'zh'; render(); root.querySelector<HTMLElement>('[data-lang]')?.focus(); }
-  else if (d.pile === 'draw' || d.pile === 'discard' || d.pile === 'deck') { pile = d.pile; render(); }
-  else if ('openForge' in d) { clearSelection(); forge = legalChoice(permanentDeck,defaultChoice()); render(); }
-  else if ('closeForge' in d) closeForge();
-  else if (forge && (d.forgeMode === 'fuse' || d.forgeMode === 'imprint')) {
-    forge = legalChoice(permanentDeck,{...forge, mode:d.forgeMode}); render();
-    root.querySelector<HTMLElement>(`[data-forge-mode="${d.forgeMode}"]`)?.focus();
-  } else if (forge && 'forgeConfirm' in d) {
-    const made = forge.mode === 'fuse' ? fuseDeck(permanentDeck,forge.base,forge.catalyst) : imprintDeck(permanentDeck,forge.base,forge.sigil);
-    if (made) { state = createGalleryCombat(2026,permanentDeck); closeForge(); }
-  } else if ('close' in d) closePile();
-  else if ('restart' in d) { state = createGalleryCombat(2026,permanentDeck); clearSelection(); render(); }
+root.addEventListener('click',e=>{
+  const button=(e.target as Element).closest<HTMLButtonElement>('button');
+  if (!button || button.disabled) return;
+  const d=button.dataset, t=tr(lang);
+  if ('lang' in d) {
+    lang=lang==='zh'?'en':'zh';
+    try { localStorage.setItem('runedeck.language',lang); } catch { storageFailed=true; }
+    render(); root.querySelector<HTMLElement>('[data-lang]')?.focus(); return;
+  }
+  if ('home' in d) {
+    run=undefined; clearSelection(); panel=null;
+    try { sessionStorage.setItem('runedeck.screen','menu'); } catch { storageFailed=true; }
+    render(); return;
+  }
+  if ('new' in d) {
+    const field=root.querySelector<HTMLInputElement>('[data-seed]');
+    if (field && !field.reportValidity()) return;
+    if (saved && !['victory','defeat'].includes(saved.phase) && !window.confirm(t('开始新的远征将覆盖当前存档。继续？','Replace the current save with a new expedition?'))) return;
+    const seed=field?.value ? Number(field.value) : crypto.getRandomValues(new Uint32Array(1))[0];
+    run=createRun(seed); forge=defaultChoice(); afterAction(); return;
+  }
+  if ('continue' in d && saved) { run=saved; afterAction(); return; }
+  if ('share' in d) { panel='share'; render(); root.querySelector<HTMLTextAreaElement>('[data-code]')?.select(); return; }
+  if ('import' in d) {
+    const imported=importRun(root.querySelector<HTMLTextAreaElement>('[data-code]')?.value.trim() ?? '');
+    if (imported) { run=imported; panel=null; afterAction(); }
+    else { const error=root.querySelector('[data-code-error]'); if(error) error.textContent=t('此分享码无效。','Invalid share code.'); }
+    return;
+  }
+  if ('close' in d) { closePanel(); return; }
+  if (!run) return;
+  if (d.pile==='draw'||d.pile==='discard'||d.pile==='deck') { panel=d.pile; render(); return; }
+  if (d.forgeMode==='fuse'||d.forgeMode==='imprint') {
+    forge.mode=d.forgeMode; render(); root.querySelector<HTMLElement>(`[data-forge-mode="${d.forgeMode}"]`)?.focus(); return;
+  }
+  let changed=false;
+  if (d.node) { changed=enterRoom(run,d.node); forge=defaultChoice(); }
+  else if (d.reward!==undefined) changed=takeReward(run,d.reward==='skip'?null:Number(d.reward));
+  else if (d.event!==undefined) changed=resolveEvent(run,Number(d.event));
+  else if ('leave' in d) changed=leaveRoom(run);
+  else if ('rest' in d) changed=rest(run);
+  else if ('upgrade' in d) changed=upgrade(run,serviceIndex('upgrade'));
+  else if (d.buy) changed=purchase(run,d.buy,serviceIndex(d.buy));
+  else if ('forgeConfirm' in d) changed=forge.mode==='fuse'?forgeFuse(run,forge.base,forge.catalyst):forgeImprint(run,forge.base,forge.sigil);
   else if ('end' in d) finishTurn();
-  else if (d.card !== undefined) selectCard(Number(d.card));
-  else if (d.cell !== undefined) {
-    const i = targets.findIndex(p => p.x + WIDTH*p.y === Number(d.cell));
-    if (i >= 0) { targetIndex = i; resolve(); }
+  else if (d.card!==undefined) selectCard(Number(d.card));
+  else if (d.cell!==undefined) {
+    const i=targets.findIndex(p=>p.x+WIDTH*p.y===Number(d.cell));
+    if(i>=0){targetIndex=i;resolve();}
   }
+  if(changed) afterAction();
 });
-function aimFromElement(element: EventTarget | null): void {
-  if (!(element instanceof Element) || pile || forge) return;
-  const card = element.closest<HTMLElement>('[data-card]');
+function aimFromElement(target: EventTarget|null): void {
+  if (!(target instanceof Element) || panel) return;
+  const card=target.closest<HTMLElement>('[data-card]');
   if (card) { selectCard(Number(card.dataset.card)); return; }
-  const cell = element.closest<HTMLElement>('[data-cell]');
+  const cell=target.closest<HTMLElement>('[data-cell]');
   if (!cell) return;
-  const i = targets.findIndex(p => p.x + WIDTH*p.y === Number(cell.dataset.cell));
-  if (i >= 0 && targetIndex !== i) { targetIndex = i; renderSelection(); }
+  const i=targets.findIndex(p=>p.x+WIDTH*p.y===Number(cell.dataset.cell));
+  if(i>=0 && i!==targetIndex){targetIndex=i;renderSelection();}
 }
-root.addEventListener('pointerover', e => aimFromElement(e.target));
-root.addEventListener('focusin', e => aimFromElement(e.target));
-window.addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
-  const key = e.key.toLowerCase();
-  if (forge) {
-    if (key === 'escape') { e.preventDefault(); closeForge(); }
-    return;
-  }
-  if (key === 'u' || (pile && key === 'escape')) {
-    e.preventDefault();
-    if (pile) closePile(); else { pile = 'deck'; render(); }
-    return;
-  }
-  if (pile || state.outcome !== 'active') return;
-  if (/^[1-9]$/.test(key)) { e.preventDefault(); selectCard(Number(key)-1); }
-  else if (key === 'e') { e.preventDefault(); finishTurn(); }
-  else if (key === 'escape') { clearSelection(); renderSelection(); }
-  else if (selected >= 0 && (key.startsWith('arrow') || key === 'tab')) {
-    e.preventDefault();
-    const back = key === 'arrowleft' || key === 'arrowup' || e.shiftKey;
-    targetIndex = (targetIndex + (back ? -1 : 1) + targets.length) % targets.length;
-    renderSelection();
-  } else if (selected >= 0 && (key === 'enter' || key === ' ')) { e.preventDefault(); resolve(); }
+root.addEventListener('pointerover',e=>aimFromElement(e.target));
+root.addEventListener('focusin',e=>aimFromElement(e.target));
+window.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing) return;
+  const key=e.key.toLowerCase();
+  if(panel && key==='escape'){e.preventDefault();closePanel();return;}
+  if(e.target instanceof Element && e.target.matches('input,textarea,select')) return;
+  if(key==='u' && run && panel!=='share'){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
+  if(panel || run?.phase!=='combat') return;
+  if(/^[1-9]$/.test(key)){e.preventDefault();selectCard(Number(key)-1);}
+  else if(key==='e'){e.preventDefault();finishTurn();}
+  else if(key==='escape'){clearSelection();renderSelection();}
+  else if(selected>=0 && (key.startsWith('arrow')||key==='tab')){
+    e.preventDefault();const back=key==='arrowleft'||key==='arrowup'||e.shiftKey;
+    targetIndex=(targetIndex+(back?-1:1)+targets.length)%targets.length;renderSelection();
+  }else if(selected>=0 && (key==='enter'||key===' ')){e.preventDefault();resolve();}
 });
 render();

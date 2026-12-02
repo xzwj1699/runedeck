@@ -28,7 +28,7 @@ export function legalChoice(deck: readonly Card[], input: ForgeChoice): ForgeCho
   const allowed = choices.filter(other => other.index !== base.index && canFuse(base.card,other.card));
   return {...input,base:base.index,catalyst:(allowed.find(entry => entry.index === input.catalyst) ?? allowed[0]).index};
 }
-export function forgeView(deck: readonly Card[], choice: ForgeChoice, lang: Lang, confirmLabel: string): string {
+export function forgeView(deck: readonly Card[], choice: ForgeChoice, lang: Lang, confirmLabel: string, modes = {fuse:true,imprint:true}): string {
   const t = tr(lang);
   const c = legalChoice(deck, choice);
   const base = deck[c.base];
@@ -39,7 +39,7 @@ export function forgeView(deck: readonly Card[], choice: ForgeChoice, lang: Lang
   const baseSelect = cardOptions(c.base,(card,i) => fuse ? deck.some((other,j) => i !== j && canFuse(card,other)) : sigilIds.some(id => canImprint(card,id)));
   const secondSelect = fuse ? cardOptions(c.catalyst,(card,i) => !!base && c.base !== i && canFuse(base,card)) :
     sigilIds.map(id => `<option value="${id}" ${id === c.sigil ? 'selected' : ''} ${base && canImprint(base,id) ? '' : 'disabled'}>${sigils[id].name[lang]}</option>`).join('');
-  return `<div class="forge-workbench"><div class="tabs"><button data-forge-mode="fuse" aria-pressed="${fuse}">${t('融合卡牌','Fuse cards')}</button><button data-forge-mode="imprint" aria-pressed="${!fuse}">${t('铭刻印记','Imprint sigil')}</button></div>
+  return `<div class="forge-workbench"><div class="tabs"><button data-forge-mode="fuse" ${modes.fuse ? '' : 'disabled'} aria-pressed="${fuse}">${t('融合卡牌','Fuse cards')}</button><button data-forge-mode="imprint" ${modes.imprint ? '' : 'disabled'} aria-pressed="${!fuse}">${t('铭刻印记','Imprint sigil')}</button></div>
     <p class="forge-instructions">${fuse ? t('基础牌决定目标。素材牌的效果随后结算，两张牌合为一张。','The base sets the target. The catalyst resolves second. Both cards become one.') : t('为卡牌添加一个印记。每张牌最多容纳两枚不同印记。','Add a sigil to a card. Each card can hold two different sigils.')}</p>
     <div class="forge-inputs"><label>${t('基础牌','Base card')}<select data-forge-input="base">${baseSelect}</select></label>
     <label>${fuse ? t('素材牌','Catalyst') : t('印记','Sigil')}<select data-forge-input="${fuse ? 'catalyst' : 'sigil'}">${secondSelect}</select></label></div>

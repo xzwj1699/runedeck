@@ -1,0 +1,54 @@
+import { canImprint } from '../engine/cards/fusion';
+import { sigils } from '../engine/cards/sigils';
+import { canChooseEvent, eventCatalog } from '../engine/run/events';
+import { roomNames } from '../engine/run/mapGen';
+import type { RunState } from '../engine/run/runState';
+import type { Card } from '../engine/cards/types';
+import { relicCatalog } from '../engine/relics/catalog';
+import { forgeView, type ForgeChoice } from './forgeView';
+import { cardName, sigilList } from './handView';
+import { escape, tr, type Lang } from './i18n';
+import { actName } from './mapView';
+import { icon } from './runes';
+
+const deckSelect = (deck: Card[], lang: Lang, key: string, allowed: (c: Card)=>boolean = () => true) => {
+  const first = deck.findIndex(allowed);
+  return `<select data-service="${escape(key)}" aria-label="${tr(lang)('选择卡牌','Select card')}">${deck.map((c,i)=>`<option value="${i}" ${allowed(c) ? '' : 'disabled'} ${i===first ? 'selected' : ''}>${i+1}. ${escape(c.name[lang])}</option>`).join('')}</select>`;
+};
+export function roomView(run: RunState,lang: Lang,choice: ForgeChoice): string {
+  const t = tr(lang), leave = `<button data-leave>${t('返回星图','Return to map')} ${icon('map')}</button>`;
+  const n = run.map.find(node => node.id === run.nodeId);
+  const title = run.phase === 'reward' ? t('战利品','Battle rewards') : run.phase === 'victory' ? t('三幕凯旋','Expedition complete') : run.phase === 'defeat' ? t('远征落幕','Expedition ended') : n ? roomNames[n.type][lang] : '';
+  let body = '';
+  if (run.phase === 'victory' || run.phase === 'defeat') {
+    body = `<p>${t('抵达第','Reached Act ')}${run.act}${t('幕','')} · ${t('已踏足','Rooms visited')} ${run.visited.length}</p><button data-home class="primary">${t('返回主界面','Main menu')}</button>`;
+  } else if (run.phase === 'event') {
+    const e = run.eventId && eventCatalog.get(run.eventId);
+    if (e) body = `<h2>${escape(e.name[lang])}</h2><p>${escape(e.story[lang])}</p><div class="room-options">${e.choices.map((c,i)=>`<button data-event="${i}" ${canChooseEvent(run,e.id,i)?'':'disabled'}><strong>${escape(c.label[lang])}</strong><small>${escape(c.description[lang])}</small></button>`).join('')}</div>`;
+  } else if (run.phase === 'shop') {
+    body = `<div class="wares">${(run.shop?.offers ?? []).map(o => {
+      const relic = o.relic && relicCatalog.get(o.relic);
+      const name = o.card?.name[lang] ?? (relic && relic.name[lang]) ?? (o.sigil ? t('铭刻','Imprint') + ' · ' + sigils[o.sigil].name[lang] : t('移除卡牌','Remove a card'));
+      const description = o.card?.description[lang] ?? (relic && relic.description[lang]) ?? (o.sigil ? sigils[o.sigil].description[lang] : t('从永久牌组移除一张牌。','Remove one card from the permanent deck.'));
+      const service = o.kind === 'imprint' || o.kind === 'remove';
+      const valid = (card: Card) => !o.sigil || canImprint(card,o.sigil);
+      return `<article><h3>${escape(name)}</h3><p>${escape(description)}</p>${service ? deckSelect(run.deck,lang,o.id,valid) : ''}<button data-buy="${escape(o.id)}" ${o.sold || run.gold < o.price || (o.kind === 'remove' && run.deck.length <= 1) || (service && !run.deck.some(valid)) ? 'disabled' : ''}>${o.sold ? t('售罄','Sold') : t('购买','Buy') + ' · ◈ ' + o.price}</button></article>`;
+    }).join('')}</div>${leave}`;
+  } else if (run.phase === 'treasure' || run.phase === 'reward') {
+    const r = run.reward;
+    const relic = r?.relic && relicCatalog.get(r.relic);
+    body = `<p>◈ ${r?.gold ?? 0} ${t('金币','gold')} ${relic ? ' · ' + escape(relic.name[lang]) + ' — ' + escape(relic.description[lang]) : ''}</p>`;
+    body += run.phase === 'treasure' ? `<button class="primary" data-leave>${t('领取宝藏','Claim treasure')}</button>` : `<div class="room-options">${r?.cards.map((c,i)=>`<button data-reward="${i}"><strong>${cardName(c,lang)} · ${c.cost}</strong><small>${escape(c.description[lang])}</small>${sigilList(c,lang)}</button>`).join('') ?? ''}</div><button data-reward="skip">${t('跳过选牌','Skip card')}</button>`;
+  } else if (run.phase === 'campfire' || run.phase === 'forge') {
+    const camp = run.phase === 'campfire';
+    const canUpgrade = (card: Card) => !card.upgraded && card.type !== 'curse' && card.type !== 'status';
+    if (camp) body += `<div class="camp-options"><button data-rest>${t('休息','Rest') + ' · +' + Math.min(run.maxHp - run.hp,Math.ceil(run.maxHp*0.3)) + ' HP'}</button><div>${deckSelect(run.deck,lang,'upgrade',canUpgrade)}<button data-upgrade ${!run.deck.some(canUpgrade)?'disabled':''}>${t('升级所选牌','Upgrade card')}</button></div></div>`;
+    const used = run.forgeUsed;
+    const fuse = !used?.fusion, imprint = !camp && !used?.imprint;
+    if (fuse || imprint) {
+      body += forgeView(run.deck,choice,lang,t('确认锻造','Confirm craft'),{fuse,imprint});
+    }
+    body += leave;
+  }
+  return `<div class="encounter-head"><div><p class="act-line"><span></span>${actName(run.act,lang)}${n ? ' · ' + t('第','Floor ') + (n.row+1) + t('层','') : ''}</p><h1>${title}</h1></div></div><section class="panel room"><div class="room-content">${body}</div></section>`;
+}

@@ -1,0 +1,90 @@
+import { allCards } from '../cards/catalog';
+import { sigilIds } from '../cards/sigils';
+import { inBounds } from '../board';
+import { tileNames } from '../terrain';
+import { relicCatalog } from '../relics/catalog';
+import { events } from './events';
+import { roomNames } from './mapGen';
+import type { RunState } from './runState';
+
+const record = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const string = (value: unknown): value is string => typeof value === 'string';
+const integer = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const list = (value: unknown, predicate: (entry: unknown) => boolean): value is unknown[] =>
+  Array.isArray(value) && value.every(predicate);
+const between = (value: unknown, min: number, max: number): value is number => integer(value) && value >= min && value <= max;
+const localized = (value: unknown) => record(value) && string(value.zh) && string(value.en);
+const option = (value: unknown, values: readonly string[]) => string(value) && values.includes(value);
+const position = (value: unknown) => record(value) && integer(value.x) && integer(value.y) && inBounds({ x: value.x, y: value.y });
+const heroes = ['vanguard', 'elementalist', 'artificer'];
+const rules = ['SELF', 'ANY_ENEMY', 'ANY_TILE', 'EMPTY_TILE', 'ADJACENT', 'ROW', 'DIRECTION', 'NONE'];
+const kinds = new Set(allCards.flatMap(card => card.effects.map(step => String(step.kind))));
+const tiles = Object.keys(tileNames);
+
+function card(value: unknown): boolean {
+  if (!record(value) || !string(value.id) || !localized(value.name) || !localized(value.description)) return false;
+  return option(value.hero, [...heroes, 'neutral']) && between(value.cost, 0, 3) && option(value.targeting, rules) &&
+    option(value.rarity, ['starter', 'common', 'uncommon', 'rare', 'fused']) &&
+    option(value.type, ['attack', 'skill', 'construct', 'power', 'status', 'curse']) && typeof value.upgraded === 'boolean' &&
+    list(value.sigils, id => option(id, sigilIds)) && value.sigils.length <= 2 &&
+    list(value.effects, step => record(step) && string(step.kind) && kinds.has(step.kind) && integer(step.amount) &&
+      (step.targeting === undefined || option(step.targeting, rules)) && (step.tile === undefined || option(step.tile, tiles))) &&
+    (value.fusedFrom === undefined || (list(value.fusedFrom, string) && value.fusedFrom.length === 2)) &&
+    (value.endTurnPenalty === undefined || (record(value.endTurnPenalty) &&
+      [value.endTurnPenalty.hp, value.endTurnPenalty.energy].every(n => n === undefined || integer(n))));
+}
+
+function unit(value: unknown): boolean {
+  if (!record(value) || !string(value.id) || !string(value.templateId) || !localized(value.name) || !position(value.pos)) return false;
+  const intent = value.intent;
+  return option(value.kind, ['hero', 'enemy', 'construct']) && integer(value.maxHp) && between(value.hp, 0, value.maxHp) &&
+    integer(value.block) && (value.status === undefined || (record(value.status) && Object.values(value.status).every(integer))) &&
+    (intent === undefined || (record(intent) && string(intent.kind) && localized(intent.name) && integer(intent.amount) &&
+      integer(intent.range) && option(intent.direction, ['left', 'right', 'up', 'down'])));
+}
+
+function combat(value: unknown): boolean {
+  if (!record(value) || !list(value.units, unit) || value.units.filter(u => record(u) && u.kind === 'hero').length !== 1) return false;
+  return list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
+    integer(value.energy) && integer(value.maxEnergy) && integer(value.rng) &&
+    option(value.outcome, ['active', 'victory', 'defeat']) && [value.hand, value.drawPile, value.discardPile].every(p => list(p, card)) &&
+    list(value.log, e => record(e) && string(e.kind) && (e.to === undefined || position(e.to)) &&
+      (e.from === undefined || position(e.from))) && list(value.relics, id => string(id) && relicCatalog.has(id)) &&
+    record(value.relicCharges) && Object.values(value.relicCharges).every(n => n === -1 || integer(n));
+}
+
+function reward(value: unknown): boolean {
+  return record(value) && integer(value.gold) && list(value.cards, card) && (value.relic === undefined || string(value.relic));
+}
+
+function shop(value: unknown): boolean {
+  return record(value) && list(value.offers, offer => record(offer) && string(offer.id) && integer(offer.price) && typeof offer.sold === 'boolean' &&
+    ((offer.kind === 'card' && card(offer.card)) || (offer.kind === 'relic' && string(offer.relic)) ||
+      (offer.kind === 'imprint' && option(offer.sigil, sigilIds)) || offer.kind === 'remove'));
+}
+
+export function isRunState(value: unknown): value is RunState {
+  if (!record(value) || value.version !== 1 || !option(value.hero, heroes) || !between(value.act, 1, 3) ||
+      !integer(value.maxHp) || !between(value.hp, 0, value.maxHp) || !integer(value.gold) ||
+      !integer(value.seed) || !integer(value.rng) || !list(value.deck, card) || !value.deck.length ||
+      !list(value.relics, id => string(id) && relicCatalog.has(id)) || !list(value.visited, string) || !list(value.map, node => record(node) &&
+        string(node.id) && between(node.row, 0, 11) && between(node.lane, 0, 3) &&
+        option(node.type, Object.keys(roomNames)) && list(node.next, string))) return false;
+  const nodes = value.map.filter(record);
+  const ids = new Set(nodes.map(node => node.id));
+  if (!nodes.length || ids.size !== nodes.length || (value.nodeId !== null && !ids.has(value.nodeId)) ||
+      nodes.some(node => !list(node.next, id => ids.has(id)))) return false;
+  const node = nodes.find(n => n.id === value.nodeId);
+  if (!['map', 'victory', 'defeat'].includes(String(value.phase)) && !node) return false;
+  if (value.phase === 'combat' || value.phase === 'reward') {
+    if (!node || !option(node.type, ['battle', 'elite', 'boss'])) return false;
+  } else if (!['map', 'victory', 'defeat'].includes(String(value.phase)) && node?.type !== value.phase) return false;
+  if (value.phase === 'combat') return combat(value.combat);
+  if (value.phase === 'reward' || value.phase === 'treasure') return reward(value.reward);
+  if (value.phase === 'shop') return shop(value.shop);
+  if (value.phase === 'event') return events.some(event => event.id === value.eventId);
+  if (value.phase === 'forge') return record(value.forgeUsed) &&
+    typeof value.forgeUsed.fusion === 'boolean' && typeof value.forgeUsed.imprint === 'boolean';
+  return option(value.phase, ['map', 'campfire', 'victory', 'defeat']);
+}
