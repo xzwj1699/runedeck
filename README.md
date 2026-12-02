@@ -1,8 +1,8 @@
 # 弈界牌阵 · RuneDeck
 
-在一块三行五列的棋盘上，落点和伤害一样重要。选一名英雄，带十张牌出发，沿三幕分岔地图挑战首领。试着把敌人推上尖刺，再看它会不会撞墙。出牌前就能知道答案。
+在一块三行五列的棋盘上，落点和伤害一样重要。选一名英雄，带十张牌出发，沿三幕分岔地图挑战六位首领中的三位。集齐三钥还能打开隐藏第四幕。试着把敌人推上尖刺，再看它会不会撞墙。出牌前就能知道答案。
 
-RuneDeck is a browser-based tactical deckbuilder. Lead a ten-card deck through three branching acts. On its 3×5 board, a push can send a foe over spikes and into a wall. Select the card and target to see exactly where the foe will land and how much health it will lose.
+RuneDeck is a browser-based tactical deckbuilder. Lead a ten-card deck through three branching acts, each with two possible bosses. Collect three keys to open a hidden fourth act. On its 3×5 board, a push can send a foe over spikes and into a wall. Select the card and target to see exactly where the foe will land and how much health it will lose.
 
 ## 快速开始 · Quick start
 
@@ -110,6 +110,28 @@ Runs save automatically to local browser storage. Refresh to resume, or use **Co
 
 Bosses start near the center with an elite on one flank. In Acts II and III, a regular enemy holds the other wing. Press `M` to inspect which attacks a step will avoid. The Warden and the Grandmaster retaliate once per damaging card they survive, for 5 damage in phase I and 8 in phase II. Block absorbs the retaliation. A heavy hit or an end-of-turn turret volley can save health.
 
+前三幕每幕从两位首领中抽取一位。第一回合，它们的生命最多降到最大生命的一半（向下取整），第二回合解除开场护印。首领血条旁的法则徽章可用键盘聚焦、悬停或轻触查看。选牌预览会显示护印实际抵消的数值。
+Each regular boss has an opening ward. Its HP floor is half its maximum HP, rounded down, for turn one. Inspect the rule beside its health bar or select a card and target to see the ward’s effect.
+
+| 首领 / Boss | 破局手段 | Counterplay |
+| --- | --- | --- |
+| 巨岩守卫 / Monolith Warden | 让守卫和自己的石柱相撞。碎甲造成 14 点伤害、两层易伤并打断重击；边缘地震会再立石柱。 | Ram either piece into the other for 14 damage, two Vulnerable, and a heavy-strike interrupt. |
+| 铁链典狱长 / Chain Warden | 钩锁蓄力时限制跨行。推拉典狱长使其实际换格，或与它换位，可断锚清盾并眩晕。 | While a row is shackled, displace or swap the Warden to snap its anchor, clear Block and stun it. |
+| 双生熔炉核心 / Twin Crucible | 极性每回合轮转，同极免疫、异极与融化增伤 50%。触发克制反应或撞入反极炉核可造成 22 点伤害，清空三格蓄能和全场格挡。 | Counter the current polarity or collide the core with its owner to empty the gauge, clear all Block and deal 22 damage. |
+| 雷霆织机 / Voltaic Loom | 开场全盘导电。用冰或火覆盖关键节点可断路反噬 18 点，二阶段为 24 点。也可改造地形躲开放电区。 | Paint the marked junction with Frost or Fire for 18 backlash damage, rising to 24 in phase II. Cut the conductive path to escape discharge. |
+| 星穹织弈者 / Astral Grandmaster | 推开星镜可截断 16 点激光，推首领入线能反伤。每五张牌触发回应；半血后回合末以英雄或机关占住天元，下一回合得 1 能量、主动伤害 +4。 | Break the line between the mirrors or put the boss in its beam. Every fifth card draws a response. Hold a seal at turn end for +1 Energy and +4 damage next turn. |
+| 时砂吞噬者 / Chrono Maw | 查看未来两回合连招。花 1 能量拆除碎片，或承受倒计时结束的 6 点穿甲。传奇出牌或推入时砂裂隙每回合首次破盾并反噬 14。 | Read two future intents. Disarm a shard for 1 Energy before it deals 6 piercing damage. A Mythic play or forced rift landing breaks the shield once per turn. |
+
+### 星穹秘钥与真结局 · Keys and the true ending
+
+精英战后可额外领**红钥**。在宝箱放弃遗物可得**蓝钥**，照收金币。用一次营地行动锻造**金钥**会结束该次营地访问。集齐后，在第三幕奖励界面选好牌，可选择三幕凯旋或进入「弈界本源」。
+
+Claim the **Red Key** alongside elite rewards, trade a treasure’s relic for the **Blue Key** while keeping its gold, and spend a camp visit on the **Gold Key**. At the Act III reward screen choose a card, then finish the expedition or open the Rift.
+
+**裂隙主宰 / The Rift Sovereign** 的星盘会让所有棋子循环位移并改写一整行或列地形。抢占锚点可破盾、反噬 14 并取消本轮移位；下一轮锚点冷却，需按预告安排落点。前两回合分别保留至少 2/3 和 1/3 生命。击败后自动解锁「裂隙归寂」徽章与成就。
+
+The Sovereign shifts every piece and rewrites a strip of terrain. Claim the anchor to break its shield and cancel the shift. The anchor cools down for the next turn. Its first two HP floors are two thirds and one third, and both phases show their remaining damage budget. Victory unlocks the permanent **Riftfall** badge and achievement.
+
 ## 工程验证 · Verification
 
 | 命令 / Command | 检查内容 / Coverage |
@@ -117,7 +139,7 @@ Bosses start near the center with an elite on one flank. In Acts II and III, a r
 | `npm run typecheck` | 全项目严格类型检查，另用纯 ECMAScript 库编译引擎 · Strict project types and a separate DOM-free engine check |
 | `npm test` | 机制、存档、融合与确定性，包括 5,000 回合混沌重放 · Mechanics, saves, fusion and deterministic replay across 5,000 chaos turns |
 | `npm run build` | 构建可部署的静态站点至 `dist/` · Build the static release in `dist/` |
-| `npm run bench:balance` | A0 每职业 50 局，A5、A10 每职业各 10 局，共 210 局 · Run 150 paired-seed expeditions at A0 plus 30 at A5 and 30 at A10 |
+| `npm run bench:balance` | 三幕 210 局，另加三钥远征 90 局。逐首领统计胜率、破局事件与倒下回合 · 210 standard runs and 90 key-seeking runs, with per-boss wins, counters and death turns |
 | `npm run test:e2e` | 构建后启动生产预览，用 Google Chrome 验证桌面与 390px 触屏布局 · Build, serve and test the release in desktop and 390px touch Chrome |
 
 E2E 使用本机 Google Chrome。尚未安装时执行 `npx playwright install chrome`。平衡报告列出各阶胜率、冷门牌的提供／选择／使用次数、战术动作与循环护栏。用 `npm run bench:balance -- --json` 导出逐局数据，或用 `--seeds=10` 做短跑。加 `--compare-steps` 可对照同批 A0 种子下主动走位与优先原地出牌的差别。

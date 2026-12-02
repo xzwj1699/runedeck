@@ -1,6 +1,9 @@
 import './style.css';
 import './ui/expedition.css';
 import './ui/motion.css';
+import './ui/boss.css';
+import { clearBossFeedback, translateBossFeedback } from './ui/bossFeedback';
+import { bindBossLaws } from './ui/bossView';
 import { cancelMotion } from './ui/motion';
 import { createPresentation } from './ui/presentation';
 import { settingsView } from './ui/settingsView';
@@ -28,6 +31,7 @@ import { roomView } from './ui/shopEventView';
 import { shareView, titleView } from './ui/titleView';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
+bindBossLaws(root);
 const presentation = createPresentation();
 const journal = createJournal();
 let libraryTab: CodexTab = 'codex';
@@ -39,6 +43,7 @@ const saveKey = 'runedeck.run.v1';
 let lang: Lang = 'zh';
 let saved: RunState | undefined;
 let run: RunState | undefined;
+let introCombat:RunState['combat'];
 let storageFailed = false;
 try {
   saved = deserializeRun(localStorage.getItem(saveKey) ?? '');
@@ -55,7 +60,7 @@ let panel: Panel | null = null;
 
 const battle=createBattleControls(root,{
   state:()=>run?.phase==='combat'?run.combat:undefined,lang:()=>lang,inPanel:()=>!!panel,
-  afterAction:()=>afterAction(true),presentation,
+  afterAction:()=>{introCombat=undefined;afterAction(true);},presentation,
 });
 function save(): void {
   if (!run) return;
@@ -100,7 +105,7 @@ function render(): void {
       daily: dailyDate ? dailyChallenge(dailyDate) : undefined })
     : titleView(lang,!!saved,dailyChallenge(localCalendarDay()));
   else if (run.phase === 'map') body = mapView(run,lang);
-  else if (run.phase === 'combat' && run.combat) body = battleView(run.combat,run.act,lang);
+  else if (run.phase === 'combat' && run.combat) body = battleView(run.combat,run.act,lang,introCombat===run.combat);
   else {
     if (run.phase === 'forge' || run.phase === 'campfire') forge = roomChoice(run,forge);
     body = roomView(run,lang,forge,riftReward);
@@ -181,11 +186,12 @@ root.addEventListener('click',e=>{
   if ('settings' in d) { cancelMotion(); panel='settings'; render(); return; }
   if ('lang' in d || 'bookLang' in d) {
     lang=lang==='zh'?'en':'zh';
+    translateBossFeedback(lang);
     try { localStorage.setItem('runedeck.language',lang); } catch { storageFailed=true; }
     render(); root.querySelector<HTMLElement>(panel==='codex'?'[data-book-lang]':'[data-lang]')?.focus(); return;
   }
   if ('home' in d || 'backTitle' in d) {
-    choosingHero=false;run=undefined; battle.clear(); panel=null;
+    clearBossFeedback(); choosingHero=false;run=undefined; introCombat=undefined; battle.clear(); panel=null;
     try { sessionStorage.setItem('runedeck.screen','menu'); } catch { storageFailed=true; }
     render(); return;
   }
@@ -239,7 +245,7 @@ root.addEventListener('click',e=>{
   else battle.activate(button,e.detail);
   if(changed) {
     if ('forgeConfirm' in d) presentation.audio.play('forge');
-    if (d.node && run.combat) presentation.audio.play('draw');
+    if (d.node && run.combat) { introCombat=run.combat; presentation.audio.play('draw'); }
     afterAction();
   }
 });

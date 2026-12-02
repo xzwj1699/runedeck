@@ -124,7 +124,6 @@ export function astralCard(state:BoardState,boss:Unit):void {
 }
 
 export function astralEnd(state:BoardState,boss:Unit):void {
-  delete state.starPowerTurn;
   if(boss.hp<=0) return;
   const ray=laserTiles(state,boss);
   if(ray.length){

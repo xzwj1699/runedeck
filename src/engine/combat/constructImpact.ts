@@ -7,7 +7,7 @@ export function detonateConstruct(state: BoardState, unit: Unit, base: number): 
   damage(state, unit, unit.hp, true);
   for (const victim of state.units) {
     const dx = Math.abs(victim.pos.x - unit.pos.x), dy = Math.abs(victim.pos.y - unit.pos.y);
-    if (victim.kind === 'enemy' && victim.hp > 0 && dx + dy === 1) damage(state, victim, power);
+    if (victim.kind === 'enemy' && victim.hp > 0 && dx + dy === 1) damage(state, victim, power, false, 'physical', true);
   }
 }
 

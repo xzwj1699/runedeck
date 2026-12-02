@@ -188,6 +188,7 @@ describe('Voltaic Loom',()=>{
 
   it('deals exactly 24 piercing backlash in phase two even through a shield, then lays a fresh junction',()=>{
     const s=fight('voltaic-loom',pos(3,1),2),boss=s.units[1];
+    s.turn=2;
     boss.block=30;
     const hp=boss.hp;
     s.hand=[card('rime-script')];

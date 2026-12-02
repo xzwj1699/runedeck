@@ -1,3 +1,4 @@
+import { presentBossFeedback } from './bossFeedback';
 import { resonanceCatalog } from '../engine/cards/resonances';
 import type { Card } from '../engine/cards/types';
 import { cardRange, legalCardTargets, rangeTiles } from '../engine/cards/range';
@@ -164,6 +165,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     for(const cue of eventSounds(events)) host.presentation.audio.play(cue);
     if(state.outcome==='victory') host.presentation.audio.play('victory');
     if(snapshot) playMotion(snapshot,events,host.lang(),host.presentation.prefs.reduceMotion);
+    presentBossFeedback(root,events,host.lang(),host.presentation.reduced());
   }
   function inspect(target:EventTarget|null):void {
     const state=host.state();
@@ -171,6 +173,11 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     const card=target.closest<HTMLElement>('[data-card]');
     if(card){select(Number(card.dataset.card));return;}
     const cell=target.closest<HTMLElement>('[data-cell]');
+    const readout=root.querySelector<HTMLElement>('[data-square-readout]');
+    if(readout && cell) {
+      const p=Number(cell.dataset.cell);
+      readout.textContent=cell.dataset.squareLaw ? coord({x:p%WIDTH,y:Math.floor(p/WIDTH)})+' · '+cell.dataset.squareLaw : '';
+    }
     const button=target.closest<HTMLElement>('[data-step-direction]');
     const enemy=target.closest<HTMLElement>('[data-inspect]')?.dataset.inspect;
     const oldInspection=inspected;
@@ -209,6 +216,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   function keyboard(e:KeyboardEvent):void {
     const state=host.state(),key=e.key.toLowerCase();
     if(!state || host.inPanel()) return;
+    if(e.target instanceof Element && e.target.closest('[data-law-trigger]') && ['enter',' ','tab','escape'].includes(key)) return;
     if(key==='m' && plan?.steps.length){
       e.preventDefault();
       const i=aim?.kind==='step'?plan.steps.findIndex(p=>samePos(p,aim!.pos)):-1;
@@ -224,7 +232,12 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     }else if(key in stepKeys){
       e.preventDefault();
       if(!e.repeat) apply('step',step(getHero(state).pos,stepKeys[key as keyof typeof stepKeys]));
-    }else if(/^[1-9]$/.test(key)){e.preventDefault();select(Number(key)-1);}
+    }else if(/^[1-9]$/.test(key)){
+      e.preventDefault();
+      const index=Number(key)-1;
+      if(e.target instanceof Element && e.target.closest('[data-law-trigger]')) root.querySelector<HTMLElement>(`[data-card="${index}"]`)?.focus();
+      select(index);
+    }
     else if(key==='e'){e.preventDefault();apply('end');}
     else if(key==='escape'){clear();sync();}
     else if(selected>=0 && (key.startsWith('arrow')||key==='tab') && plan){
@@ -253,7 +266,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       inspect(e.target);
     }
   });
-  root.addEventListener('pointerdown',e=>inputMode(e.pointerType==='touch'));
+  root.addEventListener('pointerdown',e=>{inputMode(e.pointerType==='touch');if(e.pointerType==='touch') inspect(e.target);});
   root.addEventListener('focusin',e=>inspect(e.target));
   return {clear,sync,activate,keyboard,inputMode};
 }

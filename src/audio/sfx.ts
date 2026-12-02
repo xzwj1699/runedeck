@@ -1,13 +1,22 @@
 import type { Tone, VoicePool } from './synth';
 
 export type SoundCue = 'draw' | 'hover' | 'play' | 'clash' | 'collision' | 'melt' | 'shock' |
-  'detonate' | 'overload' | 'shatter' | 'forge' | 'victory' | 'phase';
+  'detonate' | 'overload' | 'shatter' | 'forge' | 'victory' | 'phase' |
+  'stone-crack' | 'core-burst' | 'mesh-arc' | 'star-cut' | 'anchor-snap' | 'chrono-crack' | 'rift-lock' | 'rift-orbit';
 
 const tone = (hz: number, seconds: number, wave: OscillatorType, level: number, delay = 0, endHz?: number): Tone =>
   ({ hz, seconds, wave, level, delay, endHz });
 
 /** Tuned transients and inharmonic partials are synthesized directly into the SFX bus. */
 export const sounds: Record<SoundCue, readonly Tone[]> = {
+  'stone-crack': [tone(93,.24,'triangle',.32,0,33),tone(481,.08,'sawtooth',.1,.012,74),tone(278,.15,'square',.045,.06,68)],
+  'core-burst': [tone(64,.48,'sine',.32,0,26),tone(224,.19,'sawtooth',.13,.02,608),tone(841,.27,'triangle',.12,.06,85)],
+  'mesh-arc': [tone(1440,.075,'square',.07,0,230),tone(176,.10,'sawtooth',.11,.055,1920),tone(389,.22,'triangle',.16,.135,49)],
+  'star-cut': [tone(2304,.10,'sine',.14,0,4032),tone(1728,.26,'triangle',.13,.025,540),tone(864,.36,'sine',.14,.052,216)],
+  'anchor-snap': [tone(572,.15,'square',.055,0,322),tone(949,.27,'sine',.15,.012),tone(149,.22,'triangle',.22,.045,56)],
+  'chrono-crack': [tone(121,.22,'triangle',.19,0,1511),tone(1712,.18,'sine',.15,.14,428),tone(288,.24,'sine',.19,.2,72)],
+  'rift-lock': [tone(392,.27,'triangle',.18,0,196),tone(622,.35,'sine',.14,.028),tone(932,.43,'sine',.12,.06),tone(78,.4,'sine',.2,.05,39)],
+  'rift-orbit': [tone(87,.55,'sine',.18,0,175),tone(262,.41,'triangle',.13,.09,349),tone(523,.35,'sine',.12,.18,698)],
   draw: [tone(185, .065, 'triangle', .12, 0, 610), tone(1100, .024, 'sine', .035, .032)],
   hover: [tone(760, .027, 'sine', .055, 0, 910)],
   play: [tone(490, .074, 'triangle', .23, 0, 135), tone(1260, .023, 'square', .03)],

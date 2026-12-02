@@ -5,6 +5,7 @@ import { rangeNames } from '../cards/range';
 import { resonances, type ResonanceId } from '../cards/resonances';
 import { sigilIds } from '../cards/sigils';
 import { copyCard, type Card, type CardRange } from '../cards/types';
+import { enemies } from '../combat/enemies/catalog';
 import { createEncounter, type EncounterRank } from '../combat/enemies/encounters';
 import { freeStep, freeStepTargets } from '../combat/freeStep';
 import { endTurn, playCard, validTargets } from '../combat/resolver';
@@ -29,7 +30,9 @@ function encounter(id: number): CombatState {
     id: 'hero', templateId: hero.id, kind: 'hero', name: hero.name, pos: { x: 1, y: 1 },
     hp: hero.maxHp, maxHp: hero.maxHp, block: 0,
   };
-  const act = 1 + Math.floor(id / heroes.length) % 3, rank = ranks[Math.floor(id / 9) % ranks.length];
+  const hidden = id % 31 === 30;
+  const act = hidden ? 4 : 1 + Math.floor(id / heroes.length) % 3;
+  const rank = hidden ? 'boss' : ranks[Math.floor(id / 9) % ranks.length];
   const spawn = createEncounter(rng, act, rng.nextInt(12), rank);
   const pool = rng.shuffle(allCards.filter(card => card.hero === hero.id || card.hero === 'neutral'));
   const deck = [...hero.starterDeck(), ...pool.slice(0, 8).map(copyCard)];
@@ -152,6 +155,8 @@ describe('combat chaos and replay', () => {
   it('resolves 5,000 live enemy/turn phases and independently replays every card, state and log', () => {
     const coverage: Coverage = { plays:0, fused:0, mythicPlays:0, steps:0, backstabs:0, summons:0, maxEvents:0,
       ranges:new Map(), ordinary:new Map(), mythic:new Map(), reactions:new Set(), sigils:new Set(),stepHeroes:new Set(),backstabHeroes:new Set() };
+    const bossFights = new Map<string,number>();
+    const breakEvents = new Set<string>();
     let completedTurns = 0;
     const scriptedRuns = scriptedRecipes.length*2;
     for (let id = 0; completedTurns < turnGoal; id++) {
@@ -160,6 +165,8 @@ describe('combat chaos and replay', () => {
       const mythic=id>=scriptedRecipes.length;
       const initialize=()=>recipe ? recipeEncounter(recipe,mythic) : encounter(id-scriptedRuns);
       const live=initialize(), replay=initialize(), reset=guardLog(live), resetReplay=guardLog(replay);
+      const boss = live.units.find(u=>u.boss);
+      if (boss) increment(bossFights,boss.templateId);
       let turns=0;
       while (live.outcome === 'active' && completedTurns < turnGoal) {
         if (++turns>150) throw new Error('Encounter did not reach a terminal result within 150 turns: ' + id);
@@ -170,6 +177,9 @@ describe('combat chaos and replay', () => {
           actions.push(action);
           perform(live, action, reset, coverage);
           if (action === 'end') { completedTurns++; break; }
+        }
+        if (boss) {
+          for (const event of live.log) if (event.kind==='boss' && event.detail) breakEvents.add(event.detail);
         }
         for (const action of actions) perform(replay,action,resetReplay);
         // Both engines built the board, materials and shuffle from scratch. Retain only this turn's input.
@@ -185,6 +195,11 @@ describe('combat chaos and replay', () => {
       fused:coverage.fused, mythicPlays:coverage.mythicPlays, steps:coverage.steps, backstabs:coverage.backstabs,
       summons:coverage.summons, maxEventsPerAction:coverage.maxEvents, reactions:coverage.reactions.size, sigils:coverage.sigils.size,
       ranges:Object.fromEntries(coverage.ranges), ordinary:Object.fromEntries(coverage.ordinary), mythic:Object.fromEntries(coverage.mythic) });
+    console.info('Boss replay coverage',Object.fromEntries(bossFights),[...breakEvents].sort());
+    expect(new Set(bossFights.keys())).toEqual(new Set(enemies.filter(e=>e.rank==='boss').map(e=>e.id)));
+    for (const key of ['shell-break','crucible-overload','cut-laser','anchor-break','loom-overload','chrono-recoil','rift-lock']) {
+      expect(breakEvents.has(key), key).toBe(true);
+    }
     expect(completedTurns).toBe(turnGoal);
     expect(coverage.plays).toBeGreaterThan(turnGoal);
     expect(coverage.fused).toBeGreaterThan(100);

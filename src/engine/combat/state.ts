@@ -118,6 +118,7 @@ export function refreshOutcome(state: CombatState): void {
 export function startTurn(state: CombatState): void {
   const hero = getHero(state);
   state.turn++;
+  delete state.starPowerTurn;
   state.freeSteps = state.maxFreeSteps;
   hero.block = 0;
   state.energy = Math.max(0, state.maxEnergy - (state.energyPenalty ?? 0));

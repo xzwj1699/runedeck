@@ -11,7 +11,6 @@ interface Cell extends Point { width: number; height: number }
 type Piece = Pick<Unit, 'id' | 'templateId' | 'kind' | 'pos'>;
 export interface MotionSnapshot {
   root: HTMLElement;
-  cells: Map<number, Cell>;
   units: Piece[];
   source?: Point;
 }
@@ -27,16 +26,20 @@ export interface Cue {
 const cellIndex = (pos: Pos) => pos.x + WIDTH * pos.y;
 export const reduceMotion = (manual: boolean, system: boolean): boolean => manual || system;
 
-export function captureMotion(root: HTMLElement, state: CombatState, handIndex?: number): MotionSnapshot {
+function boardGeometry(root:HTMLElement):Map<number,Cell> {
   const cells = new Map<number, Cell>();
   for (const cell of root.querySelectorAll<HTMLElement>('[data-cell]')) {
     const rect = cell.getBoundingClientRect();
     cells.set(Number(cell.dataset.cell), { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2,
       width: rect.width, height: rect.height });
   }
+  return cells;
+}
+
+export function captureMotion(root: HTMLElement, state: CombatState, handIndex?: number): MotionSnapshot {
   const hand = handIndex === undefined ? undefined : root.querySelector<HTMLElement>(`[data-card="${handIndex}"]`)?.getBoundingClientRect();
   return {
-    root, cells, source: hand && { x: hand.left + hand.width / 2, y: hand.top + hand.height / 2 },
+    root, source: hand && { x: hand.left + hand.width / 2, y: hand.top + hand.height / 2 },
     units: state.units.filter(u => u.hp > 0).map(({ id, templateId, kind, pos }) => ({ id, templateId, kind, pos: { ...pos } })),
   };
 }
@@ -90,7 +93,7 @@ function launch(layer: HTMLElement, start: Point, end: Point, delay: number): vo
   ], { delay, duration:240, fill:'both', easing:'cubic-bezier(.2,.65,.36,1)' });
 }
 
-function slide(layer: HTMLElement, snapshot: MotionSnapshot, unit: Piece, route: Cue[], delay: number,
+function slide(layer: HTMLElement, snapshot: MotionSnapshot & {cells:Map<number,Cell>}, unit: Piece, route: Cue[], delay: number,
   duration: number, hidden: HTMLElement[]): void {
   const origin = snapshot.cells.get(cellIndex(route[0].from!));
   if (!origin) return;
@@ -134,7 +137,11 @@ export function playMotion(snapshot: MotionSnapshot, events: readonly CombatEven
   cancelMotion();
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
   const cues = motionCues(events,snapshot.units,reduceMotion(manualReduced,media.matches));
-  if (!cues.length || !snapshot.cells.size) return;
+  if (!cues.length) return;
+  // The non-modal entrance card can collapse and mobile targeting can reflow the board.
+  // Present impacts on the newly rendered cells while retaining the original hand and unit positions.
+  const layout={...snapshot,cells:boardGeometry(snapshot.root)};
+  if (!layout.cells.size) return;
   const layer = document.createElement('div');
   layer.className = 'motion-layer';
   layer.setAttribute('aria-hidden','true');
@@ -148,7 +155,7 @@ export function playMotion(snapshot: MotionSnapshot, events: readonly CombatEven
   const routes = new Map<string,{cues:Cue[];first:number;last:number}>();
   const offsets = new Map<number,number>();
   cues.forEach((cue,i)=>{
-    const p = snapshot.cells.get(cellIndex(cue.pos));
+    const p = layout.cells.get(cellIndex(cue.pos));
     if (!p) return;
     const delay = cue.kind === 'launch' ? 0 : lead + beat*i;
     if (cue.kind === 'launch') { if (snapshot.source) launch(layer,snapshot.source,p,delay); return; }
@@ -184,7 +191,7 @@ export function playMotion(snapshot: MotionSnapshot, events: readonly CombatEven
   });
   for (const [id,route] of routes) {
     const unit = snapshot.units.find(u => u.id === id);
-    if (unit) slide(layer,snapshot,unit,route.cues,lead+route.first*beat,160+(route.last-route.first)*beat,hidden);
+    if (unit) slide(layer,layout,unit,route.cues,lead+route.first*beat,160+(route.last-route.first)*beat,hidden);
   }
   const timer = window.setTimeout(cancelMotion,lead+360+720);
   cleanup = () => {

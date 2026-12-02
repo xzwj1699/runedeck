@@ -31,7 +31,8 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
     if (e.kind === 'move' && e.from && e.to) {
       paths.push(`<line x1="${e.from.x*100+50}" y1="${e.from.y*100+50}" x2="${e.to.x*100+50}" y2="${e.to.y*100+50}" marker-end="url(#trajectory-tip)"/>`);
     } else if (e.kind === 'boss' && e.detail && bossMessages[e.detail]) {
-      const label = bossMessages[e.detail]![lang];
+      const absorbed = e.detail === 'opening-ward' || e.detail === 'rift-limit';
+      const label = bossMessages[e.detail]![lang] + (absorbed ? t(' · 抵消 ',' · prevented ') + e.amount : '');
       if(e.to) add(e.to,label);
       text.push(label);
     } else if (e.kind === 'resonance') {
@@ -61,6 +62,13 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
         text.push(coord(e.to) + ' ' + entry[lang]);
       }
     }
+  }
+  // Immunity, a ward, or full Block can leave HP unchanged. Show the zero explicitly.
+  const untouchedHp = new Set(preview.events.filter(e => e.kind==='damage' && e.amount===0).map(e=>e.unitId));
+  for (const id of untouchedHp) {
+    if (preview.units.some(delta => delta.id===id && delta.hpDelta)) continue;
+    const unit = state.units.find(u=>u.id===id);
+    if (unit) text.push(unit.name[lang] + t(' 生命 ',' HP ') + unit.hp + '→' + unit.hp);
   }
   for (const summoned of preview.summons ?? []) {
     const label = t('召唤','Summon') + ' ' + summoned.name[lang] + ' · ' + summoned.hp + ' HP';

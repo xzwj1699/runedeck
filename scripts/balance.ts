@@ -3,6 +3,7 @@ import { allCards } from '../src/engine/cards/catalog';
 import { createCombat } from '../src/engine/combat/state';
 import { endTurn, playCard, validTargets } from '../src/engine/combat/resolver';
 import { deadCardAudit, mergeCards, pairedSeeds, runBatch, summarizeRuns } from '../src/engine/ai/runner';
+import { summarizeBosses } from '../src/engine/ai/bossAudit';
 
 const sampleArg=process.argv.find(arg=>arg.startsWith('--seeds='));
 const seeds=pairedSeeds(sampleArg===undefined?50:Number(sampleArg.slice(8)));
@@ -14,11 +15,19 @@ const ascensions=[5,10].map(level=>{
   const runs=runBatch(highSeeds,level);
   return {level,seeds:highSeeds,summary:summarizeRuns(runs),runs};
 });
+const regularBosses=[{level:0,runs},...ascensions].flatMap(c=>summarizeBosses(c.runs).map(f=>({level:c.level,...f})));
+// A separate, paired cohort pays the Treasure and Campfire costs. The standard campaigns keep
+// their normal ending and deck economy; failures en route remain in the expedition denominator.
+const riftCohorts=[0,5,10].map(level=>{
+  const runs=runBatch(highSeeds,level,'plan','rift');
+  const [boss]=summarizeBosses(runs,true);
+  return {level,seeds:highSeeds,runs,expeditions:runs.length,threeKeys:runs.filter(r=>r.keys.length===3).length,...boss};
+});
 // Both policies may step. The control spends worthwhile cards in place before looking at a step.
 const control=process.argv.includes('--compare-steps') ? runBatch(highSeeds,0,'fallback') : undefined;
 const stepComparison=control && {seeds:highSeeds,planned:summarizeRuns(runs.filter(r=>highSeeds.includes(r.seed))),
   fallback:summarizeRuns(control),runs:control};
-const allRuns=[...runs,...ascensions.flatMap(cohort=>cohort.runs),...(control??[])];
+const allRuns=[...runs,...ascensions.flatMap(cohort=>cohort.runs),...riftCohorts.flatMap(cohort=>cohort.runs),...(control??[])];
 const summary=summarizeRuns(runs);
 const cards=mergeCards(runs);
 const audit=deadCardAudit(cards);
@@ -63,7 +72,23 @@ const diagnostic={
   resonanceTriggers:runs.reduce((s,r)=>s+r.resonanceTriggers,0),
   collisions:runs.reduce((s,r)=>s+r.collisions,0),reactions:runs.reduce((s,r)=>s+r.reactions,0),
 };
-if(process.argv.includes('--json')) console.log(JSON.stringify({seeds,summary,diagnostic,cards,audit,runs,coldCards,ascensions,stepComparison}));
+const guardTotals={
+  turnPlays:allRuns.reduce((n,r)=>n+r.guardedEnds,0),
+  combat:allRuns.filter(r=>r.failure==='combat turn limit').length,
+  room:allRuns.filter(r=>r.failure==='room action limit').length,
+  expedition:allRuns.filter(r=>r.failure==='run action limit').length,
+};
+const failures:string[]=[];
+if (allRuns.some(r=>r.failure || r.guardedEnds>0)) failures.push('An expedition reached a guard or attempted an illegal action.');
+if (allRuns.some(r=>r.bossOpeningKills>0)) failures.push('A boss unit died on turn one.');
+if (riftCohorts.some(c=>c.minDeathTurn!==null && c.minDeathTurn<3)) failures.push('The Sovereign fell before turn three.');
+if (allRuns.some(r=>r.bossEncounters.some(f=>f.outcome==='victory' && f.deathTurn===null))) failures.push('Missing boss death event in a won fight.');
+if (seeds.length>=50) {
+  if (regularBosses.some(f=>!f.wins)) failures.push('At least one regular boss has no victory in a full difficulty cohort.');
+  if (riftCohorts.some(f=>!f.wins || f.encounters<3)) failures.push('Insufficient Sovereign encounters or no Sovereign victory in a full difficulty cohort.');
+  if ([...regularBosses,...riftCohorts].some(f=>!Object.keys(f.counters).length)) failures.push('No resolved counterplay recorded for a sampled boss and difficulty.');
+}
+if(process.argv.includes('--json')) console.log(JSON.stringify({seeds,summary,diagnostic,cards,audit,runs,coldCards,ascensions,stepComparison,regularBosses,riftCohorts,guardTotals,failures}));
 else {
   if(stepComparison) {
     console.log('Paired A0 wins with proactive or fallback steps');
@@ -81,8 +106,16 @@ else {
   console.log('Paired high ascension runs');
   console.table(ascensions.flatMap(({level,summary})=>summary.map(({hero,runs,wins,defeats,guards,averageBossTurns})=>
     ({level,hero,runs,wins,defeats,guards,averageBossTurns:averageBossTurns.toFixed(2)}))));
+  console.log('Encounter wins require clearing the escorts. The death-turn mean and range use the boss unit’s own recorded deaths, including deaths followed by a player defeat. Encounters with surviving bosses count toward win rate.');
+  console.table(regularBosses.map(({counters,...f})=>({...f,winRate:f.winRate===null?'—':(f.winRate*100).toFixed(1)+'%',
+    meanBattleTurns:f.meanBattleTurns?.toFixed(2)??'—', meanDeathTurn:f.meanDeathTurn?.toFixed(2)??'—',counterEvents:JSON.stringify(counters)})));
+  console.log('Independent three-key expeditions and Sovereign encounters');
+  console.table(riftCohorts.map(({runs,seeds,counters,...f})=>({...f,winRate:f.winRate===null?'—':(f.winRate*100).toFixed(1)+'%',
+    meanBattleTurns:f.meanBattleTurns?.toFixed(2)??'—', meanDeathTurn:f.meanDeathTurn?.toFixed(2)??'—',counterEvents:JSON.stringify(counters)})));
+  console.log('All expedition guard totals',guardTotals);
   for(const report of allRuns.filter(r=>r.failure || r.guardedEnds)) {
     console.error('A'+report.ascension,report.hero,report.seed,report.failure??'per-turn play guard',report.guardedEnds,report.lastFoes);
   }
 }
-if(allRuns.some(r=>r.failure || r.guardedEnds>0)) process.exitCode=1;
+for(const failure of failures) console.error(failure);
+if(failures.length) process.exitCode=1;

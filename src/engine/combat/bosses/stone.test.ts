@@ -58,6 +58,7 @@ describe('Monolith Warden and resonant pillars',()=>{
   it('reduces only direct hits by 40%, including direct piercing, before subtracting Block',()=>{
     const state=createCombat(2,{enemies:[warden()]});
     const boss=state.units[1],rock=state.units[2];
+    state.turn=2;
     boss.block=2;
     expect(damage(state,boss,10,false,'direct')).toBe(4);
     boss.block=8;
@@ -71,20 +72,21 @@ describe('Monolith Warden and resonant pillars',()=>{
   it('pushing the owned pillar into its boss breaks the shell, deals exactly 14 and cancels the heavy intent through a phase change',()=>{
     const state=createCombat(7,{enemies:[warden()],deck:[]});
     const boss=state.units[1],rock=state.units[2];
+    state.turn=2;
     boss.hp=Math.floor(boss.maxHp/2)+4;
     stance(boss,'area',20);
     const forecast=cast(state,'shove',rock.pos);
     expect(forecast.events.filter(e=>e.unitId===boss.id && e.kind==='damage').map(e=>e.amount)).toEqual([5,14]);
     expect(forecast.events.filter(e=>e.kind==='boss').map(e=>e.detail)).toEqual(['shell-break','intent-interrupted']);
-    expect(boss).toMatchObject({phase:2,stoneOpenUntil:2,interruptedTurn:1,status:{vulnerable:2}});
+    expect(boss).toMatchObject({phase:2,stoneOpenUntil:3,interruptedTurn:2,status:{vulnerable:2}});
     expect(boss.intent).toBeUndefined();
     expect(intentTiles(state,boss)).toEqual([]);
     const hero=getHero(state),hp=hero.hp;
     endTurn(state);
-    expect([hero.hp,state.turn,stoneDirectMultiplier(state,boss)]).toEqual([hp,2,1]);
+    expect([hero.hp,state.turn,stoneDirectMultiplier(state,boss)]).toEqual([hp,3,1]);
     expect(boss.intent).toBeDefined();
     endTurn(state);
-    expect(state.turn).toBe(3);
+    expect(state.turn).toBe(4);
     expect(stoneDirectMultiplier(state,boss)).toBe(.6);
   });
 

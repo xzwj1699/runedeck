@@ -3,7 +3,7 @@ import { vanguardCards } from '../engine/cards/vanguard';
 import { playCard } from '../engine/combat/resolver';
 import { createCombat } from '../engine/combat/state';
 import type { CombatEvent } from '../engine/types';
-import { motionCues, playMotion, reduceMotion, type MotionSnapshot } from './motion';
+import { cancelMotion, captureMotion, motionCues, playMotion, reduceMotion, type MotionSnapshot } from './motion';
 
 describe('combat motion', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -17,8 +17,29 @@ describe('combat motion', () => {
 
   it.each([[true,false],[false,true]])('creates no motion layer or animation under reduced motion', (manual,system) => {
     vi.stubGlobal('window',{matchMedia:() => ({ matches:system })});
-    const snapshot: MotionSnapshot = { root:{} as HTMLElement,cells:new Map([[9,{x:50,y:50,width:40,height:40}]]),units:[] };
+    const snapshot: MotionSnapshot = { root:{} as HTMLElement,units:[] };
     expect(() => playMotion(snapshot,[{kind:'phase',to:{x:4,y:1},amount:2}],'zh',manual)).not.toThrow();
+  });
+
+  it('positions damage on the new board after the entrance card collapses',()=>{
+    let top=200;
+    const cell={dataset:{cell:'9'},getBoundingClientRect:()=>({left:20,top,width:50,height:40})};
+    const root={querySelectorAll:()=>[cell],querySelector:()=>null} as unknown as HTMLElement;
+    const snapshot=captureMotion(root,createCombat());
+    top=60;
+    const regions:{style:Record<string,string>; className:string}[]=[];
+    vi.stubGlobal('document',{body:{append:vi.fn()},createElement:()=>{
+      const el={append:vi.fn(),remove:vi.fn(),setAttribute:vi.fn(),style:{},className:''};
+      regions.push(el);
+      return el;
+    }});
+    vi.stubGlobal('window',{matchMedia:()=>({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()}),
+      addEventListener:vi.fn(),removeEventListener:vi.fn(),setTimeout:()=>1,clearTimeout:vi.fn()});
+    try{
+      playMotion(snapshot,[{kind:'damage',to:{x:4,y:1},amount:14}],'en',false);
+      const number=regions.find(el=>el.className.includes('motion-damage'));
+      expect(number?.style.top).toBe('72px');
+    }finally{cancelMotion();}
   });
 
   it('uses exact event squares and HP arithmetic when a card causes a push and a wall impact', () => {

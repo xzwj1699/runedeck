@@ -6,6 +6,7 @@ import { neighbors, tileAt } from '../elements';
 import { unitAt } from '../board';
 import type { Pos } from '../types';
 import { positioning } from './positioning';
+import { bossPositionValue } from './bossTactics';
 
 export const MAX_PLAYS_PER_TURN = 16;
 export type CombatChoice = {kind:'end'; guarded:boolean} | {kind:'play'; index:number; pos:Pos} | {kind:'step';pos:Pos};
@@ -22,9 +23,10 @@ function positionValue(state: CombatState): number {
   score += state.landingStrike ? state.landingStrike * .6 : 0;
   score -= (hero.status?.poison ?? 0) * 2 + (hero.status?.burn ?? 0) * 1.3;
   for (const foe of foes) {
-    const weight = foe.templateId==='rock-pillar' ? .08 : foe.templateId==='sigil-mirror' ? .35 : 1;
+    const weight = foe.ownerId && !foe.intent ? .08 : foe.ownerId ? .35 : 1;
     score -= weight * (foe.hp + foe.block*.28 + 4);
     score += weight * ((foe.status?.poison ?? 0)*1.4 + (foe.status?.burn ?? 0) + (foe.status?.vulnerable ?? 0)*1.6);
+    if (foe.boss) score+=bossPositionValue(state,foe);
   }
   const machines=state.units.filter(u=>u.kind==='construct' && u.hp>0);
   for (const unit of machines) {
@@ -61,18 +63,29 @@ function evaluate(state: CombatState, knownHand: number): number {
   return .25 * positionValue(state) + passValue(state,knownHand);
 }
 
-function bestPlay(state: CombatState, recent: Map<string, number>): Scored {
+function bestPlay(state: CombatState, recent: Map<string, number>, canRetreat=false): Scored {
   const pass=evaluate(cloneCombat(state),state.hand.length);
   let best: Scored={action:{kind:'end',guarded:false},score:pass};
   const tried=new Set<string>();
   for (const [index,card] of state.hand.entries()) {
-    const identity=[card.id,card.upgraded,card.cost,card.mythic,card.sigils.join('/'),card.recycledTurn].join('|');
+    const identity=[card.id,card.upgraded,card.cost,card.mythic,card.sigils.join('/'),card.recycledTurn,card.shardDue].join('|');
     if (tried.has(identity)) continue;
     tried.add(identity);
     for (const pos of validTargets(state,index)) {
       let tactical=0;
       const forecast=previewCardPlay(state,index,pos,simulated=>{
+        // A shove can break a time shield before the hero steps out of the announced ray.
+        // Price this ordering too: stepping first can put the same attack out of range.
+        let retreat=-Infinity;
+        if (canRetreat && simulated.outcome==='active') for (const destination of freeStepTargets(simulated)) {
+          const next=cloneCombat(simulated);
+          if (freeStep(next,destination)) {
+            const paid=next.energy-simulated.energy;
+            retreat=Math.max(retreat,evaluate(next,state.hand.length-1)+paid*.65-.28);
+          }
+        }
         tactical=evaluate(simulated,state.hand.length-1);
+        tactical=Math.max(tactical,retreat);
       });
       if (!forecast) continue;
       const drawn=forecast.events.reduce((sum,e)=>sum+(e.kind==='draw'?e.amount??0:0),0);
@@ -91,13 +104,20 @@ function bestPlay(state: CombatState, recent: Map<string, number>): Scored {
 export type StepPolicy = 'plan' | 'fallback';
 
 export function chooseCombatAction(state: CombatState, playsThisTurn=0, steps:StepPolicy='plan'): CombatChoice {
-  if (playsThisTurn>=MAX_PLAYS_PER_TURN) return {kind:'end',guarded:true};
+  const choice=planAction(state,steps);
+  // Record an intervention only if the policy would actually play a seventeenth card.
+  // An exhausted hand passes naturally. Any remaining tactical step still uses its own allowance.
+  if (playsThisTurn>=MAX_PLAYS_PER_TURN && choice.kind==='play') return {kind:'end',guarded:true};
+  return choice;
+}
+
+function planAction(state: CombatState, steps:StepPolicy): CombatChoice {
   const recent=new Map<string,number>();
   for(let i=state.log.length-1;i>=0 && state.log[i].kind!=='turn';i--) {
     const e=state.log[i];
     if(e.kind==='play' && e.detail) recent.set(e.detail,(recent.get(e.detail)??0)+1);
   }
-  const stay=bestPlay(state,recent);
+  const stay=bestPlay(state,recent,steps==='plan' && state.freeSteps>0 && state.units.some(u=>u.boss && u.hp>0));
   if (steps==='fallback' && stay.action.kind==='play') return stay.action;
   const destinations=freeStepTargets(state);
   if (!destinations.length) return stay.action;

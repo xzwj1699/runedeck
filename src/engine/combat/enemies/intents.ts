@@ -14,9 +14,9 @@ type Execute = (state: CombatState, enemy: Unit, intent: Intent, tiles: Pos[]) =
 function strike(state: CombatState, enemy: Unit, intent: Intent, target: Unit): void {
   const lost = damage(state, target, attackPower(state, enemy, intent));
   if (target.kind === 'construct' && target.templateId === 'shield-pillar') {
-    damage(state, enemy, 2 + 2 * (target.charge ?? 0));
+    damage(state, enemy, 2 + 2 * (target.charge ?? 0), false, 'physical', true);
   }
-  if (lost && target.kind === 'hero' && target.hp > 0 && state.counter) damage(state, enemy, state.counter);
+  if (lost && target.kind === 'hero' && target.hp > 0 && state.counter) damage(state, enemy, state.counter, false, 'physical', true);
 }
 
 const lineAttack: Execute = (state, enemy, intent, tiles) => {

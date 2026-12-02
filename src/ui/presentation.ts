@@ -1,3 +1,4 @@
+import { bossBeats, clearBossFeedback, reduceBossFeedback } from './bossFeedback';
 import { GameAudio, type AudioSettings } from '../audio/controller';
 import type { SoundCue } from '../audio/sfx';
 import type { RunState } from '../engine/run/runState';
@@ -18,6 +19,7 @@ export function eventSounds(events: readonly CombatEvent[]): SoundCue[] {
     const reaction = event.kind === 'reaction' && event.detail && reactionAudio[event.detail];
     if (reaction) sounds.add(reaction);
   }
+  for(const beat of bossBeats(events)) sounds.add(beat.cue);
   return [...sounds];
 }
 
@@ -48,7 +50,7 @@ export function createPresentation() {
     audio.configure(prefs);
     const reduced = motionQuery.matches || prefs.reduceMotion;
     document.documentElement.classList.toggle('reduce-motion', reduced);
-    if (reduced) cancelMotion();
+    if (reduced) {cancelMotion();reduceBossFeedback();}
   }
   apply();
   motionQuery.addEventListener('change', apply);
@@ -57,11 +59,11 @@ export function createPresentation() {
   document.addEventListener('pointerdown', unlock, { capture:true });
   document.addEventListener('keydown', unlock, { capture:true });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { audio.suspend(); cancelMotion(); }
+    if (document.hidden) { audio.suspend(); cancelMotion(); clearBossFeedback(); }
     else if (engaged) void audio.unlock();
   });
   window.addEventListener('pagehide', event => {
-    cancelMotion();
+    cancelMotion(); clearBossFeedback();
     if (event.persisted) audio.suspend(); else audio.dispose();
   });
 

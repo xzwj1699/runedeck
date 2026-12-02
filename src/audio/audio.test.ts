@@ -72,6 +72,17 @@ describe('procedural audio lifecycle', () => {
     expect(vi.getTimerCount()).toBe(1);
   });
 
+  it('mutes all seven break cues and the sovereign shift on the effects bus independently of music',async()=>{
+    const bossSounds:SoundCue[]=['stone-crack','core-burst','mesh-arc','star-cut','anchor-snap','chrono-crack','rift-lock','rift-orbit'];
+    player.configure({sfxMuted:true,musicMuted:true});
+    await player.unlock();
+    for(const cue of bossSounds) player.play(cue);
+    expect(device().oscillators).toHaveLength(0);
+    player.configure({sfxMuted:false});
+    for(const cue of bossSounds) player.play(cue);
+    expect(device().oscillators).toHaveLength(bossSounds.reduce((total,cue)=>total+sounds[cue].length,0));
+  });
+
   it('caps busy effects at twelve oscillators, disconnects stolen voices, and reaps finished notes', async () => {
     player.configure({ musicMuted: true });
     await player.unlock();

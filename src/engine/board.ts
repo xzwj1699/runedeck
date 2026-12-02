@@ -1,3 +1,4 @@
+import { openingFloor } from './combat/bosses/openingWard';
 import { stoneDirectMultiplier } from './combat/bosses/stone';
 import { twinDamageMultiplier } from './combat/bosses/twin';
 import { cappedRiftLoss } from './combat/bosses/riftLaw';
@@ -58,15 +59,21 @@ export function firstInLine(state: BoardState, from: Pos, dir: Direction, range 
   }
 }
 
-export function damage(state: BoardState, unit: Unit, amount: number, pierce = false, type: DamageType = 'physical'): number {
+export function damage(state: BoardState, unit: Unit, amount: number, pierce = false, type: DamageType = 'physical', playerSource = state.playerAction): number {
   if (unit.hp <= 0 || !Number.isFinite(amount) || amount <= 0) return 0;
   const vulnerable = !pierce && (unit.status?.vulnerable ?? 0) > 0;
-  const star = state.playerAction && state.starPowerTurn === state.turn && state.starPowerTurn !== undefined &&
+  const star = playerSource && state.starPowerTurn === state.turn && state.starPowerTurn !== undefined &&
     unit.kind === 'enemy' && type !== 'mechanic' ? 4 : 0;
   const shell = type === 'direct' ? stoneDirectMultiplier(state, unit) : 1;
   const incoming = Math.floor((amount + star) * shell * twinDamageMultiplier(state, unit, type) * (vulnerable ? 1.5 : 1));
   const blocked = pierce ? 0 : Math.min(unit.block, incoming);
-  const lost = cappedRiftLoss(state, unit, Math.min(unit.hp, incoming - blocked));
+  const unblocked = Math.min(unit.hp, incoming - blocked);
+  const floor = openingFloor(state,unit);
+  const available = Math.max(0,unit.hp-floor);
+  if (unblocked > available) {
+    state.log.push({kind:'boss',detail:'opening-ward',unitId:unit.id,amount:unblocked-available,to:{...unit.pos}});
+  }
+  const lost = cappedRiftLoss(state, unit, Math.min(unblocked,available));
   unit.block -= blocked;
   unit.hp -= lost;
   state.log.push({ kind: 'damage', unitId: unit.id, amount: lost });

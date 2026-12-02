@@ -3,6 +3,7 @@ import type { Text } from '../../types';
 const words = (zh:string,en:string):Text => ({zh,en});
 
 export const bossMessages:Record<string,Text|undefined> = {
+  'opening-ward':words('开场护印','Opening ward'),
   'chain-lock':words('铁链封行','Row shackled'),
   'chain-trap':words('钩索落点','Hook trap'),
   'chain-hook':words('铁钩回拖','Hook reeled in'),
@@ -19,6 +20,7 @@ export const bossMessages:Record<string,Text|undefined> = {
   'rift-limit':words('裂隙法则限伤','Rift damage gate'),
   'rift-anchor':words('星盘锚点','Astrolabe anchor'),
   'rift-lock':words('锁定星盘 · 破盾','Astrolabe locked · shield broken'),
+  'rift-unbound':words('锚点冷却','Anchor cooling down'),
   'rift-shift':words('星盘移界','Astrolabe shifts'),
   'rift-phase':words('裂隙第二屏障','Second rift shield'),
   'shell-break':words('岩壳崩解','Shell shattered'),

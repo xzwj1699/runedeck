@@ -2,9 +2,9 @@ import { canFuse, canImprint, fuseCards } from '../cards/fusion';
 import type { Card } from '../cards/types';
 import { cardValue, deckProfile, rewardValue } from './deckValue';
 import { canChooseEvent, eventCatalog } from '../run/events';
-import { availableNodes, canForgeElevate, type RunState } from '../run/runState';
-import type { RoomType } from '../run/mapGen';
-import type { BotAction } from './bot';
+import { availableNodes, canClaimKey, canEnterRift, canForgeElevate, type RunState } from '../run/runState';
+import { riftKeys, type RiftKey, type RoomType } from '../run/mapGen';
+import type { BotAction, Expedition } from './bot';
 
 function bestIndex<T>(items:readonly T[],score:(item:T,index:number)=>number):number {
   let index=-1, best=-Infinity;
@@ -35,8 +35,13 @@ function materials(run: RunState): BotAction<'fuse'> | undefined {
   return choice;
 }
 
-function route(run:RunState):BotAction {
+const keyRooms: Partial<Record<RoomType,RiftKey>> = {elite:'red',treasure:'blue',campfire:'gold'};
+function route(run:RunState,expedition:Expedition):BotAction {
   const nodes=availableNodes(run);
+  if (expedition==='rift') {
+    const room=nodes.find(n=>keyRooms[n.type] && !run.keys?.includes(keyRooms[n.type]!));
+    if (room) return {kind:'enter',id:room.id};
+  }
   const health=run.hp/run.maxHp;
   const values:Record<RoomType,number>={
     battle:4, boss:15, elite:health>.78 ? 6.5 : 2, shop:run.gold>=64 ? 9 : 3,
@@ -47,15 +52,20 @@ function route(run:RunState):BotAction {
   return i>=0 ? {kind:'enter',id:nodes[i].id} : {kind:'done'};
 }
 
-export function roomAction(run:RunState):BotAction {
-  if(run.phase==='map') return route(run);
+export function roomAction(run:RunState,expedition:Expedition='standard'):BotAction {
+  if(run.phase==='map') return route(run,expedition);
+  if (expedition==='rift') {
+    const key=riftKeys.find(key=>canClaimKey(run,key));
+    if (key) return {kind:'key',key};
+  }
   const profile=deckProfile(run.deck);
   const value=(card:Card)=>cardValue(card,profile);
   const reward=(card:Card)=>rewardValue(card,profile);
   if(run.phase==='reward'){
     const cards=run.reward?.cards ?? [];
     const index=bestIndex(cards,c=>reward(c));
-    return {kind:'reward',index:index>=0 && (run.deck.length<12 || reward(cards[index])>7) ? index : null};
+    return {kind:'reward',index:index>=0 && (run.deck.length<12 || reward(cards[index])>7) ? index : null,
+      ...(expedition==='rift' && canEnterRift(run) && {openRift:true})};
   }
   if(run.phase==='shop'){
     const offers=(run.shop?.offers ?? []).filter(o=>!o.sold && o.price<=run.gold);

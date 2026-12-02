@@ -1,7 +1,7 @@
 import type { Refinement, SigilId } from '../cards/types';
 import { endTurn, playCard } from '../combat/resolver';
 import { freeStep } from '../combat/freeStep';
-import { enterRoom, finishBattle, forgeElevate, forgeFuse, forgeImprint, leaveRoom, resolveEvent, rest, takeReward, upgrade, type RunState } from '../run/runState';
+import { claimKey, enterRoom, finishBattle, forgeElevate, forgeFuse, forgeImprint, leaveRoom, resolveEvent, rest, takeReward, upgrade, type RiftKey, type RunState } from '../run/runState';
 import { purchase } from '../run/shop';
 import type { Pos } from '../types';
 import { roomAction } from './strategy';
@@ -13,7 +13,8 @@ interface Payloads {
   step: { pos:Pos };
   end: { guarded: boolean };
   finish: object;
-  reward: { index: number | null };
+  reward: { index: number | null; openRift?:boolean };
+  key: { key:RiftKey };
   event: { index: number };
   buy: { id: string; index?: number };
   fuse: { a: number; b: number; refinement: Refinement };
@@ -29,8 +30,10 @@ export type BotAction<K extends keyof Payloads = keyof Payloads> = {
   [P in K]: { kind: P } & Payloads[P]
 }[K];
 
-export function nextBotAction(run: RunState, playsThisTurn = 0, steps:StepPolicy='plan'): BotAction {
-  if (run.phase !== 'combat' || !run.combat) return roomAction(run);
+export type Expedition = 'standard' | 'rift';
+
+export function nextBotAction(run: RunState, playsThisTurn = 0, steps:StepPolicy='plan', expedition:Expedition='standard'): BotAction {
+  if (run.phase !== 'combat' || !run.combat) return roomAction(run,expedition);
   return run.combat.outcome === 'active' ? chooseCombatAction(run.combat, playsThisTurn, steps) : { kind: 'finish' };
 }
 
@@ -44,7 +47,8 @@ const commit: { [K in keyof Payloads]: (run: RunState, action: BotAction<K>) => 
     return true;
   },
   finish: finishBattle,
-  reward: (run, action) => takeReward(run, action.index),
+  reward: (run, action) => takeReward(run, action.index, action.openRift),
+  key: (run, action) => claimKey(run, action.key),
   event: (run, action) => resolveEvent(run, action.index),
   buy: (run, action) => purchase(run, action.id, action.index),
   fuse: (run, action) => forgeFuse(run, action.a, action.b, action.refinement),

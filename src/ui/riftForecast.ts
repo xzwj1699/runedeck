@@ -37,7 +37,7 @@ export function riftForecastView(state: CombatState, boss: Unit | undefined, lan
       <p>${t('本回合还能损失 '+law.remaining+' 生命。阶段额度 '+law.cap+'，当前生命下限 '+law.floor+'。','Can lose '+law.remaining+' more HP this turn. Phase budget '+law.cap+', current HP floor '+law.floor+'.')}</p>
       <p>${law.claimed ? t('已锁定星盘，本回合移位与改写取消。','Astrolabe locked. This turn’s shift and rewrite are canceled.') :
         t('全盘向'+directions[law.direction]+'循环移动 1 格；'+strip+' 改写为'+tileNames[law.rewrite].zh+'。','All pieces wrap 1 tile '+directions[law.direction]+'. '+strip+' becomes '+tileNames[law.rewrite].en+'.')}</p>
-      <p>${t('踏入 '+anchor+' 锚点可破盾、反噬 14 并锁定星盘；首两回合的生命下限对所有伤害生效。','Claim '+anchor+' to break the shield, deal 14 and lock the astrolabe. The first two turns’ HP floors apply to all damage.')}</p></section>`;
+      <p>${law.anchor ? t('踏入 '+anchor+' 可破盾、反噬 14 并锁定星盘。下一回合锚点冷却。','Step onto '+anchor+' to break the shield, deal 14 and lock the astrolabe. The anchor cools down next turn.') : t('锚点冷却中。本回合会执行已预告的移位与地形改写。','Anchor cooling down. This turn’s announced shift and rewrite will resolve.')}</p></section>`;
   }
   return '';
 }

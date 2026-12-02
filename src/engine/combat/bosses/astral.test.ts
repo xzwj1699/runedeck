@@ -139,7 +139,7 @@ describe('Grandmaster reply and Tengen seals',()=>{
     expect(state.log.filter(e=>e.detail==='claim-seal')).toHaveLength(1);
     expect(state.log.filter(e=>e.detail==='star-power')).toHaveLength(1);
     astralEnd(state,boss);
-    expect(state.starPowerTurn).toBeUndefined();
+    expect(state.starPowerTurn).toBe(state.turn);
   });
 
   it('grants neither a double reward for two held seals nor a reward to dead constructs or enemy pieces',()=>{
@@ -173,6 +173,7 @@ describe('Grandmaster reply and Tengen seals',()=>{
     const {state,boss}=setup();
     boss.phase=2;astralPhase(state,boss);
     push(state,boss,'up',1);
+    state.turn=2;
     boss.hp=STAR_LASER_DAMAGE;
     astralEnd(state,boss);
     expect(boss.hp).toBe(0);
@@ -194,12 +195,26 @@ describe('astral rules through live combat and cloned previews',()=>{
     expect(playCard(state,0,target)).toBe(true);
     expect(state.log.slice(before.log.length)).toEqual(forecast.events);
     expect(laserTiles(state,boss)).toEqual([]);
+    endTurn(state);
     damage(state,boss,boss.hp+boss.block,true);
     refreshOutcome(state);
     expect(astralMirrors(state,boss)).toHaveLength(0);
     expect(state.outcome).toBe('victory');
   });
 
+  it('retains the seal damage for a hero counter during the enemy phase and expires it next turn',()=>{
+    const state=createCombat(14,{enemies:[grandmaster()]});
+    const boss=state.units[1],hero=getHero(state);
+    state.turn=3;
+    state.starPowerTurn=3;
+    hero.pos={x:2,y:1};
+    boss.intent={kind:'line',range:2,amount:1,direction:'left',name:{zh:'星线',en:'Starline'}};
+    state.counter=3;
+    const hp=boss.hp;
+    endTurn(state);
+    expect(hp-boss.hp).toBe(7);
+    expect(state.starPowerTurn).toBeUndefined();
+  });
   it('an active laser is attributed to the Grandmaster by observeIntent, even through Block; a legal step previews escaping it',()=>{
     const state=createCombat(51,{enemies:[grandmaster()]});
     const boss=state.units[1],hero=getHero(state);

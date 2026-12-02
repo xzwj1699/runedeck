@@ -1,3 +1,4 @@
+import { bossIntro, bossLawView } from './bossView';
 import { riftForecastView } from './riftForecast';
 import { stepControlView } from './spatialView';
 import { getHero, type CombatState } from '../engine/combat/state';
@@ -8,15 +9,16 @@ import { escape, tr, type Lang } from './i18n';
 import { icon, tokenArt } from './runes';
 import { actName } from './mapView';
 
-export function battleView(state: CombatState, act: number, lang: Lang): string {
+export function battleView(state: CombatState, act: number, lang: Lang, showIntro=false): string {
   const t = tr(lang), hero = getHero(state);
   const boss = state.units.find(u => u.boss && u.hp>0);
   const elite = state.units.some(u => u.affix && u.hp>0);
   const label = boss ? t('首领战','Boss battle') : elite ? t('精英战','Elite encounter') : t('遭遇战','Encounter');
   return `<div class="encounter-head"><div><p class="act-line"><span></span>${t('第','Act ')}${act}${t('幕','')} &nbsp; / &nbsp; ${label}</p><h1>${boss ? escape(boss.name[lang]) : actName(act,lang)}</h1></div>
       <div class="turn"><i></i>${t('回合','Turn')} <b>${String(state.turn).padStart(2,'0')}</b></div></div>
+    ${boss && showIntro ? bossIntro(state,boss,lang) : ''}
     <div class="battle-layout"><div class="battle"><div class="board-heading"><h2>${icon('map')}${t('战术棋盘','Tactical board')}</h2><small><i class="dot ally"></i>${t('我方','Allies')}<i class="dot hostile"></i>${t('敌方','Enemies')}</small></div>
-      ${boardView(state,lang)}${stepControlView(state,lang)}<div class="aim-bar">${icon('target')}<div><span class="aim-readout" role="status"></span><small class="approach-hint" hidden></small><small class="touch-aim-hint" hidden></small></div></div><div class="threat-readout" role="status" hidden></div></div>
+      ${boss ? bossLawView(state,boss,lang) : ''}${boardView(state,lang)}${stepControlView(state,lang)}<div class="aim-bar">${icon('target')}<div><span class="aim-readout" role="status"></span><small class="approach-hint" hidden></small><small class="touch-aim-hint" hidden></small></div></div><div class="threat-readout" role="status" hidden></div></div>
       <aside><section class="panel hero-panel"><div class="hero-title"><span class="hero-portrait">${tokenArt(hero.templateId,true)}</span><div><small>${t('当前英雄','Active hero')}</small><h2>${escape(hero.name[lang])}</h2></div></div>
         <div class="stat">${icon('heart')}${t('生命','Health')}<b>${hero.hp} / ${hero.maxHp}</b></div><div class="hp-track"><i style="width:${Math.max(0,hero.hp/hero.maxHp)*100}%"></i></div>
         <div class="stat">${icon('shield')}${t('格挡','Block')}<b>${hero.block}</b></div>

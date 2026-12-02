@@ -91,6 +91,17 @@ describe('Rift Sovereign',()=>{
     expect(s.log.filter(e=>e.detail==='rift-lock')).toHaveLength(1);
     expect(sovereignForecast(s,boss).claimed).toBe(true);
   });
+  it('releases the astrolabe for one announced shift after a successful lock, then reopens the anchor',()=>{
+    const s=setup(),boss=s.units[1];
+    expect(freeStep(s,boss.riftAnchor!)).toBe(true);
+    endTurn(s);
+    expect(s.turn).toBe(2);
+    expect(sovereignForecast(s,boss).anchor).toBeUndefined();
+    const slice=s.log.length;
+    endTurn(s);
+    expect(s.log.slice(slice).some(e=>e.detail==='rift-shift')).toBe(true);
+    expect(boss.riftAnchor).toBeDefined();
+  });
   it('absorbs Block before consuming the damage budget and still registers a lawful phase transition',()=>{
     const s=setup(),boss=s.units[1];
     damage(s,boss,10);expect(boss.riftWounds).toBe(0);

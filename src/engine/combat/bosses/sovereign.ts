@@ -15,15 +15,20 @@ export function sovereignForecast(state: BoardState, boss: Unit) {
 }
 
 export function sovereignStart(state: BoardState, boss: Unit): void {
+  const guard=boss.phase===2?22:14;
+  boss.block+=guard;
+  state.log.push({kind:'block',unitId:boss.id,amount:guard});
+  if (boss.riftClaimTurn === (state.turn ?? 1)-1) {
+    delete boss.riftAnchor;
+    state.log.push({kind:'boss',detail:'rift-unbound',unitId:boss.id});
+    return;
+  }
   const hero=state.units.find(u=>u.kind==='hero')!;
   const open=neighbors(hero.pos).filter(p=>!unitAt(state,p) && tileAt(state,p)!=='CHASM');
   const solid=open.filter(p=>!['FIRE','SPIKE','POISON'].includes(tileAt(state,p)));
   const options=solid.length ? solid : open;
   const anchor=options.length ? options[((state.turn??1)-1)%options.length] : hero.pos;
   boss.riftAnchor={...anchor};
-  const guard=boss.phase===2?22:14;
-  boss.block+=guard;
-  state.log.push({kind:'block',unitId:boss.id,amount:guard});
   state.log.push({kind:'boss',detail:'rift-anchor',unitId:boss.id,to:{...anchor}});
 }
 

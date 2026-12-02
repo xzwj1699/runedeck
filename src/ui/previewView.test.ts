@@ -20,6 +20,15 @@ describe('visible combat forecast', () => {
     }
   });
 
+  it('prints the actual zero HP loss when a shield absorbs the full hit', () => {
+    const state = createGalleryCombat(11), foe = state.units[1];
+    foe.block=99;
+    state.units[0].pos={x:foe.pos.x-1,y:foe.pos.y};
+    state.hand=[vanguardCards[0]];
+    const forecast=previewCardPlay(state,0,foe.pos)!;
+    expect(previewView(state,forecast,'zh').summary).toContain(foe.name.zh+' 生命 '+foe.hp+'→'+foe.hp);
+  });
+
   it('describes reaction, condition and terrain changes where the player aimed', () => {
     const state = createGalleryCombat(5), enemy = state.units[1];
     state.hand = [terrainRunes[0]];

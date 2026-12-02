@@ -1,3 +1,5 @@
+import { bossFigures } from './bossArt';
+
 const icons = {
   brand: '<path d="m12 1 9 10-9 12L3 11Z M7 11l5-6 5 6-5 7Z M12 5v13M3 11h18"/>',
   deck: '<path d="m3 7 9-4 9 4-9 4Zm0 5 9 4 9-4M3 17l9 4 9-4"/>',
@@ -34,7 +36,7 @@ const figures = {
   archer: '<path fill="#665254" d="m12 56 7-16 11-12 13 1 11 14 7 13-15-2-11 6-9-5Z"/><path fill="#93777a" d="m23 27 7-15 10-6 8 13 3 11-12 8-11-3Z"/><path fill="#392f39" d="m27 27 8-9 10 3-3 10-7 2Z"/><path fill="#f6c390" d="m29 25 10-2-2 3-7 1Z"/><path fill="none" stroke="#d2ad83" stroke-width="2.5" d="M57 17q16 20-2 36l-8-17Z"/><path stroke="#b5a18b" stroke-width="2.5" d="m38 35 26-1"/><path fill="#d5c9b3" d="m64 31 4 3-5 3Z"/>',
 };
 export function tokenArt(id: string, hero: boolean): string {
-  const special: Record<string,keyof typeof figures> = { 'monolith-warden':'monolith', 'twin-crucible':'twin', 'astral-grandmaster':'astral', 'rock-pillar':'pillar','sigil-mirror':'mirror', 'glimmer-turret':'turret','turret':'turret','frost-beacon':'beacon','shock-coil':'coil','explosive-core':'core','shield-pillar':'shield' };
+  const special: Record<string,keyof typeof figures> = { 'monolith-warden':'monolith', 'twin-crucible':'twin', 'astral-grandmaster':'astral', 'rock-pillar':'pillar','sigil-mirror':'mirror','star-mirror':'mirror','element-core':'core', 'glimmer-turret':'turret','turret':'turret','frost-beacon':'beacon','shock-coil':'coil','explosive-core':'core','shield-pillar':'shield' };
   const shape = hero ? (id==='elementalist' ? 'elementalist' : id==='artificer' ? 'artificer' : 'hero') : special[id] ?? (/brute|guard|shield/i.test(id) ? 'brute' : /archer|bow|snip/i.test(id) ? 'archer' : 'raider');
-  return '<svg class="token" viewBox="0 0 72 64" aria-hidden="true"><ellipse cx="37" cy="55" rx="27" ry="5" fill="#100f13" opacity=".6"/>' + figures[shape] + '</svg>';
+  return '<svg class="token" viewBox="0 0 72 64" aria-hidden="true"><ellipse cx="37" cy="55" rx="27" ry="5" fill="#100f13" opacity=".6"/>' + ((!hero && bossFigures[id]) || figures[shape]) + '</svg>';
 }
