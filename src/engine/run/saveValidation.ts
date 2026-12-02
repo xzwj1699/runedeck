@@ -100,7 +100,7 @@ function savedEvent(value:unknown):boolean {
   return value.detail==='miss' && option(value.reason,['range','blocked','no-target']);
 }
 
-function combat(value: unknown): boolean {
+export function hasSavedCombatShape(value:unknown):boolean {
   if (!record(value) || !list(value.units, unit) || value.units.filter(u => record(u) && u.kind === 'hero').length !== 1) return false;
   return (value.collisionMultiplier === undefined || between(value.collisionMultiplier, 1, 2)) && (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
     (value.afterimages === undefined || (list(value.afterimages,position) && value.afterimages.length<=2 &&
@@ -161,7 +161,7 @@ export function isRunState(value: unknown): value is RunState {
     if (daily.seed !== expected.seed || value.seed !== expected.seed || !Array.isArray(selected) ||
         selected.length !== 2 || expected.mutators.some((id, index) => selected[index] !== id)) return false;
   }
-  if ((value.combat !== undefined && !combat(value.combat)) ||
+  if ((value.combat !== undefined && !hasSavedCombatShape(value.combat)) ||
       (value.reward !== undefined && !reward(value.reward)) ||
       (value.shop !== undefined && !shop(value.shop))) return false;
   const nodes = value.map.filter(record);

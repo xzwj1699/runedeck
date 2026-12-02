@@ -168,6 +168,7 @@ test('选牌后从灰色射程外敌人走到青色落点，再按预览命中',
   expect(Number(after)).toBeLessThan(Number(before));
   if(touch) await enemy.tap();
   else await page.keyboard.press('Enter');
+  await expect(page.locator('[data-impact-vfx="wall"]').first()).toBeVisible();
   await expect(page.locator('[data-cell="9"] [data-unit="brute"]')).toHaveAttribute('data-hp',after);
   await expect(enemy.locator('[data-unit="brute"]')).toHaveCount(0);
 });

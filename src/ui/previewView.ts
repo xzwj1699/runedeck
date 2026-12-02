@@ -13,6 +13,7 @@ const signed = (n: number) => n > 0 ? '+' + n : String(n);
 export interface PreviewView {
   trajectories: string;
   badges: Map<number, string[]>;
+  effectTags?: Map<string,string>;
   summary: string;
 }
 
@@ -23,6 +24,7 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
   const imagePaths:string[]=[];
   const badges = new Map<number, string[]>();
   const text: string[] = [];
+  const effectTags=new Map<string,string>();
   const add = (pos: Pos, label: string) => {
     const index = pos.x + WIDTH * pos.y;
     const labels = badges.get(index) ?? [];
@@ -56,7 +58,9 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
       text.push(label);
     } else if (e.kind === 'collision' && e.to) {
       const label = (e.detail === 'wall' ? t('撞墙', 'Wall') : t('相撞', 'Impact')) + ' +' + e.amount;
-      add(e.to, '✷ ' + label);
+      const badge='✷ ' + label;
+      effectTags.set(badge,e.detail==='wall'?'wall':'unit');
+      add(e.to,badge);
       text.push(coord(e.to) + ' ' + label);
     } else if (e.kind === 'status' && e.detail === 'detonate-construct' && e.to) {
       const label = t('引爆','Detonate') + ' ' + e.amount;
@@ -65,7 +69,9 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
     } else if (e.kind === 'reaction' && e.to) {
       const entry = Object.entries(reactionNames).find(([id]) => id === e.detail)?.[1];
       if (entry) {
-        add(e.to, '✧ ' + entry[lang]);
+        const badge='✧ '+entry[lang];
+        effectTags.set(badge,e.detail!);
+        add(e.to,badge);
         text.push(coord(e.to) + ' ' + entry[lang]);
       }
     }
@@ -130,13 +136,13 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
   text.push(t('能量','Energy') + ' ' + state.energy + '→' + (state.energy + preview.energyDelta));
   paths.push(...imagePaths);
   const trajectories = paths.length ? `<svg class="trajectory" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="trajectory-tip" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="m0 0 9 4.5L0 9Z"/></marker><marker id="afterimage-tip" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path fill="#a9f1da" d="m0 0 8 4-8 4Z"/></marker></defs>${paths.join('')}</svg>` : '';
-  return { trajectories, badges, summary: text.join(' · ') };
+  return { trajectories, badges, effectTags, summary: text.join(' · ') };
 }
 export function paintPreview(root: HTMLElement, view?: PreviewView): void {
   root.querySelectorAll('.forecast,.trajectory').forEach(el => el.remove());
   if (!view) return;
   if (view.trajectories) root.querySelector('.grid')?.insertAdjacentHTML('beforeend', view.trajectories);
   for (const [i, labels] of view.badges) {
-    root.querySelector(`[data-cell="${i}"]`)?.insertAdjacentHTML('beforeend', `<span class="forecast" aria-hidden="true">${labels.map(s => `<b${s.startsWith('✦ ')?' class="resonance-impact"':s.startsWith('◴ ')?' class="afterimage-impact"':''}>${escape(s)}</b>`).join('')}</span>`);
+    root.querySelector(`[data-cell="${i}"]`)?.insertAdjacentHTML('beforeend', `<span class="forecast" aria-hidden="true">${labels.map(s => `<b${view.effectTags?.has(s)?' data-preview-effect="'+escape(view.effectTags.get(s)!)+'"':''}${s.startsWith('✦ ')?' class="resonance-impact"':s.startsWith('◴ ')?' class="afterimage-impact"':''}>${escape(s)}</b>`).join('')}</span>`);
   }
 }

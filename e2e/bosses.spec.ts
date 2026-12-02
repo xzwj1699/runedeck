@@ -143,6 +143,14 @@ for(const example of bossExamples) {
     const door=page.locator('[data-node="'+scene.opening.node+'"]');
     if(touch) await door.tap(); else { await door.focus(); await door.press('Enter'); }
     const opened=await savedRun(page);
+    const scenes=['gallery','crucible','sanctum','rift'];
+    const backdrop=page.locator(`.arena[data-act="${opened.act}"] [data-act-backdrop="${opened.act}"]`);
+    await expect(backdrop).toBeVisible();
+    await expect(backdrop).toHaveAttribute('data-scene',scenes[opened.act-1]);
+    const motion=backdrop.locator('[data-scene-motion]');
+    expect(await motion.count()).toBeGreaterThan(0);
+    const animated=await motion.evaluateAll(nodes=>nodes.some(n=>getComputedStyle(n).animationName!=='none'));
+    expect(animated).toBe(example.id!=='chrono-maw');
     const intro=page.locator('[data-boss-intro="'+example.id+'"]');
     await expect(intro).toBeVisible();
     await expect(intro).toContainText(activeBoss(opened.combat!).name.zh);

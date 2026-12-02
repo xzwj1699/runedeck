@@ -3,6 +3,7 @@ import { allCards } from '../engine/cards/catalog';
 import { fuseCards } from '../engine/cards/fusion';
 import { copyCard } from '../engine/cards/types';
 import { vanguardCards } from '../engine/cards/vanguard';
+import { cardCrest } from './cardCrests';
 import { cardArt } from './cardArt';
 
 describe('procedural card illustrations',()=>{
@@ -13,6 +14,17 @@ describe('procedural card illustrations',()=>{
       expect(cardArt(copyCard(card))).toBe(svg[i]);
       expect(svg[i]).not.toMatch(/\b(?:href|id)=|<image|<script|http:|data:image/);
     }
+  });
+  it('retains four engraved school silhouettes under monochrome and mythic foil',()=>{
+    const schools=['vanguard','elementalist','artificer','chronoblade'] as const;
+    const silhouettes=schools.map(hero=>{
+      const crest=cardCrest(hero,'#999','#111','#eee');
+      const paths=[...crest.matchAll(/ d="([^"]+)"/g)].map(m=>m[1]);
+      expect(paths.length).toBeGreaterThanOrEqual(8);
+      expect(cardArt({...vanguardCards[0],hero,mythic:true})).toContain('data-crest="'+hero+'"');
+      return paths.join('');
+    });
+    expect(new Set(silhouettes).size).toBe(4);
   });
   it('separately encodes type, school, element, card identity and fused foil',()=>{
     const base=vanguardCards[0], original=cardArt(base);

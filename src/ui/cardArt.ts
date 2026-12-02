@@ -1,4 +1,5 @@
 import type { Card, CardType } from '../engine/cards/types';
+import { cardCrest } from './cardCrests';
 import type { Tile } from '../engine/types';
 
 interface Ink { paper:string; shadow:string; edge:string; light:string }
@@ -30,13 +31,6 @@ const temporalMotifs:Partial<Record<Card['effects'][number]['kind'],{color:strin
   REWIND:{color:'#d4bee9',shape:'<path d="M61 19q21-20 36 6 4 14-6 24-12 12-26 3l4-6q13 7 19-4 7-11-2-19-9-8-18-1l9 3-21 6 1-21Z"/><path class="cut" d="M78 29v9l-7 5"/>'},
   AFTERIMAGE:{color:'#b0e7d6',shape:'<path opacity=".45" d="m47 54 5-18 13-13-2 10-10 16Zm12-6 8-22 13-12-3 15-10 15Z"/><path d="m69 52 7-22 20-19-4 20-13 18-6 6Z"/><path class="cut" d="m76 46 14-22"/>'},
 };
-const seal: Record<Card['hero'],string> = {
-  vanguard:'<path d="m21 41 8-18 8 18-8-5Z"/>',
-  elementalist:'<path d="m29 22 6 13-6 9-6-9Z"/><circle cx="21" cy="27" r="2"/><circle cx="37" cy="28" r="2"/>',
-  artificer:'<path d="m29 22 9 6v11l-9 5-9-5V28Z"/><circle cx="29" cy="33" r="4"/>',
-  chronoblade:'<path d="M20 22h17l-1 4-6 7 6 7 1 4H20l1-4 6-7-6-7Zm3 4h11m-11 14h11"/>',
-  neutral:'<path d="m29 23 10 10-10 10-9-10Z"/>',
-};
 function hash(id:string):number {
   let value=2166136261;
   for(const char of id) value=Math.imul(value ^ char.charCodeAt(0),16777619);
@@ -63,6 +57,6 @@ export function cardArt(card:Card):string {
   // Stroke-only incisions keep the silhouettes readable at hand-card size.
   const engrave=(shape:string)=>shape.replaceAll('class="cut"',`fill="none" stroke="${ink.shadow}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`);
   return `<svg class="card-art${card.mythic?' mythic-art':fused?' foil':''}" viewBox="0 0 150 68" aria-hidden="true" focusable="false"><rect x="1" y="1" width="148" height="66" rx="2" fill="${ink.paper}"/><path fill="${ink.shadow}" opacity=".6" d="M0 47 28 26l10 6 17-17 21 23 21-17 12 8 18-16 23 23v32H0Z"/>
-    <g fill="${light}" opacity=".58">${stars}</g><g fill="none" stroke="${ink.edge}" opacity=".55"><circle cx="76" cy="34" r="27"/><circle cx="76" cy="34" r="23" stroke-dasharray="${3+seed%5} 4"/><path d="M5 34h13m22 0h8m57 0h19l12-10m-12 10 12 10"/><g opacity=".8">${seal[card.hero]}</g></g>
-    <g fill="${light}">${rays}<g transform="rotate(${(seed%11)-5} 76 34)">${engrave(main)}</g>${engrave(stamp)}</g>${foil}</svg>`;
+    <g fill="${light}" opacity=".58">${stars}</g>${cardCrest(card.hero,ink.edge,ink.shadow,ink.light)}<g transform="translate(22 0)"><g fill="none" stroke="${ink.edge}" opacity=".55"><circle cx="76" cy="34" r="27"/><circle cx="76" cy="34" r="23" stroke-dasharray="${3+seed%5} 4"/><path d="M40 34h8m57 0h9l10-8m-10 8 10 8"/></g>
+    <g fill="${light}">${rays}<g transform="rotate(${(seed%11)-5} 76 34)">${engrave(main)}</g>${engrave(stamp)}</g></g>${foil}</svg>`;
 }

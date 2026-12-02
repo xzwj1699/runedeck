@@ -4,6 +4,9 @@ import './ui/motion.css';
 import './ui/boss.css';
 import './ui/afterimage.css';
 import './ui/modes.css';
+import './ui/replay.css';
+import {createReplayShelf} from './ui/replayShelf';
+import {createReplayPlayer} from './ui/replayPlayer';
 import { puzzles } from './engine/puzzles/catalog';
 import { commitPuzzle,puzzleResult,readPuzzle,startPuzzle,writePuzzle,type PuzzleAttempt } from './engine/puzzles/session';
 import { applyCombatInput } from './engine/combat/input';
@@ -51,6 +54,8 @@ const puzzleKey = 'runedeck.puzzle.v1';
 let puzzle: PuzzleAttempt|undefined;
 let puzzlePage:'puzzles'|'puzzle'|undefined;
 let lang: Lang = 'zh';
+const replayShelf=createReplayShelf(()=>localStorage);
+const replayPlayer=createReplayPlayer(root,()=>lang,replayShelf.list,replayShelf.unsaved,presentation);
 let saved: RunState | undefined;
 let run: RunState | undefined;
 let introCombat:RunState['combat'];
@@ -69,7 +74,7 @@ let chosenHero: HeroId = 'vanguard';
 let chosenSeed = '';
 let forge = defaultChoice();
 let riftReward:number|null=null;
-type Panel = 'draw' | 'discard' | 'deck' | 'share' | 'settings' | 'codex';
+type Panel = 'draw' | 'discard' | 'deck' | 'share' | 'settings' | 'codex' | 'replay';
 let panel: Panel | null = null;
 
 const activePuzzle=()=>puzzlePage==='puzzle' && puzzle && puzzleResult(puzzle)==='active' ? puzzle : undefined;
@@ -78,7 +83,11 @@ const battle=createBattleControls(root,{
   state:activeCombat,lang:()=>lang,inPanel:()=>!!panel,
   commit:input=>{
     const attempt=activePuzzle();
-    return attempt ? commitPuzzle(attempt,input) : !!run?.combat && applyCombatInput(run.combat,input);
+    if(attempt) return replayShelf.commit({mode:'puzzle',key:attempt.id,act:1},attempt.state,input,()=>commitPuzzle(attempt,input));
+    const state=run?.combat;
+    if(!state || !run) return false;
+    const key=[run.seed,run.hero,run.journalId,run.ascension,run.nodeId].join('/');
+    return replayShelf.commit({mode:'expedition',key,act:run.act},state,input,()=>applyCombatInput(state,input));
   },
   afterAction:()=>{introCombat=undefined;afterAction(true);},presentation,
 });
@@ -123,6 +132,7 @@ function openPuzzle(id?:string,fresh=false):void {
 }
 function overlay(): string {
   if (!panel) return '';
+  if (panel === 'replay') return replayPlayer.markup();
   if (panel === 'codex') return codexView(journal.profile,lang,libraryTab,query,category);
   if (panel === 'settings') return settingsView(presentation.prefs,lang);
   if (panel === 'share') return shareView(run ? shareRun(run) : '',lang);
@@ -152,7 +162,7 @@ function render(): void {
     body = roomView(run,lang,forge,riftReward);
   }
   root.innerHTML = `<header class="mast"><div class="mast-inner"><button class="brand home-brand" data-home aria-label="${t('弈界牌阵 · 主界面','RuneDeck · Main menu')}">${icon('brand')}<span>弈界牌阵<small>RUNEDECK</small></span></button>
-    <div class="header-actions"><button data-open-codex>${t('图鉴','Codex')}</button><button data-settings>${t('设置','Settings')}</button>${run ? `<button data-share>${t('分享','Share')}</button>`:''}${run || activePuzzle() ? `<button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
+    <div class="header-actions"><button data-replays>${t('回放','Replays')}</button><button data-open-codex>${t('图鉴','Codex')}</button><button data-settings>${t('设置','Settings')}</button>${run ? `<button data-share>${t('分享','Share')}</button>`:''}${run || activePuzzle() ? `<button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
     <main class="shell" data-screen="${puzzlePage ?? run?.phase ?? (choosingHero ? 'heroes' : 'title')}">${run ? runBar(run,lang)+towerStatus(run,lang) : ''}${body}${storageFailed ? `<p role="status">${puzzlePage?t('本地存储不可用，本次残局仅保留在当前页面。','Storage is unavailable. This puzzle will last for the current page session.'):t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
   const hint=root.querySelector<HTMLDetailsElement>('[data-puzzle-hint]');
   if(hint && hintOpen) hint.open=true;
@@ -167,7 +177,8 @@ function render(): void {
   }
 }
 function closePanel(): void {
-  const focus = panel === 'codex' ? '[data-open-codex]' : panel === 'settings' ? '[data-settings]' : panel === 'share' ? '[data-share]' : '.header-actions [data-pile]';
+  if(panel==='replay') {replayPlayer.pause();cancelMotion();}
+  const focus = panel==='replay' ? '[data-replays]' : panel === 'codex' ? '[data-open-codex]' : panel === 'settings' ? '[data-settings]' : panel === 'share' ? '[data-share]' : '.header-actions [data-pile]';
   panel = null; render();
   root.querySelector<HTMLElement>(focus)?.focus();
 }
@@ -221,6 +232,8 @@ root.addEventListener('click',e=>{
   const button=(e.target as Element).closest<HTMLButtonElement>('button');
   if (!button || button.disabled) return;
   const d=button.dataset, t=tr(lang);
+  if ('replays' in d) { cancelMotion();replayPlayer.open();panel='replay';render();return; }
+  if (panel==='replay' && !('close' in d) && !('bookLang' in d)) {replayPlayer.click(button);return;}
   if ('openCodex' in d) { panel='codex'; render(); return; }
   const tab = codexTabs.find(id => id === d.codexTab);
   if (tab) {
@@ -231,7 +244,7 @@ root.addEventListener('click',e=>{
     lang=lang==='zh'?'en':'zh';
     translateBossFeedback(lang);
     try { localStorage.setItem('runedeck.language',lang); } catch { storageFailed=true; }
-    render(); root.querySelector<HTMLElement>(panel==='codex'?'[data-book-lang]':'[data-lang]')?.focus(); return;
+    render(); root.querySelector<HTMLElement>((panel==='codex'||panel==='replay')?'[data-book-lang]':'[data-lang]')?.focus(); return;
   }
   if ('home' in d || 'backTitle' in d) {
     clearBossFeedback(); puzzlePage=undefined; choosingHero=false;run=undefined; introCombat=undefined; battle.clear(); panel=null;
@@ -304,6 +317,7 @@ window.addEventListener('keydown',e=>{
   battle.inputMode(false);
   const key=e.key.toLowerCase();
   if(panel && key==='escape'){e.preventDefault();closePanel();return;}
+  if(panel==='replay'){replayPlayer.keyboard(e);return;}
   if(e.target instanceof Element && e.target.matches('input,textarea,select')) return;
   if(key==='u' && (run || activePuzzle()) && (!panel || panel==='deck'||panel==='draw'||panel==='discard')){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
   battle.keyboard(e);

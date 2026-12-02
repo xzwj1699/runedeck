@@ -51,6 +51,14 @@ for (const hero of heroes) {
     expect(entered.visited).toEqual([availableNodes(map)[0].id]);
     expect(getHero(entered.combat!).name.zh).toBe(hero.name.zh);
     expect(getHero(entered.combat!).hp).toBe(hero.maxHp);
+    for (const [index,card] of entered.combat!.hand.entries()) {
+      if (card.hero!==hero.id) continue;
+      const crest=page.locator(`[data-card="${index}"] svg [data-crest="${hero.id}"]`);
+      await expect(crest).toHaveCount(1);
+      const geometry=await crest.evaluate(el=>(el as SVGGraphicsElement).getBBox().width);
+      expect(geometry).toBeGreaterThan(0);
+    }
+    expect(entered.combat!.hand.some(c=>c.hero===hero.id)).toBe(true);
     await expect(page.locator('[data-unit="hero"]')).toHaveAttribute('data-hp',String(hero.maxHp));
     if (hero.id === 'chronoblade') await expect(page.locator('[data-afterimage-panel] summary b')).toHaveText('0/2');
     if (hero.id === 'artificer') await expect(page.locator('[data-unit^="glimmer-turret"]')).toHaveCount(1);

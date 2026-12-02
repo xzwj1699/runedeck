@@ -14,7 +14,11 @@ const reactionAudio: Record<string, SoundCue | undefined> = {
 export function eventSounds(events: readonly CombatEvent[]): SoundCue[] {
   const sounds = new Set<SoundCue>();
   for (const event of events) {
-    if (event.kind === 'draw' || event.kind === 'collision' || event.kind === 'phase' || event.kind === 'play') sounds.add(event.kind);
+    if (event.kind === 'draw' || event.kind === 'phase' || event.kind === 'play') sounds.add(event.kind);
+    if (event.kind === 'collision') {
+      const cue=event.detail==='wall'?'wall-impact':event.detail==='unit'?'unit-impact':'collision';
+      sounds.add(cue);
+    }
     if (event.kind === 'damage' && event.amount) sounds.add('clash');
     const reaction = event.kind === 'reaction' && event.detail && reactionAudio[event.detail];
     if (reaction) sounds.add(reaction);

@@ -3,6 +3,7 @@ import { reactionNames } from '../engine/elements';
 import { WIDTH } from '../engine/grid';
 import type { CombatEvent, Pos, Reaction, Unit } from '../engine/types';
 import type { Lang } from './i18n';
+import { impactArt } from './impactArt';
 import { tokenArt } from './runes';
 import './motion.css';
 
@@ -85,7 +86,7 @@ const transform = (x: number, y: number, extra = '') => `translate(-50%, -50%) t
 
 function launch(layer: HTMLElement, start: Point, end: Point, delay: number): void {
   const rune = place(layer,'motion-launch',start);
-  rune.textContent = '✧';
+  rune.innerHTML = '<svg viewBox="0 0 24 32" aria-hidden="true"><path fill="none" stroke="currentColor" d="m12 3 8 13-8 13-8-13Zm0 5v16m-5-8h10"/><path fill="currentColor" d="m12 11 3 5-3 5-3-5Z"/></svg>';
   const dx = end.x - start.x, dy = end.y - start.y;
   rune.animate([
     { transform: transform(0,0,'rotate(-18deg) scale(.5)'), opacity:0.2 },
@@ -118,9 +119,13 @@ function slide(layer: HTMLElement, snapshot: MotionSnapshot & {cells:Map<number,
   animation.onfinish = () => { final?.classList.remove('motion-in-transit'); ghost.remove(); };
 }
 
-const colors: Partial<Record<Reaction,string>> = {
-  MELT:'#ffbe81', SHATTER:'#a4e8f4', SUPERCONDUCT:'#c2c9ff', DETONATE:'#f2bc72', OVERLOAD:'#edb7f7',
-};
+function imprint(layer:HTMLElement,pos:Point,detail:string|undefined,delay:number):void {
+  const art=impactArt(detail);
+  if(!art) return;
+  const mark=place(layer,'motion-imprint',pos);
+  mark.style.setProperty('--impact-delay',delay+'ms');
+  mark.innerHTML=art;
+}
 
 function burst(layer: HTMLElement, pos: Point, color: string, delay: number, count: number): void {
   const seal = place(layer,'motion-burst',pos);
@@ -147,7 +152,7 @@ export function playMotion(snapshot: MotionSnapshot, events: readonly CombatEven
   layer.className = 'motion-layer';
   layer.setAttribute('aria-hidden','true');
   layer.inert = true;
-  document.body.append(layer);
+  (snapshot.root.closest('dialog') ?? document.body).append(layer);
   const hidden: HTMLElement[] = [];
   const animations: Animation[] = [];
   const arena = snapshot.root.querySelector<HTMLElement>('.arena');
@@ -167,16 +172,15 @@ export function playMotion(snapshot: MotionSnapshot, events: readonly CombatEven
       return;
     }
     if (cue.kind === 'impact') {
-      burst(layer,p,'#ffbe79',delay,7);
+      imprint(layer,p,cue.detail,delay);
       if (arena && cue.detail === 'wall') animations.push(arena.animate([
         { transform:'translateX(0)' },{ transform:'translateX(-4px)' },{ transform:'translateX(3px)' },
         { transform:'translateX(-1px)' },{ transform:'translateX(0)' },
       ],{ delay,duration:170 }));
       return;
     }
-    if (cue.kind === 'burst' || cue.kind === 'phase') {
-      burst(layer,p,colors[cue.detail as Reaction] ?? '#e8c5ff',delay,cue.kind === 'phase' ? 10 : 7);
-    }
+    if (cue.kind === 'burst') imprint(layer,p,cue.detail,delay);
+    if (cue.kind === 'phase') burst(layer,p,'#e8c5ff',delay,10);
     if(cue.kind==='afterimage'){
       const from=cue.from && layout.cells.get(cellIndex(cue.from));
       if(from){

@@ -94,7 +94,7 @@ export class GameAudio {
   }
 
   setScene(act: number, boss = false, phase = 1): void {
-    this.scene = { act: Math.max(1, Math.min(3, Math.trunc(act) || 1)), boss, phase: phase >= 2 ? 2 : 1 };
+    this.scene = { act: Math.max(1, Math.min(4, Math.trunc(act) || 1)), boss, phase: phase >= 2 ? 2 : 1 };
     this.mixer?.score.setScene(this.scene);
   }
 

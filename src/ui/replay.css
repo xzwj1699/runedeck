@@ -1,0 +1,33 @@
+.pile-dialog.replay-dialog { width:min(920px,94vw); max-width:min(920px,94vw); max-height:90dvh; padding:clamp(12px,2vw,24px); }
+.replay-layout { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(175px,1fr); gap:18px; }
+.replay-position,.replay-library { min-width:0; }
+.replay-heading { margin:8px 0 14px; }
+.replay-heading h3,.replay-library h3 { font-size:17px; margin:0 0 5px; color:#e8d7ac; }
+.replay-heading span,.replay-hand,.replay-library small { font-size:12px; color:#c5cbbe; }
+.replay-position .arena { margin:0; }
+.replay-position [data-replay-board] .tile { cursor:default; }
+.replay-readout { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; font-size:13px; }
+.replay-readout strong { color:#e5c779; font-variant-numeric:tabular-nums; }
+.replay-transport,.replay-share { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+.replay-transport select { color:inherit; background:#272e2d; padding:5px; }
+.replay-transport .primary { margin:0; }
+.replay-position [data-replay-delta] { color:#dfd6be; font-size:13px; min-height:1.4em; }
+.replay-hand { overflow-wrap:anywhere; }
+.replay-library { border-left:1px solid #454d41; padding:8px 0 0 16px; }
+.replay-entries { display:grid; gap:5px; margin-bottom:14px; }
+.replay-entries button { display:grid; text-align:left; gap:3px; }
+.replay-entries [aria-pressed=true] { border-color:#caad75; background:#373e33; }
+.replay-code { display:grid; gap:4px; font-size:13px; margin:8px 0; }
+.replay-code textarea { resize:vertical; min-width:0; width:100%; font:12px monospace; }
+.replay-library [data-replay-error] { color:#ffcab9; }
+@media(max-width:630px) {
+ .replay-dialog { padding:12px; }
+ .replay-layout { grid-template-columns:minmax(0,1fr); gap:8px; }
+ .replay-library { border-left:0; border-top:1px solid #454d41; padding:10px 0 0; }
+ .replay-transport button,.replay-share button,.replay-transport select { min-height:38px; }
+ .mast-inner:has([data-replays]) { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); height:auto; padding:6px 0; gap:4px; }
+ .mast-inner:has([data-replays]) .brand { grid-row:1; grid-column:1 / 5; justify-self:start; }
+ .mast-inner:has([data-replays]) .header-actions { display:contents; }
+ .mast-inner:has([data-replays]) .header-actions button { grid-row:2; justify-content:center; height:32px; white-space:nowrap; }
+ .mast-inner:has([data-replays]) .header-actions [data-lang] { grid-row:1;grid-column:5;justify-self:end; }
+}

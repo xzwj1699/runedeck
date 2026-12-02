@@ -1,6 +1,6 @@
 import type { Tone, VoicePool } from './synth';
 
-export type SoundCue = 'draw' | 'hover' | 'play' | 'clash' | 'collision' | 'melt' | 'shock' |
+export type SoundCue = 'draw' | 'hover' | 'play' | 'clash' | 'collision' | 'wall-impact' | 'unit-impact' | 'melt' | 'shock' |
   'detonate' | 'overload' | 'shatter' | 'forge' | 'victory' | 'phase' |
   'stone-crack' | 'core-burst' | 'mesh-arc' | 'star-cut' | 'anchor-snap' | 'chrono-crack' | 'rift-lock' | 'rift-orbit';
 
@@ -22,11 +22,13 @@ export const sounds: Record<SoundCue, readonly Tone[]> = {
   play: [tone(490, .074, 'triangle', .23, 0, 135), tone(1260, .023, 'square', .03)],
   clash: [tone(715, .15, 'triangle', .13, 0, 490), tone(1127, .12, 'sine', .09), tone(1849, .09, 'sine', .055)],
   collision: [tone(126, .23, 'sine', .4, 0, 34), tone(95, .08, 'triangle', .18, .012, 61)],
-  melt: [tone(990, .3, 'sine', .14, 0, 223), tone(1475, .23, 'triangle', .055, .045, 655)],
-  shock: [tone(140, .08, 'sawtooth', .07, 0, 1400), tone(980, .08, 'square', .035, .065, 185)],
-  detonate: [tone(210, .37, 'triangle', .32, 0, 36), tone(75, .45, 'sine', .29, .03, 29)],
-  overload: [tone(265, .15, 'sawtooth', .09, 0, 1320), tone(163, .32, 'triangle', .24, .07, 44)],
-  shatter: [tone(1627, .12, 'sine', .14), tone(2229, .17, 'triangle', .07, .02), tone(3109, .16, 'sine', .045, .046)],
+  'wall-impact': [tone(112,.25,'sine',.32,0,37),tone(392,.07,'sawtooth',.095,.014,82),tone(226,.11,'triangle',.11,.056,73)],
+  'unit-impact': [tone(187,.095,'triangle',.23,0,46),tone(254,.16,'sine',.21,.04,59),tone(632,.09,'triangle',.10,.044,314)],
+  melt: [tone(990, .3, 'sine', .14, 0, 223), tone(1475, .23, 'triangle', .055, .045, 655), tone(620,.21,'sine',.07,.14,310)],
+  shock: [tone(140, .08, 'sawtooth', .07, 0, 1400), tone(980, .08, 'square', .035, .065, 185), tone(210,.12,'triangle',.09,.14,1410)],
+  detonate: [tone(210, .37, 'triangle', .32, 0, 36), tone(75, .45, 'sine', .29, .03, 29), tone(391,.13,'triangle',.09,.12,112)],
+  overload: [tone(265, .15, 'sawtooth', .09, 0, 1320), tone(163, .32, 'triangle', .24, .07, 44), tone(784,.12,'square',.04,.15,196)],
+  shatter: [tone(1627, .12, 'sine', .14), tone(2229, .17, 'triangle', .07, .02), tone(3109, .16, 'sine', .045, .046), tone(2137,.22,'sine',.06,.08,1800)],
   forge: [tone(163, .095, 'triangle', .22, 0, 81), tone(658, .47, 'sine', .16, .04),
     tone(1393, .37, 'sine', .085, .055), tone(1975, .34, 'sine', .04, .075)],
   victory: [tone(392, .23, 'triangle', .14), tone(493.88, .25, 'triangle', .14, .13),

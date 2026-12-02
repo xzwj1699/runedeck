@@ -83,6 +83,23 @@ describe('procedural audio lifecycle', () => {
     expect(device().oscillators).toHaveLength(bossSounds.reduce((total,cue)=>total+sounds[cue].length,0));
   });
 
+  it('silences all seven impact instruments independently and synthesizes their distinct pitch envelopes when unmuted',async()=>{
+    const effects:SoundCue[]=['wall-impact','unit-impact','melt','shock','detonate','overload','shatter'];
+    player.configure({musicMuted:true,sfxMuted:true});
+    await player.unlock();
+    for(const cue of effects) player.play(cue);
+    expect(device().oscillators).toHaveLength(0);
+    player.configure({sfxMuted:false});
+    const signatures=effects.map(cue=>{
+      const start=device().oscillators.length;
+      player.play(cue);
+      const notes=device().oscillators.slice(start);
+      expect(notes.length).toBe(sounds[cue].length);
+      return JSON.stringify(notes.map(n=>[n.type,n.frequency.value,n.start.mock.calls]));
+    });
+    expect(new Set(signatures).size).toBe(7);
+  });
+
   it('caps busy effects at twelve oscillators, disconnects stolen voices, and reaps finished notes', async () => {
     player.configure({ musicMuted: true });
     await player.unlock();
@@ -170,9 +187,9 @@ describe('procedural audio lifecycle', () => {
 });
 
 describe('generative ambient score', () => {
-  it('voices different scales and motifs in all three acts, with faster two-phase boss arrangements', () => {
+  it('voices different scales and motifs in all four acts, with faster two-phase boss arrangements', () => {
     const signatures: string[] = [];
-    for (const act of [1, 2, 3]) {
+    for (const act of [1, 2, 3, 4]) {
       const calm = { act, boss: false, phase: 1 }, boss = { act, boss: true, phase: 1 };
       const phases = [calm, boss, { ...boss, phase: 2 }].map(scene => phraseStep(scene, 0));
       expect(phases[0].duration).toBeGreaterThan(phases[1].duration);
@@ -180,7 +197,18 @@ describe('generative ambient score', () => {
       signatures.push(...phases.map(phrase => JSON.stringify(phrase)));
       expect(phraseStep(calm, 8)).not.toEqual(phraseStep(calm, 0));
     }
-    expect(new Set(signatures).size).toBe(9);
+    expect(new Set(signatures).size).toBe(12);
+  });
+
+  it('routes the hidden fourth act through the controller and changes both instrumentation and rhythm',async()=>{
+    player.setScene(3); await player.unlock();
+    const third=device().voices().map(v=>[v.type,v.frequency.value]);
+    player.setScene(4);
+    expect(device().voices().map(v=>[v.type,v.frequency.value])).not.toEqual(third);
+    const accents=[1,2,3,4].map(act=>Array.from({length:8},(_,step)=>
+      phraseStep({act,boss:false,phase:1},step).notes.map(n=>[n.wave,n.attack,n.seconds])));
+    expect(new Set(accents.map(pattern=>JSON.stringify(pattern))).size).toBe(4);
+    expect(vi.getTimerCount()).toBe(1);
   });
 
   it('changes score without stacking schedulers, skips throttled backlogs, and caps music voices', async () => {

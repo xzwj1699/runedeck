@@ -21,14 +21,15 @@ describe('combat motion', () => {
     expect(() => playMotion(snapshot,[{kind:'phase',to:{x:4,y:1},amount:2}],'zh',manual)).not.toThrow();
   });
 
-  it('positions damage on the new board after the entrance card collapses',()=>{
+  it.each([false,true])('positions reflowed damage in the active surface (replay dialog: %s)',inDialog=>{
     let top=200;
+    const dialog={append:vi.fn()},body={append:vi.fn()};
     const cell={dataset:{cell:'9'},getBoundingClientRect:()=>({left:20,top,width:50,height:40})};
-    const root={querySelectorAll:()=>[cell],querySelector:()=>null} as unknown as HTMLElement;
+    const root={querySelectorAll:()=>[cell],querySelector:()=>null,closest:()=>inDialog?dialog:null} as unknown as HTMLElement;
     const snapshot=captureMotion(root,createCombat());
     top=60;
     const regions:{style:Record<string,string>; className:string}[]=[];
-    vi.stubGlobal('document',{body:{append:vi.fn()},createElement:()=>{
+    vi.stubGlobal('document',{body,createElement:()=>{
       const el={append:vi.fn(),remove:vi.fn(),setAttribute:vi.fn(),style:{},className:''};
       regions.push(el);
       return el;
@@ -39,6 +40,8 @@ describe('combat motion', () => {
       playMotion(snapshot,[{kind:'damage',to:{x:4,y:1},amount:14}],'en',false);
       const number=regions.find(el=>el.className.includes('motion-damage'));
       expect(number?.style.top).toBe('72px');
+      expect((inDialog?dialog:body).append).toHaveBeenCalledTimes(1);
+      expect((inDialog?body:dialog).append).not.toHaveBeenCalled();
     }finally{cancelMotion();}
   });
 

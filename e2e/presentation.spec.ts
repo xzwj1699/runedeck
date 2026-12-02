@@ -1,5 +1,7 @@
 import type { Page } from 'playwright/test';
 import { test, expect } from './fixtures';
+import { activate, submitCombatInput } from './combatInput';
+import { solvePuzzle } from '../src/engine/puzzles/solver';
 
 async function checkViewport(page: Page) {
   const dimensions = await page.evaluate(() => ({
@@ -188,4 +190,50 @@ test('the board, active aim and hero resources survive a live language switch on
   await expect(page.locator('.turn b')).not.toHaveText(turn);
   await expect(page.locator('[data-cell]')).toHaveCount(15);
   await checkViewport(page);
+});
+
+test('冰火融化显示预览和实战演出，手动减弱动态保留同一伤害与胜局',async({page},info)=>{
+  const touch=!!info.project.use.hasTouch;
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/');
+  await activate(page.locator('[data-puzzles]'),touch);
+  await activate(page.locator('[data-puzzle="p05"]'),touch);
+  const route=solvePuzzle('p05')!;
+  expect(route).toHaveLength(2);
+  const last=route[1];
+  if(last.kind!=='play') throw new Error('The Melt finisher must play a card');
+  let firstPrediction='';
+  for(const reduced of [false,true]) {
+    if(reduced) {
+      await activate(page.locator('[data-puzzle-retry]'),touch);
+      await activate(page.locator('[data-settings]'),touch);
+      await page.locator('[data-reduce-motion]').check();
+      await activate(page.locator('dialog [data-close]'),touch);
+      await expect(page.locator('html')).toHaveClass(/reduce-motion/);
+      const motion=page.locator('[data-act-backdrop] [data-scene-motion]');
+      expect(await motion.count()).toBeGreaterThan(0);
+      expect(await motion.evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).animationName==='none'))).toBe(true);
+    }
+    await submitCombatInput(page,route[0],touch);
+    const target=page.locator('[data-cell="'+(last.pos.y*5+last.pos.x)+'"]');
+    if(touch) {
+      await page.locator('[data-card="'+last.index+'"]').tap();
+      await target.tap();
+    } else {
+      await page.keyboard.press(String(last.index+1));
+      for(let i=0;i<15 && !(await target.getAttribute('class'))?.split(' ').includes('aim');i++)
+        await page.keyboard.press('ArrowRight');
+    }
+    const preview=page.locator('.aim-readout');
+    await expect(preview).toContainText('融化');
+    await expect(target.locator('[data-preview-effect="MELT"]')).toContainText('融化');
+    const prediction=await preview.innerText();
+    if(reduced)expect(prediction).toBe(firstPrediction);else firstPrediction=prediction;
+    if(touch) await target.tap(); else await page.keyboard.press('Enter');
+    const effect=page.locator('[data-impact-vfx="MELT"]');
+    if(reduced) await expect(effect).toHaveCount(0);
+    else await expect(effect.first()).toBeVisible();
+    await expect(page.locator('[data-puzzle-result="won"]')).toBeVisible();
+    await expect(page.locator('[data-cell] [data-unit]')).toHaveCount(1);
+  }
 });

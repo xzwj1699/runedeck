@@ -1,3 +1,4 @@
+import { actBackdrop } from './actBackdrop';
 import { afterimageAt } from './afterimageView';
 import { bossBoard } from './bossBoard';
 import { polarityName } from './bossView';
@@ -18,7 +19,7 @@ export function statusText(unit: Unit, lang: Lang): string {
   return (['burn','chill','poison','vulnerable'] as const).filter(k => (unit.status?.[k] ?? 0) > 0)
     .map(k => names[k] + ' ' + unit.status?.[k]).join(' · ');
 }
-export function boardView(state: CombatState, lang: Lang): string {
+export function boardView(state: CombatState, lang: Lang, act=1): string {
   const t = tr(lang);
   const boss=state.units.find(u=>u.boss && u.hp>0);
   const board=bossBoard(state,boss,lang);
@@ -44,7 +45,7 @@ export function boardView(state: CombatState, lang: Lang): string {
       ${intent ? `<span class="intent-marker">${intentBadge(state,unit!)}</span>` : ''}
     </button>`;
   });
-  return `<div class="arena"><span class="arena-corner l"></span><span class="arena-corner r"></span><div class="grid" role="group" aria-label="${t('战术棋盘','Tactical board')}">${cells.join('')}${board.overlay}</div></div>${boss || state.afterimages?.length ? `<div class="square-law" data-square-readout role="status" aria-live="polite"></div>` : ''}`;
+  return `<div class="arena" data-act="${act}">${actBackdrop(act)}<span class="arena-corner l"></span><span class="arena-corner r"></span><div class="grid" role="group" aria-label="${t('战术棋盘','Tactical board')}">${cells.join('')}${board.overlay}</div></div>${boss || state.afterimages?.length ? `<div class="square-law" data-square-readout role="status" aria-live="polite"></div>` : ''}`;
 }
 
 export function enemiesView(state: CombatState, lang: Lang): string {

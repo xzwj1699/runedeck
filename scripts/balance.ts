@@ -29,6 +29,16 @@ const stepComparison=control && {seeds:highSeeds,planned:summarizeRuns(runs.filt
   fallback:summarizeRuns(control),runs:control};
 const allRuns=[...runs,...ascensions.flatMap(cohort=>cohort.runs),...riftCohorts.flatMap(cohort=>cohort.runs),...(control??[])];
 const summary=summarizeRuns(runs);
+// Check paired seed identity as well as totals so one duplicated expedition cannot mask a missing hero.
+const requiredHeroes=['vanguard','elementalist','artificer','chronoblade'] as const;
+const a0Cohorts=requiredHeroes.map(hero=>{
+  const sample=runs.filter(r=>r.ascension===0 && r.hero===hero);
+  const playedSeeds=new Set(sample.map(r=>r.seed));
+  return {hero,expeditions:sample.length,paired:sample.length===seeds.length && seeds.every(s=>playedSeeds.has(s)),
+    cardPlays:sample.reduce((n,r)=>n+Object.values(r.cards).reduce((count,c)=>count+c.plays,0),0),
+    imagesPlaced:sample.reduce((n,r)=>n+r.imagesPlaced,0),imageHits:sample.reduce((n,r)=>n+r.imageHits,0),
+    rewinds:sample.reduce((n,r)=>n+r.rewinds,0)};
+});
 const cards=mergeCards(runs);
 const audit=deadCardAudit(cards);
 const turns=runs.reduce((n,r)=>n+r.turns,0);
@@ -81,17 +91,21 @@ const guardTotals={
   expedition:allRuns.filter(r=>r.failure==='run action limit').length,
 };
 const failures:string[]=[];
+if (runs.length!==4*seeds.length || a0Cohorts.some(c=>!c.paired || !c.cardPlays))
+  failures.push('The four heroes must each complete the same A0 seed cohort and play cards.');
+if (sampleArg===undefined && runs.length!==200) failures.push('The default ordinary A0 benchmark requires 200 expeditions.');
 if (allRuns.some(r=>r.failure || r.guardedEnds>0)) failures.push('An expedition reached a guard or attempted an illegal action.');
 if (allRuns.some(r=>r.bossOpeningKills>0)) failures.push('A boss unit died on turn one.');
 if (riftCohorts.some(c=>c.minDeathTurn!==null && c.minDeathTurn<3)) failures.push('The Sovereign fell before turn three.');
 if (allRuns.some(r=>r.bossEncounters.some(f=>f.outcome==='victory' && f.deathTurn===null))) failures.push('Missing boss death event in a won fight.');
 if (seeds.length>=50) {
-  if (diagnostic.imagesPlaced===0 || diagnostic.imageHits===0 || diagnostic.rewinds===0) failures.push('Missing Chronoblade board actions in the A0 cohort.');
+  const chrono=a0Cohorts.find(c=>c.hero==='chronoblade')!;
+  if (!chrono.imagesPlaced || !chrono.imageHits || !chrono.rewinds) failures.push('Missing resolved Chronoblade placement, copied attack or rewind in its A0 cohort.');
   if (regularBosses.some(f=>!f.wins)) failures.push('At least one regular boss has no victory in a full difficulty cohort.');
   if (riftCohorts.some(f=>!f.wins || f.encounters<3)) failures.push('Insufficient Sovereign encounters or no Sovereign victory in a full difficulty cohort.');
   if ([...regularBosses,...riftCohorts].some(f=>!Object.keys(f.counters).length)) failures.push('No resolved counterplay recorded for a sampled boss and difficulty.');
 }
-if(process.argv.includes('--json')) console.log(JSON.stringify({seeds,summary,diagnostic,cards,audit,runs,coldCards,ascensions,stepComparison,regularBosses,riftCohorts,guardTotals,failures}));
+if(process.argv.includes('--json')) console.log(JSON.stringify({seeds,summary,diagnostic,cards,audit,runs,coldCards,ascensions,stepComparison,regularBosses,riftCohorts,guardTotals,a0Cohorts,failures}));
 else {
   if(stepComparison) {
     console.log('Paired A0 wins with proactive or fallback steps');
@@ -100,6 +114,8 @@ else {
   }
   console.log('Paired A0 runs');
   console.table(summary.map(({defeatsByFoe,...row})=>({...row,winRate:(row.winRate*100).toFixed(1)+'%',averageAct:row.averageAct.toFixed(2),averageBossTurns:row.averageBossTurns.toFixed(2)})));
+  console.log('A0 acceptance · '+runs.length+' ordinary expeditions · actions counted from committed plays and resolved events');
+  console.table(a0Cohorts);
   console.log('Run and throughput metrics',diagnostic);
   console.log('Defeat encounters',Object.fromEntries(summary.map(h=>[h.hero,h.defeatsByFoe])));
   console.log('Most picked cards (rewards and purchases)');console.table(picks.slice(0,8));

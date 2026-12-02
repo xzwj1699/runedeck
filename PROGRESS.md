@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: M19 · 四幕演出与战局回放
+- **Next Milestone**: M1–M19 已全部完成
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -26,7 +26,7 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 16** 首领演出、AI 与生产验收
 - [x] **Milestone 17** 时序影刃与时间残影
 - [x] **Milestone 18** 大师残局与无尽星塔
-- [ ] **Milestone 19** 四幕演出、战局回放与生产验收
+- [x] **Milestone 19** 四幕演出、战局回放与生产验收
 
 ## Changelog & Metrics
 - *Scaffold initialized*: Vite + TypeScript (dual strict `tsconfig.json` & DOM-free `tsconfig.engine.json`) + Vitest + seeded PRNG baseline.
@@ -222,3 +222,14 @@ M17 提交为 `d605f0c`。残局有独立入口和存档槽，保存题号与合
 - 星塔长程复核使用种子 2654393344 和 3530046779，各通过 9 轮、324 个塔房，抵达第 10 轮。每幕重新导入 RD1 后继续前进，54 次跨幕状态相等，奖励均只入账一次。两个第 10 轮地图存档约 90 KB。
 - 广度优先搜索逐节点枚举真实出牌、步移与结束回合，只接受第一回合内的实际胜利。20/20 关有解。按关序的最短行动数为 1、2、2、2、2、2、2、2、3、3、3、3、3、4、4、4、5、5、5、6。终题以传奇回溯、位移、残影与远程斩杀完成四个目标。
 - 两套严格类型检查、74 个文件的 845 项 Vitest、生产构建与 400 局平衡脚本全绿，四类护栏触发均为 0。生产 Chrome 共 60/60 通过，桌面与 390px 触屏各 30 项，零重试。两种视口均验证头尾残局真实斩杀、刷新后的续玩与重试、图鉴最佳记录，以及保留传奇牌从星塔第三幕进入下一轮并退塔。
+
+## Milestone 19 · 四幕演出与战局回放
+
+M18 提交为 `2062e87`。石廊、熔炉、星穹、裂隙各有程序化动态场景与配乐，普通遭遇及首领两阶段共用 12 套分幕乐谱。四职业卡面分别绘制专属纹章，牌效图形和射程读数保持独立。撞墙、单位碰撞、融化、超导、爆燃、过载、碎冰分别绘制反馈并合成音色。系统和手动减弱动态均保留实际结算读数。
+
+- RR1 记录所在幕、起始棋盘、牌堆、随机数状态和已接受的操作。每步重新执行并核对阶段指纹，支持战中刷新、从旧档所在局面起录、独立导入及逐帧前后浏览。保存最近一战与最多四场较早战斗，优先保留首领、反应、共鸣、影击、碰撞与已解残局。单条支持 2,048 次操作、最长 2 MiB 分享码。两次实际三钥远征的 28 场战斗、188 次操作均成功导入并复现终局。
+- 默认 A0 使用 50 个相同种子分别驱动四职业，200 局共 2,539 战、6,087 回合。剑士、织者、机关师、影刃各胜 50、50、49、49 局；实际出牌分别为 4,674、2,960、4,691、4,541 次。影刃实战留影 3,660 次、复刻命中 1,672 次、回溯 122 次。另有 A5/A10 各 40 局普通远征、三档各 40 局三钥远征。400 局均自然结算，四类护栏命中 0、首领首回合死亡 0。上述数据来自种子 AI 牌手。
+- 生产 Chrome 147 下，键盘与 390px 触屏均以真实远征行动录制，战中刷新后仍能从起点播放。每一帧核对 15 格地形、生命、位置、残影次序、能量与步移。另开空白浏览器上下文导入 RR1，复现最后一帧，原远征存档字节不变。浏览器时钟验证 1×、2×、4× 分别每 1000、500、250 ms 前进一步，暂停后停留原帧。实拍修正后，1440px 与 390px 视口的回放窗口内容宽度为 918px、365px，无水平溢出。
+- 最终依次执行 `npm run typecheck && npm test && npm run build && npm run bench:balance && npm run test:e2e`，全部以 0 退出。双重严格类型检查包含无 DOM 引擎；78 个文件的 882 项 Vitest 和 5,000 回合混沌重放通过。生产 Chrome 桌面 32/32、390px 触屏模拟 32/32，共 64 项，零重试。应用、引擎、脚本和测试源文件均短于 400 行。
+
+M19 提交可用 `git log -1 --format=%h --grep="^feat: stage four acts and share deterministic battle replays$"` 定位。

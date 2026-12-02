@@ -40,11 +40,11 @@ Open the address printed by Vite. Choose **New expedition**, or enter a numeric 
 
 | | 简体中文 | English |
 | --- | --- | --- |
-| 英雄 / Heroes | 阵纹剑士擅长推撞与格挡。元素织者通过改变地形触发反应。秘术机关师可以架设炮台、推送爆裂核心。 | The Vanguard pushes and blocks, the Elementalist primes terrain for reactions, and the Artificer places turrets and moves explosive cores. |
+| 英雄 / Heroes | 阵纹剑士擅长推撞与格挡。元素织者通过改变地形触发反应。秘术机关师架设炮台、推送爆裂核心。时序影刃留下残影以复刻攻击或回溯。 | The Vanguard pushes and blocks, the Elementalist primes terrain for reactions, the Artificer deploys turrets and explosive cores, and the Chronoblade repeats attacks or rewinds through afterimages. |
 | 棋盘 / Board | 撞墙基础伤害为 4，单位相撞时双方各受 5 点伤害。冰面或冰缓会让碰撞伤害翻倍。聚焦敌人查看预告，再用位移改变其命中对象。 | Wall impacts deal 4 base damage. A collision between units deals 5 to each. Ice or Chill doubles the impact. Inspect an enemy's intent, then move pieces to change who it hits. |
 | 预览 / Preview | 选牌和目标后，引擎复制当前状态并模拟整次出牌，显示血量、格挡、位移、碰撞、反应与击杀。 | The preview resolves the entire play on a copy of the current state. Check health, block, destination, impacts, reactions and lethal hits before committing. |
 | 熔炉 / Forge | 主牌决定瞄准射程，副牌一般随后结算。两张素材永久合成一张牌，普通牌有两枚印记槽，传奇牌有三枚。 | The base sets the aiming range. The catalyst usually resolves second. Two materials become one permanent hybrid. Standard cards hold two distinct sigils, mythic cards three. |
-| 远征 / Expedition | 在战斗、商店、事件、营地和熔炉间选路。三职业共 120 张基础牌，另有 66 件遗物与 12 种印记。 | Choose a route through battles, shops, events, camps and forges. The card pool spans 120 base cards across hero and neutral sets, with 66 relics and 12 sigils. |
+| 远征 / Expedition | 在战斗、商店、事件、营地和熔炉间选路。四职业各 36 张专属牌，另有 12 张中立牌、67 件遗物与 12 种印记。 | Choose a route through battles, shops, events, camps and forges. The card pool spans 156 base cards across four hero sets and the neutral pool, with 67 relics and 12 sigils. |
 | 挑战 / Challenges | 每日挑战用本地日期决定种子与两项变律，成绩保存在本机。通关第三幕可为该职业解锁下一阶进阶，最高十阶。 | Each local calendar date sets a seed and two daily modifiers. Scores stay in the browser. Clear Act III to unlock the next Ascension for that hero, up to 10. |
 
 ### 射程与步移 · Range and movement
@@ -132,6 +132,28 @@ Claim the **Red Key** alongside elite rewards, trade a treasure’s relic for th
 
 The Sovereign shifts every piece and rewrites a strip of terrain. Claim the anchor to break its shield and cancel the shift. The anchor cools down for the next turn. Its first two HP floors are two thirds and one third, and both phases show their remaining damage budget. Victory unlocks the permanent **Riftfall** badge and achievement.
 
+## 残影、残局与星塔 · Afterimages, puzzles and the tower
+
+**时序影刃。** 用种子 `0` 开局，第一战从 B2 向右步移到 C2。折光沙漏在 B2 留下一枚影。选「折时斩」瞄准 D2，预览会分别列出本体与残影的伤害；改选「回身诀」则能消耗这枚影回到 B2。每回合第一次主动移位都会留影，最多同时保留两枚。用本职业的专属牌作材料，可以分别配齐全部 14 种共鸣。
+
+**Chronoblade.** Start with seed `0` and step right to C2. The Refracting Hourglass leaves an image on B2. Aim Split-second Cut at D2 to see both hits, or play Rewind Guard to return to B2. Each image uses its own range, line of sight and backstab angle. You may keep two images across turns.
+
+**大师残局。** 从主界面选题，在第一回合内消灭全部敌人。可展开提示、重试，或返回远征。每道题都可从头重玩；手册「残局与星塔」保存最少行动数。20 题最短解从 1 步递进至 6 步，残局与远征分别续存。
+
+**Master puzzles.** Choose one of twenty positions from the title screen. Defeat all enemies before turn two. Hints and retries are always available. The journal tracks your fewest actions for each puzzle. A puzzle save and an expedition save can coexist.
+
+**无尽星塔。** 普通或真结局获胜后选择入塔，保留牌组、传奇升华和遗物。每三幕进入下一轮，敌方基础生命加成逐轮增加 30 个百分点，力量逐轮增加 2。可在星图选择退塔，手册记录最高轮次、幕和已进入房间数。
+
+**Endless Star Tower.** After a standard or true victory, continue with your existing deck, mythics and relics. Every three acts advance a cycle. Each cycle adds another 30% of base enemy HP and 2 Strength on top of Ascension. Retire from the map to finish the climb.
+
+## 演出与战局回放 · Presentation and replays
+
+棋盘随四幕切换石廊、炉心、星穹与裂隙场景。碰撞与元素反应各有图形和合成音色。设置中的「减少动态效果」和系统减弱动态偏好同时生效，音乐与音效可分别静音。
+
+页首 **回放** 保存最近一战和最多四场较早战斗，优先保留首领战、共鸣、碰撞、元素反应、残影命中或已解残局。从列表选一场，按左右方向键单步或按「播放」，可选 1×、2×、4×。每一步显示血量、格挡、落点、地形和资源的实际变化。点「导出回放码」后用 `⌘C` 复制；另一浏览器在同一面板粘贴 `RR1:` 代码即可观看。远征续玩仍使用 `RD1:` 分享码。载入旧战斗时，回放从恢复的局面开始。
+
+Each act has its own animated board and synthesized soundscape. Collision and reaction effects respect reduced motion and separate audio controls. Open **Replays** to see the latest battle and up to four earlier highlights. Step with the arrow keys or play at 1×, 2× or 4× speed. Export a selected `RR1:` code to watch it in another browser. Playback runs on a separate board. A battle resumed from an older save begins recording at its restored position.
+
 ## 工程验证 · Verification
 
 | 命令 / Command | 检查内容 / Coverage |
@@ -139,7 +161,7 @@ The Sovereign shifts every piece and rewrites a strip of terrain. Claim the anch
 | `npm run typecheck` | 全项目严格类型检查，另用纯 ECMAScript 库编译引擎 · Strict project types and a separate DOM-free engine check |
 | `npm test` | 机制、存档、融合与确定性，包括 5,000 回合混沌重放 · Mechanics, saves, fusion and deterministic replay across 5,000 chaos turns |
 | `npm run build` | 构建可部署的静态站点至 `dist/` · Build the static release in `dist/` |
-| `npm run bench:balance` | 三幕 210 局，另加三钥远征 90 局。逐首领统计胜率、破局事件与倒下回合 · 210 standard runs and 90 key-seeking runs, with per-boss wins, counters and death turns |
+| `npm run bench:balance` | 四职业各 50 局 A0，高阶 A5/A10 各 40 局，另有 120 局三钥远征。记录残影实战动作与逐首领战绩 · 200 A0 runs, 80 higher-Ascension runs and 120 key-seeking runs, with committed afterimage actions and per-boss outcomes |
 | `npm run test:e2e` | 构建后启动生产预览，用 Google Chrome 验证桌面与 390px 触屏布局 · Build, serve and test the release in desktop and 390px touch Chrome |
 
 E2E 使用本机 Google Chrome。尚未安装时执行 `npx playwright install chrome`。平衡报告列出各阶胜率、冷门牌的提供／选择／使用次数、战术动作与循环护栏。用 `npm run bench:balance -- --json` 导出逐局数据，或用 `--seeds=10` 做短跑。加 `--compare-steps` 可对照同批 A0 种子下主动走位与优先原地出牌的差别。
