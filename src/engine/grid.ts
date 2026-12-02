@@ -5,7 +5,7 @@ import { chronoForcedLanding } from './combat/bosses/chrono';
 import { claimRiftAnchor } from './combat/bosses/sovereign';
 import { stoneCollision } from './combat/bosses/stone';
 import { twinCollision } from './combat/bosses/twin';
-import { damage, inBounds, samePos, step, toward, unitAt } from './board';
+import { damage, damageScale, inBounds, samePos, step, toward, unitAt } from './board';
 import { enterTerrain, impactDamage } from './terrain';
 import type { BoardState, Direction, Pos, Unit } from './types';
 export * from './board';
@@ -50,7 +50,7 @@ export function push(state: BoardState, unit: Unit, dir: Direction, distance: nu
     const next = step(unit.pos, dir);
     if (!inBounds(next)) {
       const amount = impactDamage(state, unit, 4);
-      state.log.push({ kind: 'collision', detail: 'wall', unitId: unit.id, amount, to: { ...unit.pos } });
+      state.log.push({ kind: 'collision', detail: 'wall', unitId: unit.id, amount:amount*damageScale(state), to: { ...unit.pos } });
       damage(state, unit, amount);
       return;
     }
@@ -59,7 +59,7 @@ export function push(state: BoardState, unit: Unit, dir: Direction, distance: nu
       const amount = impactDamage(state, unit, 5, obstacle);
       state.log.push({
         kind: 'collision', detail: 'unit', unitId: unit.id,
-        targetId: obstacle.id, amount, from: { ...unit.pos }, to: next,
+        targetId: obstacle.id, amount:amount*damageScale(state), from: { ...unit.pos }, to: next,
       });
       damage(state, unit, amount);
       damage(state, obstacle, amount);

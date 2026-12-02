@@ -1,3 +1,4 @@
+import { customizeMap, type CustomRuleId } from './customRules';
 import { canUpgrade, upgradeCard } from '../cards/upgrade';
 import { canElevate, elevateCard, fuseDeck, imprintDeck } from '../cards/fusion';
 import { copyCard, type Card, type HeroId, type Refinement, type SigilId } from '../cards/types';
@@ -24,6 +25,7 @@ export interface RunState {
   journalId?: number;
   ascension: number;
   daily?: DailyChallenge;
+  custom?: CustomRuleId[];
   seed: number;
   rng: number;
   act: number;
@@ -100,7 +102,7 @@ function startBattle(run: RunState, row: number, rank: EncounterRank, rng: PRNG)
   const battleSeed=rng.nextU32();
   const belt=rank==='boss'?bossBelt(run,battleSeed):run.belt;
   run.combat = createCombat(battleSeed, {
-    ...encounter, hero, deck: run.deck, relics: run.relics, ...(belt?.length && {belt}),
+    ...encounter, ...(run.custom && {custom:run.custom}), hero, deck: run.deck, relics: run.relics, ...(belt?.length && {belt}),
     maxEnergy: hasMutator(run.daily, 'surge') ? 4 : 3,
     collisionMultiplier: hasMutator(run.daily, 'impact') ? 2 : undefined,
   });
@@ -119,7 +121,7 @@ export function enterRoom(run: RunState, id: string): boolean {
     run.phase = node.type;
     if (node.type === 'event') run.eventId = rng.pick(events).id;
     if (node.type === 'shop') {
-      run.shop = generateShop(rng, run.hero, run.relics);
+      run.shop = generateShop(rng, run.hero, run.relics,run.custom);
       const { priceScale } = difficulty(run.ascension);
       for (const offer of run.shop.offers) offer.price = Math.ceil(offer.price * priceScale);
     }
@@ -137,13 +139,14 @@ export function finishBattle(run: RunState): boolean {
   run.belt=[...(battle.belt??[])];
   delete run.combat;
   if (battle.outcome === 'defeat') { run.phase = 'defeat'; return true; }
-  if (run.act === 4) { run.phase = 'victory'; return true; }
+  const bounty=run.custom?.includes('bounty')?12:0;
+  if (run.act === 4) { run.gold+=bounty; run.phase = 'victory'; return true; }
   const rng = new PRNG(run.rng);
   const type = run.map.find(node => node.id === run.nodeId)!.type;
   const reward: Reward = {
-    cards: rng.shuffle(rewardPool(run.hero)).slice(0, 3).map(copyCard),
+    cards: rng.shuffle(rewardPool(run.hero,run.custom)).slice(0, 3).map(copyCard),
     gold: (type === 'boss' ? 50 : type === 'elite' ? 30 : 15) + rng.nextInt(10) + (battle.bonusGold ?? 0) -
-      difficulty(run.ascension).lootPenalty + (hasMutator(run.daily, 'bounty') ? 10 : 0),
+      difficulty(run.ascension).lootPenalty + (hasMutator(run.daily, 'bounty') ? 10 : 0) + bounty,
   };
   if (type !== 'battle') reward.relic = roomRelic(rng, run, type === 'boss' ? 'boss' : 'rare');
   const stone=charmLoot(rng.getState(),type==='boss'?'boss':type==='elite'?'elite':'battle');
@@ -215,6 +218,7 @@ export function takeReward(run: RunState, index: number | null, openRift = false
 function startChapter(run:RunState,act:number):void {
   run.act=act;
   run.map=generateMap(run.seed,act,run.tower?.cycle);
+  customizeMap(run.map,run.custom);
   run.nodeId=null;
   run.phase='map';
   run.hp=Math.min(run.maxHp,run.hp+Math.ceil(run.maxHp*difficulty(run.ascension).actHeal));

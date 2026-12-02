@@ -37,7 +37,7 @@ export function createProfile(): Profile {
 
 /** Allocate an identity only when the local player actually starts an attempt. Simulation RNG is independent. */
 export function beginAttempt(profile: Profile, run: RunState): void {
-  if (run.journalId === undefined) run.journalId = profile.nextAttempt++;
+  if (!run.custom && run.journalId === undefined) run.journalId = profile.nextAttempt++;
 }
 
 const entries = new Set(codexEntries.map(entry=>entry.key));
@@ -115,6 +115,7 @@ function recordCompletion(profile: Profile, run: RunState): void {
 
 /** Safe to call after each action, before and after settlement, and again on reload. */
 export function observeRun(profile: Profile, run: RunState): Achievement[] {
+  if(run.custom) return [];
   profile.nextAttempt = Math.max(profile.nextAttempt,(run.journalId ?? 0)+1);
   discover(profile,run);
   recordCompletion(profile,run);

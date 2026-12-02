@@ -1,3 +1,5 @@
+import type { CustomRuleId } from './run/customRules';
+
 export interface Text {
   zh: string;
   en: string;
@@ -73,6 +75,7 @@ export interface CombatEvent {
 }
 
 export interface BoardState {
+  custom?: CustomRuleId[];
   turn?: number;
   playerAction?: boolean;
   afterimages?: Pos[];

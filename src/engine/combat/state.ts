@@ -5,7 +5,8 @@ import { processRelicEvents, triggerRelics } from '../relics/hooks';
 import { starterDeck } from '../cards/vanguard';
 import type { Card, SigilId } from '../cards/types';
 import { PRNG } from '../prng';
-import { turnStartTerrain } from '../elements';
+import { paintTile, turnStartTerrain } from '../elements';
+import type { CustomRuleId } from '../run/customRules';
 import { WIDTH, HEIGHT } from '../grid';
 import type { BoardState, Tile, Unit } from '../types';
 import { makeStarterEnemies } from './starterEnemies';
@@ -14,6 +15,7 @@ import { prepareMinion } from './enemies/intents';
 
 export const HAND_CAP = 9;
 export const TURN_DRAW = 5;
+export const handCapacity=(state:Pick<BoardState,'custom'>):number=>HAND_CAP+(state.custom?.includes('deep-hand')?2:0);
 
 export interface CombatState extends BoardState {
   /** Immutable position captured after the current turn's draw and opening triggers. */
@@ -43,6 +45,7 @@ export interface CombatState extends BoardState {
 }
 
 export interface CombatOptions {
+  custom?:readonly CustomRuleId[];
   belt?: readonly CharmId[];
   maxFreeSteps?: number;
   maxEnergy?: number;
@@ -77,7 +80,7 @@ export type CombatPosition = Omit<CombatState, 'log' | 'turnStart' | 'turnResetU
 
 export function clonePosition<T extends CombatPosition>(state: T): T {
   return {
-    ...state, ...(state.belt && {belt:[...state.belt]}), ...(state.afterimages && { afterimages: state.afterimages.map(p => ({...p})) }),
+    ...state, ...(state.custom && {custom:[...state.custom]}), ...(state.belt && {belt:[...state.belt]}), ...(state.afterimages && { afterimages: state.afterimages.map(p => ({...p})) }),
     relics: [...state.relics], relicCharges: { ...state.relicCharges }, tiles: [...state.tiles], units: state.units.map(copyUnit),
     ...(state.crucibleMaterials && { crucibleMaterials: [...state.crucibleMaterials] }),
     hand: [...state.hand], drawPile: [...state.drawPile], discardPile: [...state.discardPile],
@@ -93,7 +96,7 @@ export function cloneCombat(state: CombatState): CombatState {
 
 export function drawCards(state: CombatState, count: number): number {
   let drawn = 0;
-  while (drawn < count && state.hand.length < HAND_CAP) {
+  while (drawn < count && state.hand.length < handCapacity(state)) {
     if (!state.drawPile.length) {
       if (!state.discardPile.length) break;
       // A physical card can re-enter the draw pile once per turn. This closes free
@@ -145,6 +148,17 @@ export function startTurn(state: CombatState, checkpoint = true): void {
   delete state.energyPenalty;
   delete state.counter;
   state.log.push({ kind: 'turn', amount: state.turn });
+  if(state.custom?.includes('battle-ward')) {
+    hero.block+=3;
+    state.log.push({kind:'block',unitId:hero.id,amount:3,detail:'battle-ward'});
+  }
+  if(state.custom?.includes('wild-tiles')) {
+    const rng=new PRNG(state.rng), index=rng.nextInt(state.tiles.length);
+    const elements=(['FIRE','FROST','SHOCK','POISON'] as const).filter(tile=>tile!==state.tiles[index]);
+    const element=rng.pick(elements);
+    state.rng=rng.getState();
+    paintTile(state,{x:index%WIDTH,y:Math.floor(index/WIDTH)},element);
+  }
   turnStartTerrain(state, hero);
   for (const unit of state.units) {
     if (unit.kind === 'construct' && unit.hp > 0) turnStartTerrain(state, unit);
@@ -156,7 +170,7 @@ export function startTurn(state: CombatState, checkpoint = true): void {
   }
   for (const unit of state.units) if (unit.hp > 0 && unit.boss) beginBossTurn(state,unit);
   const innateCount = state.turn === 1 ? state.drawPile.filter(card => card.sigils.includes('INNATE')).length : 0;
-  drawCards(state, Math.max(TURN_DRAW, innateCount));
+  drawCards(state, Math.max(TURN_DRAW + (state.custom?.includes('deep-hand')?2:0), innateCount));
   const start = state.log.length;
   if (state.turn === 1) triggerRelics(state, 'onCombatStart');
   triggerRelics(state, 'onTurnStart');
@@ -180,13 +194,14 @@ export function createCombat(seed = 1, options: CombatOptions = {}): CombatState
   if (!Number.isSafeInteger(maxFreeSteps) || maxFreeSteps < 0) throw new RangeError('Invalid free step allowance');
   const state: CombatState = {
     freeSteps: 0, maxFreeSteps,
+    ...(options.custom && {custom:[...options.custom]}),
     ...(options.belt && {belt:[...options.belt]}),
     tiles: options.tiles ? [...options.tiles] : Array<Tile>(WIDTH * HEIGHT).fill('NORMAL'),
     relics: [...new Set(options.relics ?? [])], relicCharges: {},
     units: [hero, ...(options.enemies?.map(copyUnit) ?? makeStarterEnemies())], log: [],
     rng: rng.getState(), drawPile, hand: [], discardPile: [],
-    ...(options.collisionMultiplier && { collisionMultiplier: options.collisionMultiplier }),
-    turn: 0, maxEnergy: options.maxEnergy ?? 3, energy: 0, outcome: 'active',
+    ...(options.custom?.includes('heavy-impact') ? {collisionMultiplier:2} : options.collisionMultiplier && { collisionMultiplier: options.collisionMultiplier }),
+    turn: 0, maxEnergy: options.custom?.includes('charged-core')?4:options.maxEnergy ?? 3, energy: 0, outcome: 'active',
   };
   refreshOutcome(state);
   if (state.outcome === 'active') startTurn(state);

@@ -3,7 +3,7 @@ import { canUpgrade,upgradeCard } from '../cards/upgrade';
 import { placeAfterimage } from '../combat/afterimageMarks';
 import { chainAllowsCrossing } from '../combat/bosses/chain';
 import { pulseConstructs } from '../combat/constructs';
-import { drawCards,getHero,HAND_CAP,type CombatState } from '../combat/state';
+import { drawCards,getHero,handCapacity,type CombatState } from '../combat/state';
 import { addStatus,paintReaction,paintTile,setTerrain,tileAt } from '../elements';
 import { damage,moveUnit,pull,push,samePos,unitAt } from '../grid';
 import { PRNG } from '../prng';
@@ -18,7 +18,7 @@ interface CharmEffect {
 const self=(when:(s:CombatState)=>boolean=()=>true)=>(s:CombatState)=>when(s)?[getHero(s).pos]:[];
 const livingEnemies=(s:CombatState)=>s.units.filter(u=>u.hp>0 && u.kind==='enemy');
 const enemies=(s:CombatState)=>livingEnemies(s).map(u=>u.pos);
-const canDraw=(s:CombatState)=>s.hand.length<HAND_CAP && (s.drawPile.length>0 || s.discardPile.some(c=>c.recycledTurn!==s.turn));
+const canDraw=(s:CombatState)=>s.hand.length<handCapacity(s) && (s.drawPile.length>0 || s.discardPile.some(c=>c.recycledTurn!==s.turn));
 const ailments=['chill','burn','vulnerable','poison'] as const;
 
 export const charmEffects:Record<CharmId,CharmEffect>={

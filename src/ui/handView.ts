@@ -24,9 +24,10 @@ export function cardName(card: Card, lang: Lang): string {
   return escape(card.name[lang]) + (card.rarity === 'fused' ? ` <em>${card.mythic?tr(lang)('传奇','Mythic'):tr(lang)('融合','Fused')}</em>` : '') +
     (card.temporary ? ` <span class="temporary-label">${tr(lang)('临时 · 打出后消失','Temporary · exhausts on play')}</span>` : '');
 }
+export const handHotkeys=['1','2','3','4','5','6','7','8','9','0','-'];
 export function handView(cards: readonly Card[], energy: number, lang: Lang, costFor: (card: Card) => number = card => card.cost, relics:readonly string[]=[]): string {
   return cards.map((card, i) => `<button type="button" data-card="${i}" data-school="${card.hero}" aria-pressed="false" class="card ${card.type} ${card.rarity}${card.mythic?' mythic':''}" ${energy < costFor(card) ? 'data-unaffordable aria-description="'+tr(lang)('能量不足，可查看关键词。','Insufficient Energy. Select to inspect keywords.')+'"' : ''}>
-    <span class="card-top"><b class="cost">${card.xCost ? 'X·' + costFor(card) : costFor(card)}</b><span>${types[card.type][lang]}</span><kbd>${i+1}</kbd></span>
+    <span class="card-top"><b class="cost">${card.xCost ? 'X·' + costFor(card) : costFor(card)}</b><span>${types[card.type][lang]}</span><kbd>${handHotkeys[i]}</kbd></span>
     ${cardArt(card)}<strong>${cardName(card,lang)}</strong>${rangeBadge(card,lang,relics)}${resonanceTerm(card,lang,true)}<small>${escape(card.description[lang])}</small>${sigilList(card,lang)}
   </button>`).join('');
 }

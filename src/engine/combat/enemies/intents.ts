@@ -4,7 +4,7 @@ import { paintTile, setTerrain, tileAt } from '../../elements';
 import { damage, moveUnit, pull, push, samePos, toward, unitAt, WIDTH } from '../../grid';
 import type { Intent, Pos, Tile, Unit } from '../../types';
 import type { CombatState } from '../state';
-import { attackPower, barbDamage, cells, intentTiles } from './intentGeometry';
+import { baseIntentDamage, barbDamage, cells, intentTiles } from './intentGeometry';
 import { spawnStonePillar } from '../bosses/stone';
 
 export { affixes, intentDescription, intentTiles } from './intentGeometry';
@@ -12,7 +12,7 @@ export { affixes, intentDescription, intentTiles } from './intentGeometry';
 type Execute = (state: CombatState, enemy: Unit, intent: Intent, tiles: Pos[]) => void;
 
 function strike(state: CombatState, enemy: Unit, intent: Intent, target: Unit): void {
-  const lost = damage(state, target, attackPower(state, enemy, intent));
+  const lost = damage(state, target, baseIntentDamage(state, enemy, intent));
   if (target.kind === 'construct' && target.templateId === 'shield-pillar') {
     damage(state, enemy, 2 + 2 * (target.charge ?? 0), false, 'physical', true);
   }

@@ -1,3 +1,6 @@
+import { createCustomSetup,customSummary } from './ui/customSetup';
+import { createTutorial } from './ui/tutorial';
+import { createWorkshop } from './ui/workshop';
 import './style.css';
 import './ui/expedition.css';
 import './ui/motion.css';
@@ -51,6 +54,7 @@ let category: NonNullable<Parameters<typeof codexView>[4]> = 'all';
 let chosenLevel = 0;
 let dailyDate: string | undefined;
 const saveKey = 'runedeck.run.v1';
+const customSaveKey = 'runedeck.custom.v1';
 const puzzleKey = 'runedeck.puzzle.v1';
 let puzzle: PuzzleAttempt|undefined;
 let puzzlePage:'puzzles'|'puzzle'|undefined;
@@ -58,14 +62,26 @@ let lang: Lang = 'zh';
 const replayShelf=createReplayShelf(()=>localStorage);
 const replayPlayer=createReplayPlayer(root,()=>lang,replayShelf.list,replayShelf.unsaved,presentation);
 let saved: RunState | undefined;
+let customSaved: RunState | undefined;
+let side:'custom'|'workshop'|'tutorial'|undefined;
+const tutorial=createTutorial(root,()=>lang,render);
+const workshop=createWorkshop(root,()=>lang,render);
+const lesson=()=>side==='workshop'?workshop:side==='tutorial'?tutorial:undefined;
+const customSetup=createCustomSetup(root,()=>lang,render,next=>{
+  if(customSaved && !['victory','defeat'].includes(customSaved.phase) && !window.confirm(tr(lang)('替换已有的自定义远征存档？','Replace your current custom expedition?'))) return;
+  side=undefined;run=next;forge=defaultChoice();afterAction();
+});
 let run: RunState | undefined;
 let introCombat:RunState['combat'];
 let storageFailed = false;
 try {
   saved = deserializeRun(localStorage.getItem(saveKey) ?? '');
+  customSaved = deserializeRun(localStorage.getItem(customSaveKey) ?? '');
   puzzle=readPuzzle(localStorage.getItem(puzzleKey)??'');
   const screen=sessionStorage.getItem('runedeck.screen');
   if (screen === 'run') run = saved;
+  if (screen === 'custom-run') run=customSaved;
+  if(screen==='workshop' || screen==='tutorial' || screen==='custom') side=screen;
   if (screen === 'puzzles' || screen === 'puzzle') puzzlePage=screen==='puzzle' && puzzle?'puzzle':'puzzles';
   if (puzzle && recordPuzzleWin(journal.profile,puzzle)) journal.save();
   lang = localStorage.getItem('runedeck.language') === 'en' ? 'en' : 'zh';
@@ -79,30 +95,35 @@ type Panel = 'draw' | 'discard' | 'deck' | 'share' | 'settings' | 'codex' | 'rep
 let panel: Panel | null = null;
 
 const activePuzzle=()=>puzzlePage==='puzzle' && puzzle && puzzleResult(puzzle)==='active' ? puzzle : undefined;
-const activeCombat=()=>activePuzzle()?.state ?? (run?.phase==='combat'?run.combat:undefined);
+const activeCombat=()=>{
+  const practice=lesson();
+  return practice?practice.state():activePuzzle()?.state ?? (run?.phase==='combat'?run.combat:undefined);
+};
 const battle=createBattleControls(root,{
   state:activeCombat,lang:()=>lang,inPanel:()=>!!panel,
   commit:input=>{
+    const practice=lesson();
+    if(practice) return practice.commit(input);
     const attempt=activePuzzle();
     if(attempt) return replayShelf.commit({mode:'puzzle',key:attempt.id,act:1},attempt.state,input,()=>commitPuzzle(attempt,input));
     const state=run?.combat;
     if(!state || !run) return false;
-    const key=[run.seed,run.hero,run.journalId,run.ascension,run.nodeId].join('/');
+    const key=[...(run.custom?['custom',...run.custom]:[]),run.seed,run.hero,run.journalId,run.ascension,run.nodeId].join('/');
     return replayShelf.commit({mode:'expedition',key,act:run.act},state,input,()=>applyCombatInput(state,input));
   },
   afterAction:()=>{introCombat=undefined;afterAction(true);},presentation,
 });
 function save(): void {
-  if (!puzzlePage && !run) return;
+  if (!side && !puzzlePage && !run) return;
   try {
     if(puzzlePage){
       if(puzzle) localStorage.setItem(puzzleKey,writePuzzle(puzzle));
     }else if(run){
-      saved=run;
-      localStorage.setItem(saveKey,serializeRun(run));
+      if(run.custom) customSaved=run;else saved=run;
+      localStorage.setItem(run.custom?customSaveKey:saveKey,serializeRun(run));
     }
-    journal.save();
-    sessionStorage.setItem('runedeck.screen',puzzlePage??'run');
+    if(!side && !run?.custom) journal.save();
+    sessionStorage.setItem('runedeck.screen',side??puzzlePage??(run?.custom?'custom-run':'run'));
     storageFailed = false;
   } catch { storageFailed = true; }
 }
@@ -151,11 +172,14 @@ function render(): void {
   const t = tr(lang);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   let body: string;
-  if(puzzlePage) body=puzzlePage==='puzzle' && puzzle?puzzleRoom(puzzle,journal.profile,lang):puzzleLibrary(journal.profile,puzzle,lang);
+  const practice=lesson();
+  if(practice) body=practice.view();
+  else if(side==='custom') body=customSetup.view();
+  else if(puzzlePage) body=puzzlePage==='puzzle' && puzzle?puzzleRoom(puzzle,journal.profile,lang):puzzleLibrary(journal.profile,puzzle,lang);
   else if (!run) body = choosingHero
     ? heroView(chosenHero,lang,{ ascension:chosenLevel, unlocked:journal.profile.ascension[chosenHero],
       daily: dailyDate ? dailyChallenge(dailyDate) : undefined })
-    : titleView(lang,!!saved,dailyChallenge(localCalendarDay()));
+    : titleView(lang,!!saved,dailyChallenge(localCalendarDay()),!!customSaved,tutorial.entry());
   else if (run.phase === 'map') body = mapView(run,lang);
   else if (run.phase === 'combat' && run.combat) body = battleView(run.combat,run.act,lang,introCombat===run.combat);
   else {
@@ -163,8 +187,8 @@ function render(): void {
     body = roomView(run,lang,forge,riftReward);
   }
   root.innerHTML = `<header class="mast"><div class="mast-inner"><button class="brand home-brand" data-home aria-label="${t('弈界牌阵 · 主界面','RuneDeck · Main menu')}">${icon('brand')}<span>弈界牌阵<small>RUNEDECK</small></span></button>
-    <div class="header-actions"><button data-replays>${t('回放','Replays')}</button><button data-open-codex>${t('图鉴','Codex')}</button><button data-settings>${t('设置','Settings')}</button>${run ? `<button data-share>${t('分享','Share')}</button>`:''}${run || activePuzzle() ? `<button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
-    <main class="shell" data-screen="${puzzlePage ?? run?.phase ?? (choosingHero ? 'heroes' : 'title')}">${run ? runBar(run,lang)+towerStatus(run,lang) : ''}${body}${storageFailed ? `<p role="status">${puzzlePage?t('本地存储不可用，本次残局仅保留在当前页面。','Storage is unavailable. This puzzle will last for the current page session.'):t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
+    <div class="header-actions"><button data-replays>${t('回放','Replays')}</button><button data-open-codex>${t('图鉴','Codex')}</button><button data-settings>${t('设置','Settings')}</button>${run ? `<button data-share>${t('分享','Share')}</button>`:''}${run || activeCombat() ? `<button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
+    <main class="shell" data-screen="${side ?? puzzlePage ?? run?.phase ?? (choosingHero ? 'heroes' : 'title')}">${run ? runBar(run,lang)+towerStatus(run,lang)+customSummary(run,lang) : ''}${body}${storageFailed ? `<p role="status">${puzzlePage?t('本地存储不可用，本次残局仅保留在当前页面。','Storage is unavailable. This puzzle will last for the current page session.'):t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
   const hint=root.querySelector<HTMLDetailsElement>('[data-puzzle-hint]');
   if(hint && hintOpen) hint.open=true;
   const seedInput = root.querySelector<HTMLInputElement>('[data-seed]');
@@ -248,11 +272,24 @@ root.addEventListener('click',e=>{
     render(); root.querySelector<HTMLElement>((panel==='codex'||panel==='replay')?'[data-book-lang]':'[data-lang]')?.focus(); return;
   }
   if ('home' in d || 'backTitle' in d) {
+    lesson()?.leave();side=undefined;
     clearBossFeedback(); clearCombo(); puzzlePage=undefined; choosingHero=false;run=undefined; introCombat=undefined; battle.clear(); panel=null;
     try { sessionStorage.setItem('runedeck.screen','menu'); } catch { storageFailed=true; }
     render(); return;
   }
-  if ('puzzles' in d || 'puzzleList' in d) {openPuzzle();return;}
+  if ('puzzles' in d || 'puzzleList' in d) {lesson()?.leave();side=undefined;openPuzzle();return;}
+  if('dismissTutorial' in d){tutorial.dismiss();render();root.querySelector<HTMLElement>('[data-tutorial]')?.focus();return;}
+  if('customContinue' in d && customSaved){run=customSaved;side=undefined;afterAction();return;}
+  if('custom' in d || 'tutorial' in d || 'workshop' in d){
+    const seed=root.querySelector<HTMLInputElement>('[data-seed]')?.value??'';
+    side='custom' in d?'custom':'workshop' in d?'workshop':'tutorial';
+    run=undefined;puzzlePage=undefined;choosingHero=false;battle.clear();panel=null;
+    if(side==='custom') customSetup.open(seed);else lesson()?.open();
+    save();render();
+    root.querySelector<HTMLElement>('main h1')?.setAttribute('tabindex','-1');
+    root.querySelector<HTMLElement>('main h1')?.focus();return;
+  }
+  if(!panel && (side==='custom'?customSetup.click(button):lesson()?.click(button))) return;
   if (d.puzzle) {openPuzzle(d.puzzle);return;}
   if (d.puzzleNext && puzzlePage==='puzzle') {openPuzzle(d.puzzleNext,true);return;}
   if (puzzle && 'puzzleResume' in d) {openPuzzle(puzzle.id);return;}
@@ -283,7 +320,7 @@ root.addEventListener('click',e=>{
   }
   if ('close' in d) { closePanel(); return; }
   if (d.pile==='draw'||d.pile==='discard'||d.pile==='deck') { panel=d.pile; render(); return; }
-  if(!run) {if(activePuzzle()) battle.activate(button,e.detail);return;}
+  if(!run) {if(activeCombat()) battle.activate(button,e.detail);return;}
   if (d.forgeMode==='fuse'||d.forgeMode==='imprint'||d.forgeMode==='mythic') {
     forge.mode=d.forgeMode; render(); root.querySelector<HTMLElement>(`[data-forge-mode="${d.forgeMode}"]`)?.focus(); return;
   }
@@ -322,7 +359,10 @@ window.addEventListener('keydown',e=>{
   if(panel && key==='escape'){e.preventDefault();closePanel();return;}
   if(panel==='replay'){replayPlayer.keyboard(e);return;}
   if(e.target instanceof Element && e.target.matches('input,textarea,select')) return;
-  if(key==='u' && (run || activePuzzle()) && (!panel || panel==='deck'||panel==='draw'||panel==='discard')){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
+  if(key==='u' && (run || activeCombat()) && (!panel || panel==='deck'||panel==='draw'||panel==='discard')){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
   battle.keyboard(e);
 });
+if(side==='custom') customSetup.restore();
+else if(side==='tutorial') tutorial.open(true);
+else if(side==='workshop') workshop.open();
 render();

@@ -13,12 +13,12 @@ function galleryArt(): string {
     ${pillars}<path fill="#192623" d="m0 257 132-18 89 23 84-14 60 15 112-8 86 12 103-34 54 8v99H0Z"/><path fill="#354037" d="m188 340 113-82 48-8 41 12 62 50 52 28Z"/><path fill="none" stroke="#737054" opacity=".55" d="m214 321 248 4m-211-28 183 2m-153-20 127 2m-82-23-30 79m53-77 40 81"/>
     <g transform="translate(328 196) scale(1.1)">${tokenArt('vanguard',true).replace('class="token"','width="72" height="64"')}</g></svg>`;
 }
-export function titleView(lang: Lang, hasSave: boolean,daily?:Daily): string {
+export function titleView(lang: Lang, hasSave: boolean,daily?:Daily,customSave=false,tutorialEntry=''): string {
   const t = tr(lang);
   return `<section class="title-stage"><div class="title-story"><p class="act-line"><span></span>${t('战术构筑 · 三幕远征','Tactical deckbuilder · Three acts')}</p><h1>${t('弈界牌阵','RuneDeck')}</h1><p>${t('在十五格石阵中借位、击退与连锁元素。穿过三幕星图，在熔炉中铸造自己的手牌。','Maneuver across a fifteen-tile board, redirect enemies, and chain the elements. Forge a deck through three branching acts.')}</p>
     <div class="title-actions">${hasSave ? `<button class="primary" data-continue>${t('继续远征','Continue run')} ${icon('arrow')}</button>` : ''}<button class="${hasSave ? '' : 'primary'}" data-new>${t('开始新远征','New expedition')} ${icon('arrow')}</button></div>
     <label class="seed-field">${t('远征种子','Run seed')}<input data-seed inputmode="numeric" type="number" min="0" max="4294967295" placeholder="${t('随机','Random')}"></label>
-    <div class="title-extra"><button data-puzzles>${icon('target')}${t('大师残局','Master puzzles')}</button><button class="link-action" data-share>${t('导入远征分享码','Import a run code')}</button></div></div><div class="title-picture">${galleryArt()}</div></section>${daily ? `<section class="panel daily-entry">${dailyView(daily,lang)}<button data-daily>${t('开始每日挑战','Play daily challenge')} ${icon('arrow')}</button></section>` : ''}`;
+    ${tutorialEntry}<div class="title-extra"><button data-custom>${icon('rune')}${t('自定义模式','Custom mode')}</button>${customSave?`<button data-custom-continue>${t('继续自定义远征','Continue custom run')}</button>`:''}<button data-puzzles>${icon('target')}${t('大师残局','Master puzzles')}</button><button class="link-action" data-share>${t('导入远征分享码','Import a run code')}</button></div></div><div class="title-picture">${galleryArt()}</div></section>${daily ? `<section class="panel daily-entry">${dailyView(daily,lang)}<button data-daily>${t('开始每日挑战','Play daily challenge')} ${icon('arrow')}</button></section>` : ''}`;
 }
 export function shareView(code: string, lang: Lang): string {
   const t = tr(lang);

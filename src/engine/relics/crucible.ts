@@ -1,7 +1,7 @@
 import { canFuse, fuseCards } from '../cards/fusion';
 import { matchResonance } from '../cards/resonances';
 import type { Card } from '../cards/types';
-import { HAND_CAP, type CombatState } from '../combat/state';
+import { handCapacity, type CombatState } from '../combat/state';
 
 /** Remember actual materials so upgrades and imprints survive the pairing and a mid-battle save. */
 export function fireCrucible(state: CombatState, card: Card): void {
@@ -18,6 +18,6 @@ export function fireCrucible(state: CombatState, card: Card): void {
   delete hybrid.xCost;
   state.relicCharges['pocket-crucible'] = -1;
   delete state.crucibleMaterials;
-  (state.hand.length < HAND_CAP ? state.hand : state.drawPile).push(hybrid);
+  (state.hand.length < handCapacity(state) ? state.hand : state.drawPile).push(hybrid);
   state.log.push({ kind:'relic', detail:'pocket-crucible', unitId:'hero', targetId:hybrid.id });
 }

@@ -16,7 +16,7 @@ function score(n:number|undefined,lang:Lang):string {
 export function puzzleLibrary(profile:Profile,saved:PuzzleAttempt|undefined,lang:Lang):string {
   const t=tr(lang),resume=saved && puzzleResult(saved)==='active' && puzzles.find(p=>p.id===saved.id);
   const groups=[{name:t('战术入门','Tactical lessons'),levels:puzzles.slice(0,10)},{name:t('组合试炼','Combination trials'),levels:puzzles.slice(10)}];
-  return `<header class="encounter-head"><div><p class="act-line"><span></span>${t('单回合挑战','One-turn challenges')}</p><h1>${t('大师残局','Master puzzles')}</h1></div><button data-home>${t('返回主界面','Main menu')}</button></header>
+  return `<header class="encounter-head"><div><p class="act-line"><span></span>${t('单回合挑战','One-turn challenges')}</p><h1>${t('大师残局','Master puzzles')}</h1></div><div class="puzzle-actions"><button data-workshop>${t('残局工坊','Puzzle workshop')}</button><button data-home>${t('返回主界面','Main menu')}</button></div></header>
     <section class="panel puzzle-list"><div class="puzzle-intro"><div><h2>${t('已破解','Solved')} ${Object.keys(profile.puzzleBests).length} / ${puzzles.length}</h2><p>${objective(lang)} ${t('最近一局自动保存。','Your latest attempt saves automatically.')}</p></div>${resume?`<button data-puzzle-resume>${t('继续残局','Resume puzzle')} · ${escape(resume.name[lang])}</button>`:''}</div>
     ${groups.map(g=>`<h3>${g.name}</h3><div class="puzzle-grid">${g.levels.map(p=>`<button data-puzzle="${p.id}" data-solved="${profile.puzzleBests[p.id]!==undefined}"><small>${numberOf(p.id)} / ${puzzles.length} · ${heroCatalog[p.hero].name[lang]}</small><strong>${escape(p.name[lang])}</strong><span>${score(profile.puzzleBests[p.id],lang)}</span></button>`).join('')}</div>`).join('')}</section>`;
 }

@@ -3,7 +3,8 @@ import { afterimageAt } from './afterimageView';
 import { bossBoard } from './bossBoard';
 import { polarityName } from './bossView';
 import { tileAt, tileNames } from '../engine/elements';
-import { HEIGHT, WIDTH, unitAt } from '../engine/grid';
+import { HEIGHT, WIDTH, samePos,unitAt } from '../engine/grid';
+import type { Pos } from '../engine/types';
 import type { CombatState } from '../engine/combat/state';
 import { statusMarks,statusText } from './statusRules';
 import { unitVitals } from './unitVitals';
@@ -15,7 +16,8 @@ import { icon, tokenArt } from './runes';
 import { coord, inspectIntent, intentBadge, rankBadge } from './intentView';
 export { coord } from './intentView';
 
-export function boardView(state: CombatState, lang: Lang, act=1): string {
+export interface RangeGuide {range:Pos[];approach:Pos[]}
+export function boardView(state: CombatState, lang: Lang, act=1,guide?:RangeGuide): string {
   const t = tr(lang);
   const boss=state.units.find(u=>u.boss && u.hp>0);
   const board=bossBoard(state,boss,lang);
@@ -30,9 +32,11 @@ export function boardView(state: CombatState, lang: Lang, act=1): string {
     const mark=[...marks.map(m=>m.label),shadow?.label].filter(Boolean).join(' · ');
     const attrs=marks.map(m=>'data-'+m.attr+'-cell').join(' ');
     const glyphs=marks.filter(m=>m.glyph).map(m=>'<i class="mark-'+m.attr+'">'+m.glyph+'</i>').join('');
+    const inReach=guide?.range.some(p=>samePos(p,pos)),approach=guide?.approach.some(p=>samePos(p,pos));
+    const guideLabel=(inReach?t(' · 贴身射程',' · Melee range'):'')+(approach?t(' · 步移后可命中',' · Step here to reach the enemy'):'');
     const terrainName = tileNames[terrain][lang];
     const label = coord(pos) + ' ' + terrainName + ' ' + mark + ' ' + (unit ? unit.name[lang] + (unit.polarity?' '+polarityName(unit.polarity,lang):'') + ' ' + t('生命 ','HP ') + unit.hp + '/' + unit.maxHp + ' ' + t('格挡 ','Block ') + unit.block + ' ' + (unit.kind !== 'hero' ? inspectIntent(state,unit,lang).summary : '') + ' ' + statusText(unit,lang) : t('空地', 'Empty'));
-    return `<button type="button" class="tile ${unit?.kind ?? ''}" data-cell="${index}" ${shadow?'data-afterimage-cell="'+shadow.number+'"':''} ${attrs} ${mark || unit?.polarity ? 'data-square-law="'+escape([mark,unit?.polarity ? polarityName(unit.polarity,lang):''].filter(Boolean).join(' · '))+'"':''} ${unit && unit.kind !== 'hero' ? `data-inspect="${escape(unit.id)}"` : ''} data-terrain="${terrain}" aria-label="${escape(label)}" title="${escape(label)} · ${escape(terrainHelp[terrain][lang])}">
+    return `<button type="button" class="tile ${unit?.kind ?? ''}" data-cell="${index}" ${shadow?'data-afterimage-cell="'+shadow.number+'"':''} ${attrs} ${inReach?'data-tutorial-range':''} ${approach?'data-tutorial-approach':''} ${mark || unit?.polarity ? 'data-square-law="'+escape([mark,unit?.polarity ? polarityName(unit.polarity,lang):''].filter(Boolean).join(' · '))+'"':''} ${unit && unit.kind !== 'hero' ? `data-inspect="${escape(unit.id)}"` : ''} data-terrain="${terrain}" aria-label="${escape(label+guideLabel)}" title="${escape(label+guideLabel)} · ${escape(terrainHelp[terrain][lang])}">
       ${shadow?.markup??''}${glyphs ? '<span class="boss-cell-symbol" aria-hidden="true">'+glyphs+'</span>' : ''}<span class="coordinate">${coord(pos)}${mark ? ' ✧' : ''}</span>
       ${unit ? `<span class="piece" data-unit="${escape(unit.id)}" data-hp="${unit.hp}" ${unit.polarity?'data-polarity="'+unit.polarity+'"':''}>${tokenArt(unit.templateId, unit.kind === 'hero')}${unitVitals(unit,lang)}</span>` : shadow?'':'<span class="etch">✧</span>'}
       ${unit?.kind === 'construct' ? `<span class="construct-charge">ϟ ${unit.charge ?? 0}</span>` : ''}

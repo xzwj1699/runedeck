@@ -1,8 +1,8 @@
 import { isCombatInput, type CombatInput } from '../combat/input';
-import { HAND_CAP, type CombatState } from '../combat/state';
+import { HAND_CAP, handCapacity, type CombatState } from '../combat/state';
 import { hasSavedCombatShape } from '../run/saveValidation';
 import type { CombatEvent } from '../types';
-import { LEGACY_RULES, MAX_ACTIONS, REPLAY_RULES, RESET_RULES, type BattleReplay } from './format';
+import { CUSTOM_RULES, LEGACY_RULES, MAX_ACTIONS, REPLAY_RULES, RESET_RULES, type BattleReplay } from './format';
 
 const record=(v:unknown):v is Record<string,unknown>=>!!v && typeof v==='object' && !Array.isArray(v);
 const bound=(v:unknown,min:number,max:number)=>typeof v==='number' && Number.isSafeInteger(v) && v>=min && v<=max;
@@ -38,7 +38,7 @@ function validPosition(value:Record<string,unknown>):boolean {
   if([value.echoTurn,value.energyPenalty,value.counter,value.bonusGold].some(n=>n!==undefined && !bound(n,0,1_000_000_000))) return false;
   const s=value as unknown as CombatState;
   const cards=[...s.hand,...s.drawPile,...s.discardPile,...(s.crucibleMaterials??[])];
-  if(s.hand.length>HAND_CAP || s.units.length>512 || cards.length>1024 || s.log.length>30_000 ||
+  if(s.hand.length>handCapacity(s) || s.units.length>512 || cards.length>1024 || s.log.length>30_000 ||
     cards.some(c=>!identifier(c.id) || !c.range || c.effects.length>64 ||
       c.effects.some(e=>e.amount>1_000_000 || (e.domino!==undefined && typeof e.domino!=='boolean')))) return false;
   if(s.units.some(u=>!identifier(u.id) || !identifier(u.templateId) || (u.ownerId!==undefined && !identifier(u.ownerId)) ||
@@ -60,12 +60,13 @@ export function validStart(value:unknown):value is CombatState {
 }
 
 export function validReplayShape(value:unknown):value is BattleReplay {
-  if(!record(value) || Object.keys(value).length!==7 || value.version!==1 || (value.rules!==REPLAY_RULES && value.rules!==LEGACY_RULES && value.rules!==RESET_RULES) || !bound(value.act,1,4) ||
+  if(!record(value) || Object.keys(value).length!==7 || value.version!==1 || (value.rules!==CUSTOM_RULES && value.rules!==REPLAY_RULES && value.rules!==LEGACY_RULES && value.rules!==RESET_RULES) || !bound(value.act,1,4) ||
     !Array.isArray(value.actions) || value.actions.length>MAX_ACTIONS ||
     !Array.isArray(value.checks) || value.checks.length!==value.actions.length+1 || !value.checks.every(receipt) ||
     !record(value.final) || Object.keys(value.final).length!==3 || !receipt(value.final.digest) || !bound(value.final.turn,1,1_000_000) ||
     !['active','victory','defeat'].includes(String(value.final.outcome)) || !validStart(value.initial)) return false;
-  if (value.rules!==REPLAY_RULES) {
+  if((value.rules===CUSTOM_RULES)!==(value.initial.custom!==undefined)) return false;
+  if (value.rules===LEGACY_RULES || value.rules===RESET_RULES) {
     const initial=value.initial;
     if ([initial,initial.turnStart?.position].some(s=>s && (s.belt!==undefined || s.charmEcho!==undefined)) ||
       initial.log.some(e=>e.kind==='charm' || e.kind==='discard-charm') ||
@@ -73,15 +74,16 @@ export function validReplayShape(value:unknown):value is BattleReplay {
   }
   if (value.rules===LEGACY_RULES && (value.initial.turnStart || value.initial.turnResetUsed ||
     value.actions.some(a=>record(a) && a.kind==='reset'))) return false;
-  return value.actions.every(validReplayInput);
+  const cap=handCapacity(value.initial);
+  return value.actions.every(a=>validReplayInput(a,cap));
 }
 
-export function validReplayInput(a:unknown):a is CombatInput {
+export function validReplayInput(a:unknown,cap=HAND_CAP):a is CombatInput {
   if(!isCombatInput(a)) return false;
   const keys=Object.keys(a);
   if(a.kind==='end' || a.kind==='reset') return keys.length===1;
   if(a.kind==='discard-charm') return keys.length===3;
   if(Object.keys(a.pos).length!==2) return false;
   if(a.kind==='charm') return keys.length===4;
-  return a.kind==='step'?keys.length===2:keys.length===4 && a.index<HAND_CAP && identifier(a.cardId);
+  return a.kind==='step'?keys.length===2:keys.length===4 && a.index<cap && identifier(a.cardId);
 }

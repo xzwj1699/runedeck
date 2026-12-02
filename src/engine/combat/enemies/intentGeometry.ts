@@ -1,5 +1,5 @@
 import { attackAmount, neighbors, tileAt, tileNames } from '../../elements';
-import { HEIGHT, inBounds, samePos, step, unitAt, WIDTH } from '../../grid';
+import { damageScale, HEIGHT, inBounds, samePos, step, unitAt, WIDTH } from '../../grid';
 import type { Affix, BoardState, Direction, Intent, Pos, Text, Unit } from '../../types';
 
 export const cells: Pos[] = Array.from({ length: WIDTH * HEIGHT }, (_, i) => ({ x: i % WIDTH, y: Math.floor(i / WIDTH) }));
@@ -19,8 +19,12 @@ const facing: Record<Direction, Text> = {
   up: { zh: '上', en: 'up' }, down: { zh: '下', en: 'down' },
 };
 
-export function attackPower(state: BoardState, enemy: Unit, intent: Intent): number {
+export function baseIntentDamage(state: BoardState, enemy: Unit, intent: Intent): number {
   return attackAmount(state, enemy, intent.amount + (enemy.strength ?? 0));
+}
+
+export function attackPower(state: BoardState, enemy: Unit, intent: Intent): number {
+  return baseIntentDamage(state,enemy,intent)*damageScale(state);
 }
 
 function ray(state: BoardState, enemy: Unit, intent: Intent, pierce = false): Pos[] {

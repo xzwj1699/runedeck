@@ -1,3 +1,4 @@
+import { handHotkeys } from './handView';
 import { applyCombatInput,type CombatInput } from '../engine/combat/input';
 import { createCharmControls } from './charmControls';
 import { keywordBody,placeKeywords } from './cardKeywords';
@@ -294,9 +295,9 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     }else if(key in stepKeys){
       e.preventDefault();
       if(!e.repeat) apply('step',step(getHero(state).pos,stepKeys[key as keyof typeof stepKeys]));
-    }else if(/^[1-9]$/.test(key)){
+    }else if(handHotkeys.includes(key)){
       e.preventDefault();
-      const index=Number(key)-1;
+      const index=handHotkeys.indexOf(key);
       if(nativeControl) root.querySelector<HTMLElement>(`[data-card="${index}"]`)?.focus({preventScroll:true});
       select(index);
     }

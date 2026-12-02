@@ -140,7 +140,7 @@ export function createCharmControls(root:HTMLElement,host:Host){
       return true;
     }
     if(key==='escape'){e.preventDefault();host.resetAim();return true;}
-    if(/^[1-9wasdmr]$/.test(key)) host.resetAim();
+    if(/^[0-9wasdmr-]$/.test(key)) host.resetAim();
     return false;
   }
   return {clear,paint,inspect,activate,keyboard};

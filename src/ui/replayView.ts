@@ -38,7 +38,7 @@ export function currentFrame(view:ReplayViewState,lang:Lang):string {
   return `<section class="replay-position"><div class="replay-heading"><h3>${battleName(record,lang)}</h3><span>${actName(record.act,lang)} · ${t('回合','Turn')} ${frame.turn} · ${outcome}</span></div>
     <div data-replay-board>${boardView(frame,lang,record.act)}</div>
     <div class="replay-readout" role="status"><strong data-replay-cursor="${cursor}">${t('行动','Action')} ${cursor} / ${total}</strong>
-    <span>${escape(action)} · ${t('能量','Energy')} ${frame.energy} · ${t('步移','Steps')} ${frame.freeSteps}</span></div>
+    <span>${escape(action)} · ${t('能量','Energy')} ${frame.energy} · ${t('步移','Steps')} ${frame.custom?.includes('endless-steps')?'∞':frame.freeSteps}</span></div>
     <div class="replay-transport"><button data-replay-reset ${cursor?'':'disabled'}>${t('回到开局','Restart')}</button><button data-replay-prev ${cursor?'':'disabled'}>${t('上一步','Previous')}</button>
     <button data-replay-play class="primary" aria-pressed="${view.playing}" ${total?'':'disabled'}>${view.playing?t('暂停','Pause'):t('播放','Play')}</button><button data-replay-next ${cursor<total?'':'disabled'}>${t('下一步','Next')}</button>
     <label>${t('速度','Speed')} <select data-replay-speed>${[1,2,4].map(n=>`<option value="${n}" ${view.speed===n?'selected':''}>${n}×</option>`).join('')}</select></label></div>

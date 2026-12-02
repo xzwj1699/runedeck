@@ -48,6 +48,8 @@ export function toward(from: Pos, to: Pos): Direction {
   return dy < 0 ? 'up' : 'down';
 }
 
+export const damageScale=(state:BoardState):number=>state.custom?.includes('glass-cannon')?2:1;
+
 /** The first living unit in the ray intercepts the attack, regardless of allegiance. */
 export function firstInLine(state: BoardState, from: Pos, dir: Direction, range = WIDTH): Unit | undefined {
   let cursor = from;
@@ -65,7 +67,7 @@ export function damage(state: BoardState, unit: Unit, amount: number, pierce = f
   const star = playerSource && state.starPowerTurn === state.turn && state.starPowerTurn !== undefined &&
     unit.kind === 'enemy' && type !== 'mechanic' ? 4 : 0;
   const shell = type === 'direct' ? stoneDirectMultiplier(state, unit) : 1;
-  const incoming = Math.floor((amount + star) * shell * twinDamageMultiplier(state, unit, type) * (vulnerable ? 1.5 : 1));
+  const incoming = Math.floor((amount + star) * damageScale(state) * shell * twinDamageMultiplier(state, unit, type) * (vulnerable ? 1.5 : 1));
   const blocked = pierce ? 0 : Math.min(unit.block, incoming);
   const unblocked = Math.min(unit.hp, incoming - blocked);
   const floor = openingFloor(state,unit);

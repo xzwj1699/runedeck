@@ -120,6 +120,23 @@ export function chooseCombatAction(state: CombatState, playsThisTurn=0, steps:St
   return choice;
 }
 
+// Explore each square at most once between card or charm actions. A changed board opens a new route.
+function stepDestinations(state:CombatState):Pos[] {
+  const targets=freeStepTargets(state);
+  if(!state.custom?.includes('endless-steps')) return targets;
+  const seen=new Set<number>();
+  const key=(p:Pos)=>p.x+5*p.y;
+  for(let i=state.log.length-1;i>=0;i--) {
+    const e=state.log[i];
+    if(e.kind==='turn' || e.kind==='play' || e.kind==='charm') break;
+    if(e.kind==='free-step') {
+      if(e.from) seen.add(key(e.from));
+      if(e.to) seen.add(key(e.to));
+    }
+  }
+  return targets.filter(pos=>!seen.has(key(pos)));
+}
+
 function planAction(state: CombatState, steps:StepPolicy): CombatChoice {
   const recent=new Map<string,number>();
   for(let i=state.log.length-1;i>=0 && state.log[i].kind!=='turn';i--) {
@@ -128,7 +145,7 @@ function planAction(state: CombatState, steps:StepPolicy): CombatChoice {
   }
   const stay=bestPlay(state,recent,steps==='plan' && state.freeSteps>0 && state.units.some(u=>u.boss && u.hp>0));
   if (steps==='fallback' && stay.action.kind==='play') return stay.action;
-  const destinations=freeStepTargets(state);
+  const destinations=stepDestinations(state);
   if (!destinations.length) return stay.action;
   const position=positioning(state);
   let best={...stay,score:stay.score+position(getHero(state).pos)};

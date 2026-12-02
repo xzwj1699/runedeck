@@ -10,11 +10,11 @@ import { forecastEndTurn, validTargets } from './resolver';
 import { cloneCombat, getHero, refreshOutcome, type CombatState } from './state';
 
 export function freeStepCost(state: CombatState): number {
-  return moveSurcharge(getHero(state));
+  return state.custom?.includes('endless-steps') ? 0 : moveSurcharge(getHero(state));
 }
 
 export function freeStepTargets(state: CombatState): Pos[] {
-  if (state.outcome !== 'active' || state.freeSteps <= 0 || state.energy < freeStepCost(state)) return [];
+  if (state.outcome !== 'active' || (state.freeSteps <= 0 && !state.custom?.includes('endless-steps')) || state.energy < freeStepCost(state)) return [];
   const from=getHero(state).pos;
   return neighbors(from).filter(pos => !unitAt(state,pos) && chainAllowsCrossing(state,from,pos));
 }
@@ -28,7 +28,7 @@ export function freeStep(state: CombatState, destination: Pos): boolean {
   const cost = freeStepCost(state);
   const start = state.log.length;
   state.energy -= cost;
-  state.freeSteps--;
+  if (!state.custom?.includes('endless-steps')) state.freeSteps--;
   state.log.push({ kind: 'free-step', unitId: hero.id, from, to: { ...destination }, amount: cost });
   state.playerAction = true;
   moveUnit(state, hero, destination);

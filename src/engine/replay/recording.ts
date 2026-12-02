@@ -1,9 +1,9 @@
 import { recoverLegacyTurnStart } from '../combat/turnReset';
 import { applyCombatInput, type CombatInput } from '../combat/input';
-import { cloneCombat, type CombatState } from '../combat/state';
+import { cloneCombat, handCapacity, type CombatState } from '../combat/state';
 import { decodeShareCode, encodeShareCode } from '../shareCode';
 import { checksum, stamp, stampCache, wireCopy } from './fingerprint';
-import { LEGACY_RULES, MAX_ACTIONS, MAX_CODE_LENGTH, REPLAY_RULES, type BattleReplay, type ReplayRules } from './format';
+import { CUSTOM_RULES, LEGACY_RULES, RESET_RULES, MAX_ACTIONS, MAX_CODE_LENGTH, REPLAY_RULES, type BattleReplay, type ReplayRules } from './format';
 import { boundedTree, validReplayInput, validReplayShape, validStart } from './validation';
 export type { BattleReplay } from './format';
 
@@ -45,7 +45,7 @@ function summary(frame:Frame):BattleReplay['final'] {
 function advance(frame:Frame,input:CombatInput,hashes:ReturnType<typeof stampCache>,rules:ReplayRules):Frame|undefined {
   const state=frame.state;
   if(rules===LEGACY_RULES && input.kind==='reset') return;
-  if(rules!==REPLAY_RULES && (input.kind==='charm' || input.kind==='discard-charm')) return;
+  if((rules===LEGACY_RULES || rules===RESET_RULES) && (input.kind==='charm' || input.kind==='discard-charm')) return;
   if(!applyCombatInput(state,input) || state.units.length>512 || state.log.length>60_000) return;
   if(rules===LEGACY_RULES) delete state.turnStart;
   const next=stamp(state,input.kind==='reset'?undefined:frame.stamp.log,hashes);
@@ -54,8 +54,9 @@ function advance(frame:Frame,input:CombatInput,hashes:ReturnType<typeof stampCac
 
 export function createReplay(initial:CombatState,act:number):BattleReplay {
   if(!Number.isInteger(act) || act<1 || act>4 || !validStart(initial)) throw new RangeError('Invalid replay opening');
-  const hashes=stampCache(),head=opening(initial,act,hashes,REPLAY_RULES);
-  const replay:BattleReplay={version:1,rules:REPLAY_RULES,act,initial:wireCopy(head.state),actions:[],
+  const rules=initial.custom===undefined?REPLAY_RULES:CUSTOM_RULES;
+  const hashes=stampCache(),head=opening(initial,act,hashes,rules);
+  const replay:BattleReplay={version:1,rules,act,initial:wireCopy(head.state),actions:[],
     checks:[head.check],final:summary(head)};
   remember(replay,head,hashes);
   return replay;
@@ -87,7 +88,7 @@ function cached(replay:BattleReplay):Frames|undefined {
 
 /** Verify only the new action against the actual resulting state. Rejection leaves the draft intact. */
 export function appendReplay(replay:BattleReplay,input:CombatInput,afterState:CombatState):boolean {
-  if(replay.actions.length>=MAX_ACTIONS || !validReplayInput(input)) return false;
+  if(replay.actions.length>=MAX_ACTIONS || !validReplayInput(input,handCapacity(replay.initial))) return false;
   const memo=cached(replay);
   if(!memo) return false;
   if(replay.rules===LEGACY_RULES && input.kind==='reset') return upgradeAndReset(replay,afterState);

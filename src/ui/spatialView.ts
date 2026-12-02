@@ -32,7 +32,7 @@ export function stepControlView(state:CombatState,lang:Lang):string {
   const t=tr(lang),hero=getHero(state);
   const available=freeStepTargets(state);
   const cost=freeStepCost(state);
-  return `<div class="step-strip"><strong>${t('步移','Step')} <b data-step-budget>${state.freeSteps}/${state.maxFreeSteps}</b></strong><small>${cost ? t('冰缓 · ','Chill · ')+cost+t(' 能量',' Energy') : t('不耗能','0 Energy')}</small><div>${Object.entries(stepKeys).map(([key,direction])=>{
+  return `<div class="step-strip"><strong>${t('步移','Step')} <b data-step-budget>${state.custom?.includes('endless-steps')?'∞':state.freeSteps+'/'+state.maxFreeSteps}</b></strong><small>${cost ? t('冰缓 · ','Chill · ')+cost+t(' 能量',' Energy') : t('不耗能','0 Energy')}</small><div>${Object.entries(stepKeys).map(([key,direction])=>{
     const target=step(hero.pos,direction),d=directionLabels[direction];
     return `<button data-step-direction="${direction}" ${available.some(p=>samePos(p,target))?'':'disabled'} aria-label="${t('步移向','Step ')}${d[lang]} ${key.toUpperCase()}">${d.arrow}<kbd>${key.toUpperCase()}</kbd></button>`;
   }).join('')}</div></div>`;
@@ -44,7 +44,7 @@ export function stepSummary(state:CombatState,preview:FreeStepPreview,lang:Lang)
     tileNames[preview.terrain][lang],
     t('落点','Land')+' '+coord(preview.landing),
     t('步移费用','Step cost')+' '+preview.cost+t(' 能量',' Energy'),
-    t('剩余步数','Steps left')+' '+preview.remaining,
+    t('剩余步数','Steps left')+' '+(state.custom?.includes('endless-steps')?'∞':preview.remaining),
   ];
   const avoided=preview.threatsBefore.filter(id=>!preview.threatsAfter.includes(id));
   const names=(ids:string[])=>ids.map(id=>state.units.find(u=>u.id===id)?.name[lang]??id).join(' / ');

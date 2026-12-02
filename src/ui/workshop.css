@@ -1,0 +1,26 @@
+.ws-editor{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(16rem,1fr);gap:1rem;align-items:start}
+.ws-editor .panel{padding:1rem;min-width:0}
+.ws-editor h3{margin:0 0 .7rem;display:flex;align-items:center;gap:.4rem}
+.ws-config{display:grid;grid-template-columns:2fr 1.5fr 1fr;gap:.7rem}
+.ws-editor label{display:grid;min-width:0;gap:.3rem;font-size:.8rem;color:var(--muted,#bdb6a8)}
+.ws-editor :is(input,select,textarea){max-width:100%;width:100%;box-sizing:border-box;font:inherit;min-height:2.5rem;border:1px solid #686354;background:#242529;color:#f1e8d3;padding:.4rem;border-radius:.3rem}
+.ws-grid{margin-top:1rem;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;max-width:40rem}
+.ws-cell{position:relative;display:grid;grid-template-rows:1rem 1fr 1.1rem;place-items:center;padding:.22rem;aspect-ratio:1.15;min-width:0;min-height:3.75rem;background:linear-gradient(145deg,#46483e,#2d322f);border:1px solid #646556;color:#ebdec8;overflow:hidden}
+.ws-cell small{justify-self:start;color:#e4d9b4;font-size:.65rem}
+.ws-cell b{font-weight:500;font-size:clamp(.6rem,1.1vw,.75rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ws-cell .token{height:100%;width:auto;max-width:90%;min-height:0}
+.ws-cell[data-ground=FIRE]{background:linear-gradient(145deg,#824532,#422d29)}
+.ws-cell[data-ground=FROST]{background:linear-gradient(145deg,#52717a,#273c46)}
+.ws-cell[data-ground=SHOCK]{background:linear-gradient(145deg,#675778,#342e44)}
+.ws-cell[data-ground=POISON]{background:linear-gradient(145deg,#527244,#303e2a)}
+.ws-cell[data-ground=SPIKE]{background:linear-gradient(145deg,#72736d,#3c3d3d)}
+.ws-cell[data-ground=RUNE_AMP]{background:linear-gradient(145deg,#867246,#40392d)}
+.ws-cell[data-ground=CHASM]{background:linear-gradient(145deg,#392c45,#16151b)}
+.ws-grid .ws-cell[aria-pressed=true]{border-color:#f1cb87;box-shadow:inset 0 0 0 2px #edc783}
+.ws-cell:focus-visible{outline:2px solid #fff0cb;outline-offset:1px}
+.ws-inspect,.ws-hand,.ws-share{display:grid;gap:.6rem}
+.ws-inspect button,.ws-share button,.ws-hand button{justify-self:start}
+.ws-buttons,.ws-cards{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+.ws-cards button{border-radius:1rem}
+.ws-share p{margin:0}.ws-share p:empty{display:none}
+@media(max-width:690px){.ws-editor{grid-template-columns:minmax(0,1fr);gap:.7rem}.ws-config{grid-template-columns:1.3fr 1fr .8fr;gap:.4rem}.ws-editor .panel{padding:.75rem}.ws-grid{gap:.15rem}.ws-cell{aspect-ratio:.98}}

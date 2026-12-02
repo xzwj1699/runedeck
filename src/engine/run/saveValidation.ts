@@ -11,6 +11,7 @@ import { inBounds } from '../board';
 import { tileNames } from '../terrain';
 import { relicCatalog } from '../relics/catalog';
 import { dailyChallenge, validDailyDate } from './challenges';
+import { validCustomRules } from './customRules';
 import { events } from './events';
 import { riftKeys, roomNames } from './mapGen';
 import type { RunState } from './runState';
@@ -109,7 +110,8 @@ function savedEvent(value:unknown):boolean {
 
 function combatShape(value:unknown):value is Record<string,unknown> {
   if (!record(value) || !list(value.units, unit) || value.units.filter(u => record(u) && u.kind === 'hero').length !== 1) return false;
-  return validBelt(value.belt,value.relics) && (value.charmEcho===undefined || value.charmEcho===true) &&
+  return (value.custom===undefined || validCustomRules(value.custom)) &&
+    validBelt(value.belt,value.relics) && (value.charmEcho===undefined || value.charmEcho===true) &&
     (value.collisionMultiplier === undefined || between(value.collisionMultiplier, 1, 2)) && (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
     (value.afterimages === undefined || (list(value.afterimages,position) && value.afterimages.length<=2 &&
       new Set(value.afterimages.filter(record).map(p=>String(p.x)+','+String(p.y))).size===value.afterimages.length)) &&
@@ -121,6 +123,7 @@ function combatShape(value:unknown):value is Record<string,unknown> {
     (value.landingStrike === undefined || integer(value.landingStrike)) &&
     (value.crucibleMaterials === undefined || list(value.crucibleMaterials, c => permanentCard(c) && !c.fusedFrom)) &&
     option(value.outcome, ['active', 'victory', 'defeat']) && [value.hand, value.drawPile, value.discardPile].every(p => list(p, isSavedCard)) &&
+    Array.isArray(value.hand) && value.hand.length<=(value.custom?.includes('deep-hand') ? 11 : 9) &&
     list(value.log, savedEvent) && list(value.relics, id => string(id) && relicCatalog.has(id)) &&
     record(value.relicCharges) && Object.values(value.relicCharges).every(n => n === -1 || integer(n));
 }
@@ -133,7 +136,7 @@ export function hasSavedCombatShape(value:unknown):boolean {
     !Array.isArray(value.log) || !between(frame.logLength,1,value.log.length)) return false;
   const opening = frame.position;
   if (['log','turnStart','turnResetUsed','__proto__','constructor','prototype'].some(key=>Object.hasOwn(opening,key)) ||
-    opening.turn !== value.turn || opening.outcome !== 'active' || !combatShape({...opening, log: []})) return false;
+    JSON.stringify(opening.custom)!==JSON.stringify(value.custom) || opening.turn !== value.turn || opening.outcome !== 'active' || !combatShape({...opening, log: []})) return false;
   for (let i = frame.logLength - 1; i >= 0; i--) {
     const event:unknown = value.log[i];
     if (!record(event) || event.kind === 'play' || event.kind === 'free-step' || event.kind === 'charm' || event.kind === 'discard-charm') return false;
@@ -176,6 +179,7 @@ export function isRunState(value: unknown): value is RunState {
       !list(value.relics, id => string(id) && relicCatalog.has(id)) || !list(value.visited, string) || !list(value.map, node => record(node) &&
         string(node.id) && between(node.row, 0, 11) && between(node.lane, 0, 3) &&
         option(node.type, Object.keys(roomNames)) && list(node.next, string))) return false;
+  if(value.custom!==undefined && (!validCustomRules(value.custom) || value.daily!==undefined || value.ascension!==0)) return false;
   if (value.keys !== undefined && (!list(value.keys, k => option(k, riftKeys)) || new Set(value.keys).size !== value.keys.length)) return false;
   if (value.act === 4 && (!Array.isArray(value.keys) || value.keys.length !== riftKeys.length)) return false;
   if (value.daily !== undefined) {
@@ -186,7 +190,7 @@ export function isRunState(value: unknown): value is RunState {
     if (daily.seed !== expected.seed || value.seed !== expected.seed || !Array.isArray(selected) ||
         selected.length !== 2 || expected.mutators.some((id, index) => selected[index] !== id)) return false;
   }
-  if ((value.combat !== undefined && !hasSavedCombatShape(value.combat)) ||
+  if ((value.combat !== undefined && (!record(value.combat) || JSON.stringify(value.custom)!==JSON.stringify(value.combat.custom) || !hasSavedCombatShape(value.combat))) ||
       (value.reward !== undefined && !reward(value.reward)) ||
       (value.shop !== undefined && !shop(value.shop))) return false;
   const nodes = value.map.filter(record);

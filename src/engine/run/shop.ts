@@ -1,3 +1,4 @@
+import type { CustomRuleId } from './customRules';
 import { allCards } from '../cards/catalog';
 import { imprintDeck } from '../cards/fusion';
 import { sigilIds } from '../cards/sigils';
@@ -21,13 +22,14 @@ export interface ShopOffer {
 
 export interface Shop { offers: ShopOffer[] }
 
-export function rewardPool(hero: HeroId): Card[] {
+export function rewardPool(hero: HeroId, custom?:readonly CustomRuleId[]): Card[] {
+  if(custom?.includes('mixed-deck')) return [...allCards];
   return allCards.filter(card => (card.hero === hero || card.hero === 'neutral') &&
     card.rarity !== 'starter' && card.type !== 'curse' && card.type !== 'status');
 }
 
-export function generateShop(rng: PRNG, hero: HeroId, owned: string[]): Shop {
-  const cards = rng.shuffle(rewardPool(hero)).slice(0, 3);
+export function generateShop(rng: PRNG, hero: HeroId, owned: string[],custom?:readonly CustomRuleId[]): Shop {
+  const cards = rng.shuffle(rewardPool(hero,custom)).slice(0, 3);
   const offers: ShopOffer[] = cards.map(card => ({
     id: 'card-' + card.id, kind: 'card', card: copyCard(card),
     price: card.rarity === 'rare' ? 52 : card.rarity === 'uncommon' ? 38 : 25, sold: false,
