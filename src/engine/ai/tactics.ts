@@ -1,11 +1,33 @@
 import { previewCardPlay } from '../combat/preview';
+import { freeStep, freeStepTargets } from '../combat/freeStep';
 import { endTurn, validTargets } from '../combat/resolver';
 import { cloneCombat, getHero, type CombatState } from '../combat/state';
 import { tileAt } from '../elements';
 import type { Pos } from '../types';
 
 export const MAX_PLAYS_PER_TURN = 16;
-export type CombatChoice = {kind:'end'; guarded:boolean} | {kind:'play'; index:number; pos:Pos};
+export type CombatChoice = {kind:'end'; guarded:boolean} | {kind:'play'; index:number; pos:Pos} | {kind:'step';pos:Pos};
+
+/** When the old deck policy would pass, close the distance or open a shot on a real enemy. */
+function approach(state: CombatState): Pos | undefined {
+  const enemies = state.units.filter(u => u.kind === 'enemy' && u.hp > 0);
+  if (!enemies.length) return;
+  const score = (board: CombatState) => {
+    const hero = getHero(board);
+    const distance = Math.min(...enemies.map(u=>Math.abs(hero.pos.x-u.pos.x)+Math.abs(hero.pos.y-u.pos.y)));
+    const attacks = board.hand.filter((card, i)=>card.type==='attack' && validTargets(board,i).length).length;
+    const travelPriority = state.turn > 8 && hero.hp > 15 ? 13 : 1;
+    return attacks*3 - distance*travelPriority + hero.hp*2 - (hero.status?.burn??0) - (hero.status?.poison??0);
+  };
+  let high = score(state), best:Pos|undefined;
+  for (const pos of freeStepTargets(state)) {
+    const next = cloneCombat(state);
+    freeStep(next,pos);
+    const value = score(next);
+    if (next.outcome!=='defeat' && value>high) {high=value;best=pos;}
+  }
+  return best;
+}
 
 /** Evaluate only public board information. Future draw identities never enter this score. */
 function positionValue(state: CombatState): number {
@@ -67,6 +89,10 @@ export function chooseCombatAction(state: CombatState, playsThisTurn=0): CombatC
       const score = tactical + options + preview.energyDelta*.65 + blockSetup + preview.goldDelta*.06;
       if (score>bestScore) { bestScore=score; best={kind:'play',index,pos}; }
     }
+  }
+  if (best.kind === 'end') {
+    const pos=approach(state);
+    if(pos) return {kind:'step',pos};
   }
   return best;
 }

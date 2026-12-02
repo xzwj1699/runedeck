@@ -79,6 +79,7 @@ describe('construct fusion targeting', () => {
   it('places a summon catalyst near the struck enemy on an empty tile', () => {
     const state = createCombat(8, { deck: [fuseCards(vanguardCards[0], card('loose-core'))] });
     const enemy = state.units[1];
+    enemy.pos = { x: 2, y: 1 };
     expect(playCard(state, 0, enemy.pos)).toBe(true);
     const core = state.units.at(-1)!;
     expect(core.templateId).toBe('explosive-core');

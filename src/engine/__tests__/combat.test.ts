@@ -42,6 +42,7 @@ describe('combat lifecycle', () => {
     const state = createCombat(8, { deck: [card('strike')] });
     const hero = getHero(state);
     const enemy = state.units[1];
+    enemy.pos = { x: 2, y: 1 };
     const before = cloneCombat(state);
     expect(playCard(state, 1, enemy.pos)).toBe(false);
     expect(playCard(state, 0, hero.pos)).toBe(false);
@@ -89,6 +90,7 @@ describe('combat lifecycle', () => {
     const win = createCombat();
     const enemy = win.units[1];
     win.units = [getHero(win), enemy];
+    enemy.pos = { x: 2, y: 1 };
     enemy.hp = 1;
     win.hand = [card('strike')];
     playCard(win, 0, enemy.pos);
@@ -113,10 +115,10 @@ describe('elemental combat lifecycle', () => {
     hero.status = { chill: 1 };
     state.hand = [card('dash')];
     state.energy = 0;
-    expect(playCard(state, 0, { x: 0, y: 1 })).toBe(false);
+    expect(playCard(state, 0, { x: 0, y: 0 })).toBe(false);
     state.energy = 1;
-    expect(playCard(state, 0, { x: 0, y: 1 })).toBe(true);
-    expect(hero.pos).toEqual({ x: 0, y: 1 });
+    expect(playCard(state, 0, { x: 0, y: 0 })).toBe(true);
+    expect(hero.pos).toEqual({ x: 0, y: 0 });
     expect(state.energy).toBe(0);
   });
 

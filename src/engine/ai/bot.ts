@@ -1,5 +1,6 @@
 import type { SigilId } from '../cards/types';
 import { endTurn, playCard } from '../combat/resolver';
+import { freeStep } from '../combat/freeStep';
 import { enterRoom, finishBattle, forgeFuse, forgeImprint, leaveRoom, resolveEvent, rest, takeReward, upgrade, type RunState } from '../run/runState';
 import { purchase } from '../run/shop';
 import type { Pos } from '../types';
@@ -9,6 +10,7 @@ import { chooseCombatAction } from './tactics';
 interface Payloads {
   enter: { id: string };
   play: { index: number; pos: Pos };
+  step: { pos:Pos };
   end: { guarded: boolean };
   finish: object;
   reward: { index: number | null };
@@ -34,6 +36,7 @@ export function nextBotAction(run: RunState, playsThisTurn = 0): BotAction {
 const commit: { [K in keyof Payloads]: (run: RunState, action: BotAction<K>) => boolean } = {
   enter: (run, action) => enterRoom(run, action.id),
   play: (run, action) => !!run.combat && playCard(run.combat, action.index, action.pos),
+  step: (run, action) => !!run.combat && freeStep(run.combat, action.pos),
   end(run) {
     if (!run.combat || run.combat.outcome !== 'active') return false;
     endTurn(run.combat);

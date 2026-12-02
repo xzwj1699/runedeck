@@ -1,3 +1,4 @@
+import { registeredRange } from './rangeRegistry';
 import type { Text, Tile } from '../types';
 import { tileNames } from '../terrain';
 import { copyCard, type Card, type CardType, type EffectStep, type Rarity, type SigilId, type TargetRule } from './types';
@@ -12,7 +13,7 @@ const push = (n: number) => step('PUSH', n, `向外推 ${n} 格`, `push ${n} til
 const pull = (n: number) => step('PULL', n, `向自身拉近 ${n} 格`, `pull ${n} tiles toward you`);
 const draw = (n: number) => step('DRAW', n, `抽 ${n} 张牌`, `draw ${n}`);
 const energy = (n: number) => step('GAIN_ENERGY', n, `获得 ${n} 点能量`, `gain ${n} energy`);
-const move = step('MOVE', 1, '移至目标空格', 'move to the chosen empty tile');
+const move = step('MOVE', 4, '跃至 2–4 格外的空位', 'blink 2–4 tiles to an empty space');
 const swap = step('SWAP', 1, '与目标易位', 'swap with the target');
 
 function paint(tile: Tile, shape?: 'row' | 'cross'): SpellStep {
@@ -24,7 +25,7 @@ function paint(tile: Tile, shape?: 'row' | 'cross'): SpellStep {
 function spell(id: string, zh: string, en: string, rarity: Rarity, cost: number, type: CardType,
   targeting: TargetRule, steps: SpellStep[], sigils: SigilId[] = []): Card {
   const rules = steps.map(s => s.words.en).join(', then ');
-  return { id, name: { zh, en }, hero: 'elementalist', rarity, type, cost, targeting, sigils,
+  return { id, ...registeredRange(id), name: { zh, en }, hero: 'elementalist', rarity, type, cost, targeting, sigils,
     effects: steps.map(s => s.effect), upgraded: false,
     description: { zh: steps.map(s => s.words.zh).join('，') + '。', en: rules[0].toUpperCase() + rules.slice(1) + '.' } };
 }

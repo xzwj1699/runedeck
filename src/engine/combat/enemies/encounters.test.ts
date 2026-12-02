@@ -56,7 +56,9 @@ it('keeps legacy starter encounters playable after an RD1 restore', () => {
   run.combat = createCombat(90, { relics: run.relics });
   const saved = deserializeRun(serializeRun(run))!;
   const combat = saved.combat!;
-  expect(playCard(combat, 0, validTargets(combat, 0)[0])).toBe(true);
+  const index = combat.hand.findIndex((_, i) => validTargets(combat, i).length > 0);
+  expect(index).toBeGreaterThanOrEqual(0);
+  expect(playCard(combat, index, validTargets(combat, index)[0])).toBe(true);
   endTurn(combat);
   expect(combat.turn).toBe(2);
   expect(combat.units.filter(unit => unit.kind === 'enemy').every(unit => unit.intent)).toBe(true);

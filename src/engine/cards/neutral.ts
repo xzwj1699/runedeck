@@ -3,7 +3,7 @@ import { terrainRunes } from './terrainRunes';
 
 export const neutralCards = [...terrainRunes, ...inscribe('neutral', [
   ['flicker', '战术闪步', 'Tactical Blink', 0, 'skill', 'EMPTY_TILE', 'common',
-    '移至一个空格。', 'Move to any empty tile.', e('MOVE', 1)],
+    '瞬移至 2–4 格外的空位。', 'Blink to an empty tile 2–4 steps away.', e('MOVE', 4)],
   ['resonance', '秘术共振', 'Arcane Resonance', 1, 'skill', 'SELF', 'rare',
     '抽 2 张牌，获得 1 点能量。', 'Draw 2 cards and gain 1 energy.', e('DRAW', 2), e('GAIN_ENERGY', 1)],
   ['scribe', '抄录', 'Transcribe', 0, 'skill', 'SELF', 'common',

@@ -27,6 +27,7 @@ export interface ActionPreview {
   tiles: TileDelta[];
   events: CombatEvent[];
   energyDelta: number;
+  freeStepsDelta?: number;
   blockDelta: number;
   goldDelta: number;
 }
@@ -42,6 +43,12 @@ export function previewCardPlay(state: CombatState, handIndex: number, pos: Pos,
   afterPreview?: (simulated: CombatState) => void): ActionPreview | undefined {
   const simulated = cloneCombat(state);
   if (!playCard(simulated, handIndex, pos)) return;
+  const forecast = combatDifference(state, simulated);
+  afterPreview?.(simulated);
+  return forecast;
+}
+
+export function combatDifference(state: CombatState, simulated: CombatState): ActionPreview {
   const units: UnitDelta[] = [];
   // Combat preserves the order of existing units, including defeated pieces.
   for (const [index, before] of state.units.entries()) {
@@ -64,9 +71,9 @@ export function previewCardPlay(state: CombatState, handIndex: number, pos: Pos,
   const forecast: ActionPreview = {
     summons: simulated.units.slice(state.units.length).map(u => ({ id: u.id, name: u.name, pos: { ...u.pos }, hp: u.hp })),
     units, tiles, events: simulated.log.slice(state.log.length),
+    freeStepsDelta: simulated.freeSteps - state.freeSteps,
     energyDelta: simulated.energy - state.energy, blockDelta: getHero(simulated).block - getHero(state).block,
     goldDelta: (simulated.bonusGold ?? 0) - (state.bonusGold ?? 0),
   };
-  afterPreview?.(simulated);
   return forecast;
 }

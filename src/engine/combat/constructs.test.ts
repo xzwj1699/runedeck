@@ -16,7 +16,7 @@ function fixture(...enemies: Unit[]) {
   return createCombat(51, { enemies: enemies.length ? enemies : [foe('test', 4, 1)], deck: [] });
 }
 function task(rule: TargetRule, ...effects: EffectStep[]): Card {
-  return { ...vanguardCards[0], cost: 0, targeting: rule, effects };
+  return { ...vanguardCards[0], cost: 0, range: 'REACH_2', targeting: rule, effects };
 }
 
 describe('construct station and combat physics', () => {

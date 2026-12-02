@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { vanguardCards } from '../cards/vanguard';
-import { endTurn, playCard, validTargets } from '../combat/resolver';
+import { chooseCombatAction } from '../ai/tactics';
+import { freeStep } from '../combat/freeStep';
+import { endTurn, playCard } from '../combat/resolver';
 import { createCombat, getHero } from '../combat/state';
 
 it('resolves a full starter encounter and locks the completed board', () => {
@@ -8,7 +10,9 @@ it('resolves a full starter encounter and locks the completed board', () => {
   const state = createCombat(42, { deck: Array(10).fill(strike) });
   for (let round = 0; round < 10 && state.outcome === 'active'; round++) {
     while (state.energy && state.hand.length && state.outcome === 'active') {
-      expect(playCard(state, 0, validTargets(state, 0)[0])).toBe(true);
+      const action = chooseCombatAction(state);
+      if (action.kind === 'end') break;
+      expect(action.kind === 'step' ? freeStep(state, action.pos) : playCard(state, action.index, action.pos)).toBe(true);
     }
     endTurn(state);
   }

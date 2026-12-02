@@ -1,6 +1,8 @@
-import { HEIGHT, WIDTH, samePos, unitAt } from '../board';
+import { samePos } from '../board';
+import { legalCardTargets, manhattan } from './range';
+import { copyRange } from './restoreRange';
 import type { BoardState, Pos, Text, Unit } from '../types';
-import { copyCard, type Card, type SigilId, type TargetRule } from './types';
+import { copyCard, type Card, type SigilId, type TargetRule, type RangeSpec } from './types';
 
 const forgeable = (card: Card) => card.type !== 'curse' && card.type !== 'status';
 
@@ -50,13 +52,14 @@ export function fuseCards(base: Card, catalyst: Card): Card {
   const sameRarityDiscount = chargedPair && base.rarity === catalyst.rarity ? 1 : 0;
   const cost = Math.min(3, Math.max(base.cost, catalyst.cost) + Number(chargedPair) - sameRarityDiscount);
   const sigils = [...new Set([...base.sigils, ...catalyst.sigils])].slice(0, 2);
-  const converted = base.targeting !== catalyst.targeting;
+  const converted = base.targeting !== catalyst.targeting || base.range !== catalyst.range ||
+    !!base.lob !== !!catalyst.lob || !!base.linePierce !== !!catalyst.linePierce;
   return {
     ...copyCard(base), id: fusedId(base, catalyst), name: alloyName(base, catalyst),
     rarity: 'fused', cost, ...(base.xCost || catalyst.xCost ? { xCost: true } : {}), fusedFrom: [base.id, catalyst.id], upgraded: false,
     effects: [
       ...base.effects.map(step => ({ ...step })),
-      ...catalyst.effects.map(step => converted ? { ...step, targeting: catalyst.targeting } : { ...step }),
+      ...catalyst.effects.map(step => ({ ...step, ...copyRange(catalyst), targeting: catalyst.targeting })),
     ],
     sigils: sigils.length ? sigils : [bonusSigil(catalyst)],
     description: {
@@ -87,28 +90,11 @@ export function imprintDeck(deck: Card[], index: number, sigil: SigilId): Card |
   return deck[index] = imprintCard(card, sigil);
 }
 
-const cells: Pos[] = Array.from({ length: WIDTH * HEIGHT }, (_, i) => ({ x: i % WIDTH, y: Math.floor(i / WIDTH) }));
-const manhattan = (a: Pos, b: Pos) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-
-/** Pick closest to the base's chosen square, breaking ties in board reading order. */
-export function adaptCatalyst(state: BoardState, hero: Unit, targetPos: Pos, rule: TargetRule): Pos | undefined {
-  if (rule === 'SELF' || rule === 'NONE') return hero.pos;
-  if (rule === 'ANY_TILE') return targetPos;
-  let best: Pos | undefined;
-  let bestDistance = Infinity;
-  for (const pos of cells) {
-    const target = unitAt(state, pos);
-    if (rule === 'ANY_ENEMY' && target?.kind !== 'enemy') continue;
-    if (rule === 'ANY_CONSTRUCT' && target?.kind !== 'construct') continue;
-    if (rule === 'EMPTY_TILE' && target) continue;
-    if (rule === 'ROW' && !state.units.some(unit => unit.hp > 0 && unit.kind === 'enemy' && unit.pos.y === pos.y)) continue;
-    if ((rule === 'ADJACENT' || rule === 'DIRECTION') && manhattan(pos, hero.pos) !== 1) continue;
-    if (samePos(pos, targetPos)) return pos;
-    const distance = manhattan(pos, targetPos);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = pos;
-    }
-  }
-  return best;
+/** Prefer the original square, then the nearest eligible catalyst aim in board reading order. */
+export function adaptCatalyst(state: BoardState, hero: Unit, targetPos: Pos, rule: TargetRule,
+  spec: RangeSpec = { range:'GLOBAL' }): Pos | undefined {
+  const choices=legalCardTargets(state,hero,{...spec,targeting:rule});
+  const original=choices.find(pos=>samePos(pos,targetPos));
+  if(original) return original;
+  return choices.sort((a,b)=>manhattan(a,targetPos)-manhattan(b,targetPos) || a.y-b.y || a.x-b.x)[0];
 }

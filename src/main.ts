@@ -1,8 +1,8 @@
 import './style.css';
 import './ui/expedition.css';
 import './ui/motion.css';
-import { captureMotion, playMotion, cancelMotion } from './ui/motion';
-import { createPresentation, eventSounds } from './ui/presentation';
+import { cancelMotion } from './ui/motion';
+import { createPresentation } from './ui/presentation';
 import { settingsView } from './ui/settingsView';
 import { localCalendarDay, createJournal } from './ui/journal';
 import { codexCategories, codexTabs, codexView, type CodexTab } from './ui/codexView';
@@ -12,21 +12,16 @@ import { heroes } from './engine/heroes';
 import type { HeroId } from './engine/cards/types';
 import { heroView } from './ui/heroView';
 import { sigilIds } from './engine/cards/sigils';
-import { endTurn, playCard, validTargets } from './engine/combat/resolver';
-import { previewCardPlay } from './engine/combat/preview';
-import { WIDTH } from './engine/grid';
 import { createRun, enterRoom, finishBattle, takeReward, resolveEvent, rest, upgrade, forgeFuse, forgeImprint, leaveRoom, type RunState } from './engine/run/runState';
 import { deserializeRun, importRun, serializeRun, shareRun } from './engine/run/serialization';
 import { purchase } from './engine/run/shop';
-import type { Pos } from './engine/types';
+import { createBattleControls } from './ui/battleControls';
+import { rangeBadge } from './ui/spatialView';
 import { battleView } from './ui/battleView';
-import { coord } from './ui/boardView';
 import { defaultChoice, legalChoice } from './ui/forgeView';
 import { printedCost, cardName, sigilList } from './ui/handView';
 import { escape, tr, type Lang } from './ui/i18n';
-import { nextBoardFocus, paintIntent } from './ui/intentView';
 import { mapView, runBar } from './ui/mapView';
-import { paintPreview, previewView } from './ui/previewView';
 import { icon } from './ui/runes';
 import { roomView } from './ui/shopEventView';
 import { shareView, titleView } from './ui/titleView';
@@ -53,54 +48,13 @@ let choosingHero = false;
 let chosenHero: HeroId = 'vanguard';
 let chosenSeed = '';
 let forge = defaultChoice();
-let inspected: string | undefined;
-let selected = -1;
-let targets: Pos[] = [];
-let targetIndex = 0;
-let touchInput = window.matchMedia('(pointer: coarse)').matches;
-let armedCell: number | undefined;
 type Panel = 'draw' | 'discard' | 'deck' | 'share' | 'settings' | 'codex';
 let panel: Panel | null = null;
 
-function clearSelection(): void { selected = -1; targets = []; targetIndex = 0; armedCell = undefined; }
-function renderSelection(): void {
-  const state = run?.combat;
-  if (!state || run?.phase !== 'combat') return;
-  const current = targets[targetIndex];
-  root.querySelectorAll<HTMLElement>('[data-card]').forEach(el => {
-    el.setAttribute('aria-pressed', String(Number(el.dataset.card) === selected));
-  });
-  root.querySelectorAll<HTMLElement>('[data-cell]').forEach(el => {
-    const index = Number(el.dataset.cell);
-    el.classList.toggle('legal', targets.some(p => p.x + WIDTH*p.y === index));
-    el.classList.toggle('aim', !!current && current.x + WIDTH*current.y === index);
-  });
-  const forecast = current && previewCardPlay(state,selected,current);
-  const view = forecast ? previewView(state,forecast,lang) : undefined;
-  paintPreview(root,view);
-  const hint = root.querySelector('.aim-readout');
-  const t = tr(lang);
-  if (hint) hint.textContent = view ? state.hand[selected].name[lang] + ' → ' + coord(current) + ' · ' + view.summary :
-    touchInput ? t('轻点手牌，再点目标查看预览','Tap a card, then a target to preview') : t('选择手牌以瞄准目标','Choose a card to aim');
-  const touchHint = root.querySelector<HTMLElement>('.touch-aim-hint');
-  if (touchHint) {
-    touchHint.hidden = !touchInput || !current;
-    if (!touchHint.hidden) touchHint.textContent = armedCell === undefined ?
-      t('点目标预览，再点同格出牌','Tap a target to preview, then tap it again to play') :
-      t('再点 ' + coord(current) + ' 出牌','Tap ' + coord(current) + ' again to play');
-  }
-}
-function selectCard(index: number): void {
-  const state = run?.combat;
-  if (!state || index === selected || panel || run?.phase !== 'combat') return;
-  const legal = validTargets(state,index);
-  if (!legal.length) return;
-  inspected = undefined;
-  paintIntent(root,state,inspected,lang);
-  presentation.audio.play('hover');
-  selected = index; targets = legal; targetIndex = 0; armedCell = undefined;
-  renderSelection();
-}
+const battle=createBattleControls(root,{
+  state:()=>run?.phase==='combat'?run.combat:undefined,lang:()=>lang,inPanel:()=>!!panel,
+  afterAction:()=>afterAction(true),presentation,
+});
 function save(): void {
   if (!run) return;
   saved = run;
@@ -111,9 +65,8 @@ function save(): void {
     storageFailed = false;
   } catch { storageFailed = true; }
 }
-function afterAction(): void {
-  inspected = undefined;
-  clearSelection();
+function afterAction(keepAim=false): void {
+  if(!keepAim) battle.clear();
   if (run) {
     journal.observe(run, lang);
     if (run.phase === 'combat' && run.combat?.outcome !== 'active') {
@@ -123,22 +76,6 @@ function afterAction(): void {
   }
   save(); render();
 }
-function battleAction(play: boolean): void {
-  const state = run?.combat;
-  if (!state || run?.phase !== 'combat') return;
-  const start = state.log.length;
-  const snapshot = presentation.reduced() ? undefined : captureMotion(root, state, play ? selected : undefined);
-  if (play) {
-    if (!targets[targetIndex] || !playCard(state, selected, targets[targetIndex])) return;
-  } else endTurn(state);
-  const events = state.log.slice(start);
-  afterAction();
-  for (const cue of eventSounds(events)) presentation.audio.play(cue);
-  if (state.outcome === 'victory') presentation.audio.play('victory');
-  if (snapshot) playMotion(snapshot, events, lang, presentation.prefs.reduceMotion);
-}
-function resolve(): void { battleAction(true); }
-function finishTurn(): void { battleAction(false); }
 function overlay(): string {
   if (!panel) return '';
   if (panel === 'codex') return codexView(journal.profile,lang,libraryTab,query,category);
@@ -148,7 +85,7 @@ function overlay(): string {
   const t = tr(lang);
   const groups = {draw:t('抽牌堆','Draw pile'),discard:t('弃牌堆','Discard pile'),deck:t('整副牌组','Full deck')};
   const cards = panel === 'deck' ? run.deck : panel === 'draw' ? run.combat?.drawPile ?? [] : run.combat?.discardPile ?? [];
-  return `<dialog class="pile-dialog" aria-labelledby="pile-title"><div class="section-head"><h2 id="pile-title">${icon('deck')}${t('牌组','Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${run.phase==='combat' ? `<div class="tabs">${Object.entries(groups).map(([id,label])=>`<button data-pile="${id}" aria-pressed="${id===panel}">${label}</button>`).join('')}</div>` : ''}${panel === 'draw' || panel === 'discard' ? '<p class="pile-rule">' + t('每张牌每回合最多从弃牌堆回洗一次。','Each physical card can reshuffle from discard once per turn.') + '</p>' : ''}<div class="pile-list">${cards.map(c=>`<div><strong>${cardName(c,lang)}</strong><small>${escape(c.description[lang])}${sigilList(c,lang,true)}</small><b>${printedCost(c)}</b></div>`).join('') || t('暂无卡牌','No cards')}</div></dialog>`;
+  return `<dialog class="pile-dialog" aria-labelledby="pile-title"><div class="section-head"><h2 id="pile-title">${icon('deck')}${t('牌组','Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${run.phase==='combat' ? `<div class="tabs">${Object.entries(groups).map(([id,label])=>`<button data-pile="${id}" aria-pressed="${id===panel}">${label}</button>`).join('')}</div>` : ''}${panel === 'draw' || panel === 'discard' ? '<p class="pile-rule">' + t('每张牌每回合最多从弃牌堆回洗一次。','Each physical card can reshuffle from discard once per turn.') + '</p>' : ''}<div class="pile-list">${cards.map(c=>`<div><strong>${cardName(c,lang)}</strong><small>${rangeBadge(c,lang)} ${escape(c.description[lang])}${sigilList(c,lang,true)}</small><b>${printedCost(c)}</b></div>`).join('') || t('暂无卡牌','No cards')}</div></dialog>`;
 }
 function render(): void {
   presentation.scene(run);
@@ -174,8 +111,7 @@ function render(): void {
     <main class="shell" data-screen="${run?.phase ?? (choosingHero ? 'heroes' : 'title')}">${run ? runBar(run,lang) : ''}${body}${storageFailed ? `<p role="status">${t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
   const seedInput = root.querySelector<HTMLInputElement>('[data-seed]');
   if (seedInput) seedInput.value = chosenSeed;
-  renderSelection();
-  if (run?.combat) paintIntent(root,run.combat,inspected,lang);
+  battle.sync();
   root.querySelector('dialog')?.showModal();
   if (run?.phase === 'map') {
     const node = root.querySelector<HTMLElement>('[data-node]:not(:disabled)');
@@ -246,7 +182,7 @@ root.addEventListener('click',e=>{
     render(); root.querySelector<HTMLElement>('[data-lang]')?.focus(); return;
   }
   if ('home' in d || 'backTitle' in d) {
-    choosingHero=false;run=undefined; clearSelection(); panel=null;
+    choosingHero=false;run=undefined; battle.clear(); panel=null;
     try { sessionStorage.setItem('runedeck.screen','menu'); } catch { storageFailed=true; }
     render(); return;
   }
@@ -289,69 +225,20 @@ root.addEventListener('click',e=>{
   else if ('upgrade' in d) changed=upgrade(run,serviceIndex('upgrade'));
   else if (d.buy) changed=purchase(run,d.buy,serviceIndex(d.buy));
   else if ('forgeConfirm' in d) changed=forge.mode==='fuse'?forgeFuse(run,forge.base,forge.catalyst):forgeImprint(run,forge.base,forge.sigil);
-  else if ('end' in d) finishTurn();
-  else if (d.card!==undefined) selectCard(Number(d.card));
-  else if (d.cell!==undefined) {
-    const i=targets.findIndex(p=>p.x+WIDTH*p.y===Number(d.cell));
-    if(i>=0){
-      const cell = Number(d.cell);
-      targetIndex = i;
-      if (touchInput && e.detail > 0 && armedCell !== cell) {
-        armedCell = cell;
-        renderSelection();
-      } else resolve();
-    }
-  }
+  else battle.activate(button,e.detail);
   if(changed) {
     if ('forgeConfirm' in d) presentation.audio.play('forge');
     if (d.node && run.combat) presentation.audio.play('draw');
     afterAction();
   }
 });
-function aimFromElement(target: EventTarget|null): void {
-  if (!(target instanceof Element) || panel) return;
-  const card=target.closest<HTMLElement>('[data-card]');
-  if (card) { selectCard(Number(card.dataset.card)); return; }
-  const threat=target.closest<HTMLElement>('[data-inspect]');
-  const enemyId=threat?.dataset.inspect;
-  if (run?.combat && (selected<0 || threat?.classList.contains('enemy-row')) && inspected!==enemyId) {
-    inspected=enemyId;
-    paintIntent(root,run.combat,inspected,lang);
-  }
-  const cell=target.closest<HTMLElement>('[data-cell]');
-  if (!cell) return;
-  const i=targets.findIndex(p=>p.x+WIDTH*p.y===Number(cell.dataset.cell));
-  if(i>=0 && i!==targetIndex){targetIndex=i;armedCell=undefined;renderSelection();}
-}
-function inputMode(touch: boolean): void {
-  if (touchInput === touch) return;
-  touchInput = touch;
-  armedCell = undefined;
-  renderSelection();
-}
-root.addEventListener('pointerover', e => { inputMode(e.pointerType === 'touch'); aimFromElement(e.target); });
-root.addEventListener('pointerdown', e => inputMode(e.pointerType === 'touch'));
-root.addEventListener('focusin',e=>aimFromElement(e.target));
 window.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing) return;
-  inputMode(false);
+  battle.inputMode(false);
   const key=e.key.toLowerCase();
   if(panel && key==='escape'){e.preventDefault();closePanel();return;}
   if(e.target instanceof Element && e.target.matches('input,textarea,select')) return;
   if(key==='u' && run && (!panel || panel==='deck'||panel==='draw'||panel==='discard')){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
-  if(panel || run?.phase!=='combat') return;
-  if(selected<0 && key.startsWith('arrow') && e.target instanceof HTMLElement && e.target.dataset.cell!==undefined){
-    e.preventDefault();
-    const next=nextBoardFocus(Number(e.target.dataset.cell),key);
-    root.querySelector<HTMLElement>(`[data-cell="${next}"]`)?.focus();
-    return;
-  }
-  if(/^[1-9]$/.test(key)){e.preventDefault();selectCard(Number(key)-1);}
-  else if(key==='e'){e.preventDefault();finishTurn();}
-  else if(key==='escape'){clearSelection();renderSelection();}
-  else if(selected>=0 && (key.startsWith('arrow')||key==='tab')){
-    e.preventDefault();const back=key==='arrowleft'||key==='arrowup'||e.shiftKey;
-    targetIndex=(targetIndex+(back?-1:1)+targets.length)%targets.length;renderSelection();
-  }else if(selected>=0 && (key==='enter'||key===' ')){e.preventDefault();resolve();}
+  battle.keyboard(e);
 });
 render();

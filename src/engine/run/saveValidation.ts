@@ -1,4 +1,5 @@
 import { allCards } from '../cards/catalog';
+import { rangeNames } from '../cards/range';
 import { sigilIds } from '../cards/sigils';
 import { constructKinds } from '../combat/constructs';
 import { affixes, intentKinds } from '../combat/enemies/intentGeometry';
@@ -24,14 +25,18 @@ const heroes = ['vanguard', 'elementalist', 'artificer'];
 const rules = ['SELF', 'ANY_ENEMY', 'ANY_CONSTRUCT', 'ANY_TILE', 'EMPTY_TILE', 'ADJACENT', 'ROW', 'DIRECTION', 'NONE'];
 const kinds = new Set(allCards.flatMap(card => card.effects.map(step => String(step.kind))));
 const tiles = Object.keys(tileNames);
+const ranges = Object.keys(rangeNames);
+const optionalBoolean = (value: unknown) => value === undefined || typeof value === 'boolean';
+const rangeFields = (value: Record<string, unknown>) =>
+  (value.range === undefined || option(value.range, ranges)) && optionalBoolean(value.linePierce) && optionalBoolean(value.lob);
 
 function card(value: unknown): boolean {
   if (!record(value) || !string(value.id) || !localized(value.name) || !localized(value.description)) return false;
-  return (value.recycledTurn === undefined || integer(value.recycledTurn)) && option(value.hero, [...heroes, 'neutral']) && between(value.cost, 0, 3) && (value.xCost === undefined || typeof value.xCost === 'boolean') && option(value.targeting, rules) &&
+  return rangeFields(value) && (value.recycledTurn === undefined || integer(value.recycledTurn)) && option(value.hero, [...heroes, 'neutral']) && between(value.cost, 0, 3) && (value.xCost === undefined || typeof value.xCost === 'boolean') && option(value.targeting, rules) &&
     option(value.rarity, ['starter', 'common', 'uncommon', 'rare', 'fused']) &&
     option(value.type, ['attack', 'skill', 'construct', 'power', 'status', 'curse']) && typeof value.upgraded === 'boolean' &&
     list(value.sigils, id => option(id, sigilIds)) && value.sigils.length <= 2 &&
-    list(value.effects, step => record(step) && string(step.kind) && kinds.has(step.kind) && integer(step.amount) && (step.perEnergy === undefined || typeof step.perEnergy === 'boolean') &&
+    list(value.effects, step => record(step) && rangeFields(step) && string(step.kind) && kinds.has(step.kind) && integer(step.amount) && (step.perEnergy === undefined || typeof step.perEnergy === 'boolean') &&
       (step.kind !== 'SUMMON' || option(step.construct, constructKinds)) &&
       (step.shape === undefined || option(step.shape, ['row', 'cross'])) &&
       (step.targeting === undefined || option(step.targeting, rules)) && (step.tile === undefined || option(step.tile, tiles))) &&
@@ -61,6 +66,7 @@ function combat(value: unknown): boolean {
   if (!record(value) || !list(value.units, unit) || value.units.filter(u => record(u) && u.kind === 'hero').length !== 1) return false;
   return (value.collisionMultiplier === undefined || between(value.collisionMultiplier, 1, 2)) && (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
     integer(value.energy) && integer(value.maxEnergy) && integer(value.rng) &&
+    (value.freeSteps === undefined || integer(value.freeSteps)) && (value.maxFreeSteps === undefined || integer(value.maxFreeSteps)) &&
     option(value.outcome, ['active', 'victory', 'defeat']) && [value.hand, value.drawPile, value.discardPile].every(p => list(p, card)) &&
     list(value.log, e => record(e) && string(e.kind) && (e.to === undefined || position(e.to)) &&
       (e.from === undefined || position(e.from))) && list(value.relics, id => string(id) && relicCatalog.has(id)) &&
@@ -93,6 +99,9 @@ export function isRunState(value: unknown): value is RunState {
     if (daily.seed !== expected.seed || value.seed !== expected.seed || !Array.isArray(selected) ||
         selected.length !== 2 || expected.mutators.some((id, index) => selected[index] !== id)) return false;
   }
+  if ((value.combat !== undefined && !combat(value.combat)) ||
+      (value.reward !== undefined && !reward(value.reward)) ||
+      (value.shop !== undefined && !shop(value.shop))) return false;
   const nodes = value.map.filter(record);
   const ids = new Set(nodes.map(node => node.id));
   if (!nodes.length || ids.size !== nodes.length || (value.nodeId !== null && !ids.has(value.nodeId)) ||
@@ -102,9 +111,9 @@ export function isRunState(value: unknown): value is RunState {
   if (value.phase === 'combat' || value.phase === 'reward') {
     if (!node || !option(node.type, ['battle', 'elite', 'boss'])) return false;
   } else if (!['map', 'victory', 'defeat'].includes(String(value.phase)) && node?.type !== value.phase) return false;
-  if (value.phase === 'combat') return combat(value.combat);
-  if (value.phase === 'reward' || value.phase === 'treasure') return reward(value.reward);
-  if (value.phase === 'shop') return shop(value.shop);
+  if (value.phase === 'combat') return value.combat !== undefined;
+  if (value.phase === 'reward' || value.phase === 'treasure') return value.reward !== undefined;
+  if (value.phase === 'shop') return value.shop !== undefined;
   if (value.phase === 'event') return events.some(event => event.id === value.eventId);
   if (value.phase === 'forge') return record(value.forgeUsed) &&
     typeof value.forgeUsed.fusion === 'boolean' && typeof value.forgeUsed.imprint === 'boolean';

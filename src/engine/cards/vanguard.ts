@@ -1,3 +1,4 @@
+import { registeredRange } from './rangeRegistry';
 import { vanguardSchool } from './vanguardSchool';
 import { copyCard, type Card, type CardType, type EffectStep, type Rarity, type TargetRule } from './types';
 
@@ -10,7 +11,7 @@ function rune(
   descriptionZh: string, descriptionEn: string, ...effects: EffectStep[]
 ): Card {
   return {
-    id, hero: 'vanguard', name: { zh, en }, description: { zh: descriptionZh, en: descriptionEn },
+    id, ...registeredRange(id), hero: 'vanguard', name: { zh, en }, description: { zh: descriptionZh, en: descriptionEn },
     cost, type, targeting, rarity: earnedTechniques[id] ?? 'starter', effects, sigils: [], upgraded: false,
   };
 }
@@ -23,13 +24,13 @@ export const vanguardCards: Card[] = [
   rune('shove', '裂地猛推', 'Tremor Shove', 1, 'attack', 'ANY_ENEMY',
     '造成 4 点伤害，向外推 2 格。', 'Deal 4 damage and push 2 tiles away.', { kind: 'DAMAGE', amount: 4 }, { kind: 'PUSH', amount: 2 }),
   rune('dash', '游隙步', 'Slip Step', 0, 'skill', 'EMPTY_TILE',
-    '移至一个空格，获得 2 点格挡。', 'Move to an empty tile and gain 2 Block.', { kind: 'MOVE', amount: 1 }, { kind: 'BLOCK', amount: 2 }),
+    '跃至 2–4 格外的空位，获得 2 格挡和一次额外战术步。', 'Blink 2–4 tiles, gain 2 Block and one extra tactical step.', { kind: 'MOVE', amount: 4 }, { kind: 'BLOCK', amount: 2 }, {kind:'GAIN_STEP',amount:1}),
   rune('slam', '盾面重击', 'Shield Slam', 1, 'attack', 'ANY_ENEMY',
     '造成 3 加当前格挡值的伤害。', 'Deal 3 damage plus your current Block.', { kind: 'BLOCK_SLAM', amount: 3 }),
   rune('pull', '回钩索', 'Grapnel', 1, 'attack', 'ANY_ENEMY',
     '造成 5 点伤害，向自身拉近 1 格。', 'Deal 5 damage and pull 1 tile toward you.', { kind: 'DAMAGE', amount: 5 }, { kind: 'PULL', amount: 1 }),
   rune('sweep', '横断斩', 'Row Cleave', 1, 'attack', 'ROW',
-    '对选定行的所有敌人造成 6 点伤害。', 'Deal 6 damage to each enemy in a row.', { kind: 'ROW_DAMAGE', amount: 6 }),
+    '对自身正交相邻的所有敌人造成 6 点伤害。', 'Deal 6 damage to each orthogonally adjacent enemy.', { kind: 'ROW_DAMAGE', amount: 6 }),
   rune('exchange', '易位诀', 'Crossing Paths', 0, 'skill', 'ANY_ENEMY',
     '与敌人交换位置。', 'Swap positions with an enemy.', { kind: 'SWAP', amount: 1 }),
   rune('domino', '叠山劲', 'Domino Chain', 2, 'attack', 'ANY_ENEMY',

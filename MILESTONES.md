@@ -1,4 +1,4 @@
-# MILESTONES.md — 《弈界牌阵 / RuneDeck》十阶段执行路线图（M1 → M10）
+# MILESTONES.md — 《弈界牌阵 / RuneDeck》执行路线图（M1 → M13）
 
 Execute milestones strictly in order. Every milestone must keep the browser app playable, pass all checks (`npm run typecheck && npm test && npm run build`), update `PROGRESS.md`, and land as a clean independent git commit on `main`.
 
@@ -146,3 +146,19 @@ Execute milestones strictly in order. Every milestone must keep the browser app 
   - Card Fusion Forge flow (fuse 2 cards → verify fused card appears in deck and plays in next battle).
   - Full 3-hero selection, Shop purchase, Event choice, Map navigation, Auto-save reload recovery, Daily Challenge, Codex, Audio mute/volume, live `中 / EN` toggle, and desktop + 390px mobile responsive layout with zero console/page errors.
 - Sleek bilingual `README.md` with quick-start, controls cheat sheet, mechanics overview, and verification commands.
+
+## Milestone 11 — 射程与战术步移
+
+120 张牌分别标注贴身、中距、同行、远程、周围或全场射程。直射受占位阻挡，贯穿与抛射各有明确形状。英雄位于敌人右侧时，贴身和中距攻击获得 30% 背刺伤害。每回合提供一次正交相邻步移，冰缓时消耗 1 能量。WASD、棋盘点选和触屏操作共享同一套合法性与预览。棋盘提示地形、敌方预告、射程外敌人以及迈一步即可命中的落点。
+
+验收覆盖全部牌的射程、同行遮挡、背刺、步移消耗、旧档恢复与预览实战一致性。
+
+## Milestone 12 — 融合共鸣与传奇升华
+
+14 种配方提供独立可执行的共鸣。熔炉可互换主副牌，预览射程、先手、印记和共鸣，并选择减费或强化。第二、三幕远古熔炉允许每局一次传奇升华，获得第三个印记槽并强化共鸣。新增六件融合／射程遗物，由本地图鉴记录共鸣谱与传奇收藏。
+
+验收覆盖 14 种共鸣的触发、主副互换、两种精炼、传奇次数／印记上限、六件遗物及收藏持久化。
+
+## Milestone 13 — 战术 AI、难度调优与生产回归
+
+AI 能步移接敌、绕后、寻找共鸣及升华机会。用 150 局 A0 和高阶固定种子对照调优，以原有 16 张冷门牌的实际使用和胜率记录结果。5,000 回合压力测试加入步移、背刺、14 种共鸣和传奇；生产版 Chrome 在桌面与 390px 触屏视口实测走位接敌、互换共鸣、升华与图鉴。同步更新双语 README。

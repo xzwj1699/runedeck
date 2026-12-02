@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { previewCardPlay } from '../combat/preview';
+import { chooseCombatAction } from '../ai/tactics';
+import { freeStep } from '../combat/freeStep';
 import { endTurn, playCard, validTargets } from '../combat/resolver';
-import { getHero, type CombatState } from '../combat/state';
-import type { Pos } from '../types';
+import type { CombatState } from '../combat/state';
 import { availableNodes, createRun, enterRoom, finishBattle, forgeFuse, forgeImprint, leaveRoom, resolveEvent,
   rest, takeReward, upgrade, type RunState } from './runState';
 import type { RoomType } from './mapGen';
@@ -11,19 +11,11 @@ import { purchase } from './shop';
 
 function fight(state: CombatState): void {
   for (let turn = 0; turn < 70 && state.outcome === 'active'; turn++) {
-    for (let plays = 0; plays < 12; plays++) {
-      let best: { i: number; pos: Pos; score: number } | undefined;
-      for (let i = 0; i < state.hand.length; i++) {
-        for (const pos of validTargets(state, i)) {
-          const forecast = previewCardPlay(state, i, pos)!;
-          const offense = forecast.units.reduce((sum, delta) =>
-            sum + (delta.id === getHero(state).id ? delta.hpDelta : -delta.hpDelta) + Number(delta.lethal) * 4, 0);
-          const score = offense + forecast.blockDelta * 0.2;
-          if (score > 0 && (!best || score > best.score)) best = { i, pos, score };
-        }
-      }
-      if (!best) break;
-      playCard(state, best.i, best.pos);
+    for (let action = 0; action < 24 && state.outcome === 'active'; action++) {
+      const choice = chooseCombatAction(state, action);
+      if (choice.kind === 'end') break;
+      const accepted = choice.kind === 'step' ? freeStep(state, choice.pos) : playCard(state, choice.index, choice.pos);
+      expect(accepted).toBe(true);
     }
     endTurn(state);
   }

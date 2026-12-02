@@ -14,6 +14,7 @@ describe('tactical bot',()=>{
     const state=createCombat(41,{enemies:[makeStarterEnemies()[0]]});
     run.phase='combat';run.combat=state;
     const foe=state.units[1];
+    getHero(state).pos = { x: 2, y: 1 };
     foe.hp=foe.maxHp=30;
     state.tiles[9]='CHASM';
     state.hand=[card('strike'),card('shove')];

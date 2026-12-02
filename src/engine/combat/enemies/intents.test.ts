@@ -109,6 +109,7 @@ describe('telegraphed intent execution', () => {
   });
   it.each(['monolith-warden', 'twin-crucible', 'astral-grandmaster'])('%s transitions at half HP exactly once under clone-and-play', id => {
     const { s, foe } = setup(id);
+    getHero(s).pos = { x: foe.pos.x - 1, y: foe.pos.y };
     s.hand = [vanguardCards[0]];
     foe.hp = Math.floor(foe.maxHp / 2) + 1;
     const expected = cloneCombat(s);
@@ -126,6 +127,7 @@ describe('telegraphed intent execution', () => {
     executeIntent(armor.s, armor.foe);
     expect(armor.foe.block).toBe(3);
     const barbed = setup('thorn-jailer');
+    barbed.hero.pos = { x: 3, y: 1 };
     barbed.s.hand = [{ ...vanguardCards[0], effects: [{ kind: 'DAMAGE', amount: 2 }, { kind: 'DAMAGE', amount: 2 }] }];
     playCard(barbed.s, 0, barbed.foe.pos);
     expect(barbed.hero.hp).toBe(barbed.hero.maxHp - 2);

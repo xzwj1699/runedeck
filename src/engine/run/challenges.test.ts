@@ -91,6 +91,7 @@ describe('calendar challenge', () => {
   it('imprints the first starter card and actually draws when played', () => {
     const run = daily('swift', 'battle'), state = run.combat!;
     expect(run.deck[0].sigils).toContain('SWIFT');
+    state.units[1].pos = { x: 2, y: 1 };
     state.hand = [run.deck[0]];
     state.drawPile = [vanguardCards[0]];
     expect(playCard(state, 0, state.units[1].pos)).toBe(true);

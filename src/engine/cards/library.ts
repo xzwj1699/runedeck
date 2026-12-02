@@ -1,3 +1,4 @@
+import { registeredRange } from './rangeRegistry';
 import type { Card, CardType, EffectStep, HeroId, Rarity, TargetRule } from './types';
 
 export type RuneRecipe = [
@@ -7,7 +8,7 @@ export type RuneRecipe = [
 
 export function inscribe(hero: HeroId | 'neutral', recipes: RuneRecipe[]): Card[] {
   return recipes.map(([id, zh, en, cost, type, targeting, rarity, zhRules, enRules, ...effects]) => ({
-    id, hero, name: { zh, en }, description: { zh: zhRules, en: enRules }, cost,
+    id, hero, ...registeredRange(id), name: { zh, en }, description: { zh: zhRules, en: enRules }, cost,
     targeting, rarity, type, sigils: [], upgraded: false, effects,
   }));
 }

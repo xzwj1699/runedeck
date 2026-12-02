@@ -51,6 +51,7 @@ describe('progress journal', () => {
     expect(profile.discovered).not.toContain('reaction:MELT');
     const foe=battle.units[1];
     battle.units=[getHero(battle),foe];
+    foe.pos = { x:2, y:1 };
     setTerrain(battle,foe.pos,'FROST');
     paintTile(battle,foe.pos,'FIRE');
     battle.hand=[vanguardCards[0]];

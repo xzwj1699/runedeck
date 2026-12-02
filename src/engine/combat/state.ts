@@ -20,6 +20,8 @@ export interface CombatState extends BoardState {
   turn: number;
   energy: number;
   maxEnergy: number;
+  maxFreeSteps: number;
+  freeSteps: number;
   echoTurn?: number;
   lastSigil?: SigilId;
   counter?: number;
@@ -31,6 +33,7 @@ export interface CombatState extends BoardState {
 }
 
 export interface CombatOptions {
+  maxFreeSteps?: number;
   maxEnergy?: number;
   collisionMultiplier?: number;
   relics?: readonly string[];
@@ -103,6 +106,7 @@ export function refreshOutcome(state: CombatState): void {
 export function startTurn(state: CombatState): void {
   const hero = getHero(state);
   state.turn++;
+  state.freeSteps = state.maxFreeSteps;
   hero.block = 0;
   state.energy = Math.max(0, state.maxEnergy - (state.energyPenalty ?? 0));
   delete state.energyPenalty;
@@ -135,7 +139,10 @@ export function createCombat(seed = 1, options: CombatOptions = {}): CombatState
     pos: { x: 1, y: 1 }, hp: 64, maxHp: 64, block: 0,
   };
   if (options.tiles && options.tiles.length !== WIDTH * HEIGHT) throw new RangeError('Combat requires 15 tiles');
+  const maxFreeSteps = options.maxFreeSteps ?? 1;
+  if (!Number.isSafeInteger(maxFreeSteps) || maxFreeSteps < 0) throw new RangeError('Invalid free step allowance');
   const state: CombatState = {
+    freeSteps: 0, maxFreeSteps,
     tiles: options.tiles ? [...options.tiles] : Array<Tile>(WIDTH * HEIGHT).fill('NORMAL'),
     relics: [...new Set(options.relics ?? [])], relicCharges: {},
     units: [hero, ...(options.enemies?.map(copyUnit) ?? makeStarterEnemies())], log: [],

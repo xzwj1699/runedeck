@@ -42,6 +42,10 @@ test('纯键盘远征：切换目标、取消、核对生命与推位预览、�
 
   await expect(page.locator('[data-card="1"] strong')).toHaveText('裂地猛推');
   await page.keyboard.press('2');
+  await expect(page.locator('[data-cell="8"]')).toHaveClass(/out-of-range/);
+  await expect(page.locator('[data-cell="7"]')).toHaveClass(/step-enable/);
+  await page.keyboard.press('d');
+  await expect(page.locator('[data-cell="7"] [data-unit="hero"]')).toHaveCount(1);
   await expect(page.locator('.aim-readout')).toContainText('撞墙 +4');
   await expect(page.locator('.trajectory line')).toHaveCount(1);
   const prediction = await page.locator('.aim-readout').innerText();
@@ -83,7 +87,7 @@ test('触屏先预览再确认，鼠标悬浮后单击确认', async ({ page }, 
   await page.locator('[data-node]:enabled').click();
   const dash = page.locator('[data-card="2"]');
   const start = page.locator('[data-cell="6"]');
-  const target = page.locator('[data-cell="1"]');
+  const target = page.locator('[data-cell="2"]');
   const hero = '[data-unit="hero"]';
   await expect(dash.locator('strong')).toHaveText('游隙步');
   const touch = testInfo.project.use.hasTouch === true;
@@ -91,22 +95,22 @@ test('触屏先预览再确认，鼠标悬浮后单击确认', async ({ page }, 
     await dash.tap();
     await expect(target).not.toHaveClass(/\baim\b/);
     await target.tap();
-    await expect(page.locator('.touch-aim-hint')).toHaveText('再点 B1 出牌');
+    await expect(page.locator('.touch-aim-hint')).toHaveText('再点 C1 出牌');
     await expect(start.locator(hero)).toHaveCount(1);
     await expect(target.locator(hero)).toHaveCount(0);
     await expect(page.locator('.hand-cards .card')).toHaveCount(5);
-    await expect(page.locator('.aim-readout')).toContainText('B2→B1');
+    await expect(page.locator('.aim-readout')).toContainText('B2→C1');
     // Changing the card cancels the earlier confirmation, even when returning to the exact same tile.
     await page.locator('[data-card="0"]').tap();
     await dash.tap();
     await target.tap();
     await expect(start.locator(hero)).toHaveCount(1);
-    await expect(page.locator('.touch-aim-hint')).toHaveText('再点 B1 出牌');
+    await expect(page.locator('.touch-aim-hint')).toHaveText('再点 C1 出牌');
     await target.tap();
   } else {
     await dash.hover();
     await target.hover();
-    await expect(page.locator('.aim-readout')).toContainText('B2→B1');
+    await expect(page.locator('.aim-readout')).toContainText('B2→C1');
     await expect(start.locator(hero)).toHaveCount(1);
     await expect(page.locator('.touch-aim-hint')).toBeHidden();
     await target.click();

@@ -57,6 +57,7 @@ describe('combat hook integration', () => {
     state.hand = [shove, shove];
     const enemy = state.units[1];
     enemy.pos = { x: 4, y: 1 }; enemy.hp = 50;
+    getHero(state).pos = { x: 3, y: 1 };
     const preview = cloneCombat(state);
     playCard(preview, 0, enemy.pos);
     expect(state.relicCharges).toEqual({});

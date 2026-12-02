@@ -31,7 +31,7 @@ Open the address printed by Vite. Choose **New expedition**, or enter a numeric 
 
 未选牌时，用 `Tab` 聚焦棋盘，再按方向键逐格查看地形与敌方威胁。触屏上先点手牌，轻点目标格查看预览，再点同一格确认。With no card selected, tab to the board and use the arrows to inspect tiles and threats. On touchscreens, select a card, tap a tile to preview it, then tap the same tile to commit.
 
-**试一手 / Try a push.** 输入种子 `9`，选择阵纹剑士，进入第一场战斗。按 `2` 选「裂地猛推」：盾甲蛮兵将从 D2 移到 E2，经过尖刺并撞墙，共损失 13 点生命。按 `Enter` 结算。Choose seed `9`, start as the Vanguard, enter the first room and press `2`. The preview shows the Shield Brute moving from D2 to E2 and losing 13 HP to the hit, spikes and wall. Press `Enter` to play it.
+**试一手 / Try a push.** 输入种子 `9`，选择阵纹剑士，进入第一场战斗。按 `2` 选「裂地猛推」，再按 `D` 免费步移到 C2。盾甲蛮兵将从 D2 移到 E2，经过尖刺并撞墙，共损失 13 点生命。按 `Enter` 结算。Choose seed `9`, start as the Vanguard, enter the first room, press `2` to select Tremor Shove, then `D` to step into range at C2. The preview shows the Shield Brute moving from D2 to E2 and losing 13 HP to the hit, spikes and wall. Press `Enter` to play it.
 
 ## 玩法 · Field guide
 

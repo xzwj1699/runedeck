@@ -17,6 +17,8 @@ describe('registered card library', () => {
   });
   it.each(allCards)('can preview and resolve $id through the legal combat API', card => {
     const state = createCombat(43, { deck: [card], relics: ['clockwork-core'] });
+    state.units.find(unit => unit.kind === 'enemy')!.pos = { x: 0, y: 1 };
+    state.units.find(unit => unit.kind === 'construct')!.pos = { x: 2, y: 0 };
     const target = validTargets(state, 0)[0];
     expect(card.name.zh).toMatch(/[\u3400-\u9fff]/);
     expect(card.name.en).toMatch(/[a-z]/i);

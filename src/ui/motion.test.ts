@@ -23,6 +23,7 @@ describe('combat motion', () => {
 
   it('uses exact event squares and HP arithmetic when a card causes a push and a wall impact', () => {
     const state = createCombat(1,{deck:[vanguardCards.find(c=>c.id==='shove')!]});
+    state.units[0].pos = {x:2,y:1};
     const old = state.units.map(unit => ({...unit,pos:{...unit.pos}}));
     const start = state.log.length;
     expect(playCard(state,0,state.units[1].pos)).toBe(true);

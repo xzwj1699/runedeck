@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: 全部完成
+- **Next Milestone**: Milestone 12
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -17,6 +17,9 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 8**: 每日挑战、进阶难度（Ascension 1–10）、全图鉴与 20 项成就
 - [x] **Milestone 9**: 蒙特卡洛 AI 牌手自动平衡压测与边界大审计
 - [x] **Milestone 10**: 全量生产版 Chrome Playwright E2E 回归与双语 README
+- [x] **Milestone 11**: 真实射程、免费步移、背刺与迈步接敌预览
+- [ ] **Milestone 12**: 14 种融合共鸣、传奇升华、主题遗物和收藏
+- [ ] **Milestone 13**: 战术 AI、A0 与高阶调优、混沌与生产 Chrome 回归
 
 ## Changelog & Metrics
 - *Scaffold initialized*: Vite + TypeScript (dual strict `tsconfig.json` & DOM-free `tsconfig.engine.json`) + Vitest + seeded PRNG baseline.
@@ -74,7 +77,7 @@ Update this file at the end of every milestone with completed items, test counts
 
 混沌测试独立重建并逐回合比较完整状态与日志，5,000 回合、12,646 次合法出牌、613 次融合牌出牌、2,075 次召唤，覆盖全部印记及反应。单次行动最多 35 个事件，无越界、重叠占位、非有限数值或重放分歧。Chrome 147 实测恢复调平后的首领战并核对落柱预告。
 
-### M10 · 生产版 Chrome 验收
+### M10 · `c106e9d` · 生产版 Chrome 验收
 
 双重严格类型检查、421 项 Vitest（40 个文件）、生产构建、150 局 AI 平衡基准及 30 项 Playwright E2E 均以 0 退出。Playwright 1.65.1 通过 `vite preview` 加载构建产物，使用本机 Google Chrome 147.0.7727.56。1440×900 桌面和 390×844 触屏模拟视口各执行 15 项用例，未重试，总计 12.3 秒。套件未捕获页面异常、控制台错误、HTTP 错误或外部图像、字体、音视频请求。
 
@@ -86,3 +89,9 @@ Update this file at the end of every milestone with completed items, test counts
 最终平衡复验仍为三职业各 50/50，1,758 场战斗中击败 450 名首领，四类行动与回合上限均未触发。该次实测 AI 每秒完成 2,452 个决策回合，独立引擎每秒 242,065 回合。5,000 回合混沌重放保持逐状态、逐日志一致。
 
 用 `git log -1 --format=%h --grep="^test: verify the production game in desktop and mobile Chrome$"` 可定位本阶段独立提交。
+
+### M11 · 战术射程与步移
+
+120 张基础牌逐张配置射程，只有三张高费稀有秘术可选全图。步移每回合恢复一次，冰缓时消耗 1 能量；预览在副本上结算落脚地形和敌方阶段。贴身或中距从敌人右侧攻击时伤害乘以 1.3，按整数向下取整。RD1 迁移保留永久牌、升级／融合边界与各战斗牌堆，新版存档会保留已经用掉的步数。
+
+双类型检查、457 项 Vitest（44 个文件）与生产构建通过。种子 9 实测 B2 不能直接推到 D2，按 D 进入 C2 后，显示并实际结算 13 点伤害，使目标抵达 E2。真实 Chrome 147 桌面与 390px 触屏共 30/30 通过，回归修复了触屏点选期间浏览器合成的鼠标悬浮事件意外撤销确认的问题。A0 150 局复验为剑士 49/50、织者 50/50、机关师 50/50，共 4,680 回合、1,765 场战斗，四类循环护栏均为 0。

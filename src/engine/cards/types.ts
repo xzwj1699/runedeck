@@ -6,8 +6,15 @@ export type CardType = 'attack' | 'skill' | 'power' | 'construct' | 'status' | '
 export type TargetRule = 'SELF' | 'ANY_CONSTRUCT' | 'ANY_ENEMY' | 'ANY_TILE' | 'EMPTY_TILE' | 'ADJACENT' | 'ROW' | 'DIRECTION' | 'NONE';
 export type SigilId = 'ECHO' | 'SWIFT' | 'REFUND' | 'RETAIN' | 'PIERCE' | 'SPLASH' | 'IGNITE' | 'CHILL' | 'VOLT' | 'FORCE' | 'LEECH' | 'INNATE';
 
-export interface EffectStep {
-  kind: 'DAMAGE' | 'BLOCK' | 'MOVE' | 'PUSH' | 'PULL' | 'SWAP' | 'DRAW' | 'GAIN_ENERGY' | 'ROW_DAMAGE' | 'BLOCK_SLAM' | 'SET_TILE' | 'COUNTER' | 'SUMMON' | 'OVERCHARGE' | 'DETONATE_CONSTRUCTS';
+export type CardRange = 'MELEE' | 'REACH_2' | 'HERO_ROW' | 'RANGED_2_4' | 'AROUND_HERO' | 'GLOBAL';
+export interface RangeSpec {
+  range: CardRange;
+  lob?: boolean;
+  linePierce?: boolean;
+}
+
+export interface EffectStep extends Partial<RangeSpec> {
+  kind: 'DAMAGE' | 'BLOCK' | 'MOVE' | 'PUSH' | 'PULL' | 'SWAP' | 'DRAW' | 'GAIN_ENERGY' | 'ROW_DAMAGE' | 'BLOCK_SLAM' | 'SET_TILE' | 'COUNTER' | 'SUMMON' | 'OVERCHARGE' | 'DETONATE_CONSTRUCTS' | 'GAIN_STEP';
   construct?: ConstructKind;
   shape?: 'row' | 'cross';
   amount: number;
@@ -17,7 +24,7 @@ export interface EffectStep {
   targeting?: TargetRule;
 }
 
-export interface Card {
+export interface Card extends RangeSpec {
   id: string;
   hero: HeroId | 'neutral';
   name: Text;

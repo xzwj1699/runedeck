@@ -22,6 +22,7 @@ describe('fusion workbench', () => {
         expect(fused.name.zh).toContain(base.name.zh);
         expect(fused.name.en).toContain(base.name.en);
         const state = createCombat(1 + i * 12 + j, { deck: [fused] });
+        state.units[1].pos = { x: 2, y: 1 };
         const [pos] = validTargets(state, 0);
         const projection = previewCardPlay(state, 0, pos)!;
         const previous = state.log.length;
@@ -52,6 +53,7 @@ describe('fusion workbench', () => {
     const state = createCombat(7, { deck: [fused] });
     const hero = getHero(state);
     const enemy = state.units[1];
+    enemy.pos = { x: 2, y: 1 };
     expect(playCard(state, 0, hero.pos)).toBe(true);
     expect(hero.hp).toBe(hero.maxHp);
     expect(hero.block).toBe(7);
@@ -64,7 +66,8 @@ describe('fusion workbench', () => {
     const fused = fuseCards(template('strike'), template('dash'));
     const state = createCombat(4, { deck: [fused] });
     const hero = getHero(state), enemy = state.units[1];
-    const destination = adaptCatalyst(state, hero, enemy.pos, 'EMPTY_TILE');
+    enemy.pos = { x: 2, y: 1 };
+    const destination = adaptCatalyst(state, hero, enemy.pos, 'EMPTY_TILE', template('dash'));
     expect(playCard(state, 0, enemy.pos)).toBe(true);
     expect(hero.pos).toEqual(destination);
     expect(hero.pos).not.toEqual(enemy.pos);
@@ -75,6 +78,7 @@ describe('fusion workbench', () => {
     const fused = fuseCards(template('strike'), template('strike'));
     const state = createCombat(4, { deck: [fused] });
     const enemy = state.units[1];
+    enemy.pos = { x: 2, y: 1 };
     enemy.hp = 1;
     expect(playCard(state, 0, enemy.pos)).toBe(true);
     expect(enemy.hp).toBe(0);

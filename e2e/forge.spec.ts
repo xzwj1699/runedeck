@@ -7,6 +7,7 @@ test('从真实遭遇走到熔炉，确认融合预览并在下一战打出永�
   await page.locator('[data-start]').click();
   await page.locator('[data-node]:enabled').click();
   await expect(page.locator('[data-card="3"] strong')).toHaveText('裂地猛推');
+  await page.keyboard.press('d');
   await page.keyboard.press('4');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-card="0"] strong')).toHaveText('回钩索');
@@ -41,6 +42,11 @@ test('从真实遭遇走到熔炉，确认融合预览并在下一战打出永�
   await expect(hybrid).toBeEnabled();
   const number = await hybrid.locator('kbd').innerText();
   await page.keyboard.press(number);
+  if (!(await page.locator('.tile.legal').count())) {
+    const enterRange = page.locator('.step-enable').first();
+    await expect(enterRange).toBeVisible();
+    await enterRange.click();
+  }
   await expect(page.locator('.aim-readout')).toContainText(fusedName);
   await expect(page.locator('.trajectory line')).toHaveCount(1);
   await page.keyboard.press('Enter');

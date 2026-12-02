@@ -41,6 +41,7 @@ describe('visible combat forecast', () => {
     const enemy = state.units[1];
     state.tiles.fill('NORMAL');
     enemy.pos = { x:3, y:1 };
+    state.units[0].pos = { x:2, y:1 };
     enemy.hp = 1 + shove.effects.filter(e => e.kind === 'DAMAGE').reduce((s,e) => s + e.amount, 0);
     const preview = previewCardPlay(state, 0, enemy.pos)!;
     const view = previewView(state, preview, 'zh');

@@ -1,5 +1,7 @@
 import type { RunState } from './runState';
 import { isRunState } from './saveValidation';
+import { restoreCardRange } from '../cards/range';
+import type { Card } from '../cards/types';
 
 export function serializeRun(run: RunState): string {
   return JSON.stringify(run);
@@ -11,7 +13,20 @@ export function deserializeRun(raw: string): RunState | undefined {
     if (typeof data === 'object' && data !== null && !Array.isArray(data) && !('ascension' in data)) {
       Object.assign(data, { ascension: 0 });
     }
-    return isRunState(data) ? data : undefined;
+    if (!isRunState(data)) return;
+    const restore = (card: Card) => {
+      if (card.range === undefined) restoreCardRange(card);
+    };
+    data.deck.forEach(restore);
+    data.reward?.cards.forEach(restore);
+    for (const offer of data.shop?.offers ?? []) if (offer.card) restore(offer.card);
+    if (data.combat) {
+      const battle = data.combat;
+      battle.maxFreeSteps ??= 1;
+      battle.freeSteps ??= battle.maxFreeSteps;
+      for (const pile of [battle.hand, battle.drawPile, battle.discardPile]) pile.forEach(restore);
+    }
+    return data;
   } catch {
     return undefined;
   }

@@ -8,7 +8,7 @@ import type { Unit } from '../types';
 
 function card(id: string, marks: SigilId[], ...effects: EffectStep[]): Card {
   return { id, name: { zh: id, en: id }, description: { zh: id, en: id }, cost: 1,
-    hero: 'vanguard', rarity: 'common', type: 'attack', targeting: 'ANY_ENEMY',
+    hero: 'vanguard', rarity: 'common', type: 'attack', range: 'REACH_2', targeting: 'ANY_ENEMY',
     effects, sigils: marks, upgraded: false };
 }
 function pawn(id = 'foe', x = 3, y = 1): Unit {
@@ -48,6 +48,7 @@ describe('sigil modifiers in legal plays', () => {
   });
   it('refunds once on either collision or reaction, and never on an ordinary strike', () => {
     const s = setup(pawn('foe', 4));
+    getHero(s).pos = { x: 2, y: 1 };
     cast(s, card('refund', ['REFUND'], strike));
     expect(s.energy).toBe(2);
     cast(s, card('refund', ['REFUND'], shove, shove));
@@ -95,7 +96,7 @@ describe('sigil modifiers in legal plays', () => {
     const s = setup(pawn('foe', 2)), foe = s.units[1];
     cast(s, card('forced-shove', ['FORCE'], shove));
     expect([foe.pos.x, foe.hp]).toEqual([4, 100]);
-    cast(s, card('forced-strike', ['FORCE'], strike));
+    cast(s, { ...card('forced-strike', ['FORCE'], strike), range: 'HERO_ROW' });
     expect(foe.hp).toBe(86);
   });
   it('heals once when Leech kills through collateral damage, capped at max HP', () => {
@@ -131,7 +132,7 @@ describe('stances and afflictions', () => {
   it('charges an unplayed curse penalty only while it remains in hand', () => {
     const s = setup(), hero = getHero(s), curse = card('curse', []);
     curse.endTurnPenalty = { hp: 2, energy: 1 };
-    hero.pos = { x: 1, y: 0 };
+    hero.pos = { x: 2, y: 0 };
     s.hand.push(curse);
     endTurn(s);
     expect([hero.hp, s.energy]).toEqual([62, 2]);

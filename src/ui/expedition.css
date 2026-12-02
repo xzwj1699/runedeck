@@ -81,3 +81,18 @@ textarea {width:100%;margin:10px 0;resize:vertical;overflow-wrap:anywhere}
  .mast-inner:has([data-share]) .header-actions button {grid-row:2;justify-content:center;height:31px;white-space:nowrap}
  .mast-inner:has([data-share]) .header-actions [data-lang] {grid-row:1;grid-column:4;justify-self:end}
 }
+.range-badge {display:inline-flex;align-items:center;align-self:flex-start;white-space:normal;color:#c2d6c4;font:10px/1.4 system-ui;padding:0 4px;border:1px solid #5c7361;border-radius:3px;background:#27322b}
+.card .range-badge {margin-top:3px}
+.step-strip {display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 12px;background:#272d25;border-top:1px solid var(--line)}
+.step-strip strong {font-size:12px;color:#c0ddba}.step-strip small {color:var(--faint);font-size:10px}
+.step-strip>div {display:flex;gap:3px;margin-left:auto}
+.step-strip button {display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:35px;padding:4px;color:#c2d8b9}
+.step-strip button:disabled {opacity:.35}
+.tile.step-target {box-shadow:inset 0 0 0 2px #7ba66c,inset 0 0 11px #87b56c40}
+.tile.step-enable {box-shadow:inset 0 0 0 2px #69c7c5,inset 0 0 11px #6ac9c540}
+.tile.step-target::after {content:"↝";width:auto;height:auto;right:4px;top:4px;bottom:auto;color:#badba5;opacity:1;background:none;font-size:14px}
+.tile.step-enable::after {content:"↝ ✧";color:#9ae5e1}
+.tile.out-of-range .piece {filter:grayscale(.95);opacity:.56}
+.tile.aim {outline:2px solid #f3d9a3;outline-offset:-3px}
+@media(max-width:640px){.step-strip {padding:4px 6px;gap:5px}.step-strip button {min-width:31px;padding:3px}.range-badge {font-size:9px}}
+.approach-hint:not([hidden]) {display:block;color:#95d9d4;font-size:11px;line-height:1.5}

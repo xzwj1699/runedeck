@@ -1,3 +1,5 @@
+import { cardCatalog } from '../engine/cards/catalog';
+import { rangeBadge } from './spatialView';
 import { achievements } from '../engine/meta/achievements';
 import { searchCodex, type CodexCategory } from '../engine/meta/codex';
 import type { Profile, HistoryEntry } from '../engine/meta/profile';
@@ -19,7 +21,7 @@ function encyclopedia(profile:Profile,lang:Lang,query:string,category:CodexCateg
   return `<div class="codex-filters"><label>${t('搜索图鉴','Search codex')}<input data-codex-search type="search" placeholder="${t('输入中文或英文','Chinese or English')}" value="${escape(query)}"></label>
     <label>${t('分类','Category')}<select data-codex-category>${codexCategories.map(key=>`<option value="${key}" ${key===category?'selected':''}>${names[key][lang]}</option>`).join('')}</select></label></div>
     <div data-codex-results><small class="codex-count" role="status">${entries.length} ${t('项','entries')} · ${entries.filter(e=>seen.has(e.key)).length} ${t('已发现','discovered')}</small>
-    <div class="codex-entries">${entries.length ? entries.map(e=>`<details data-entry="${escape(e.key)}"><summary><span class="discovery-dot ${seen.has(e.key)?'seen':''}" aria-hidden="true"></span><strong>${escape(e.name[lang])}</strong><small>${names[e.category][lang]} · ${seen.has(e.key)?t('已发现','Discovered'):t('未发现','Undiscovered')}</small></summary><p>${escape(e.description[lang])}</p></details>`).join('') : `<p>${t('没有匹配的条目。','No matching entries.')}</p>`}</div></div>`;
+    <div class="codex-entries">${entries.length ? entries.map(e=>`<details data-entry="${escape(e.key)}"><summary><span class="discovery-dot ${seen.has(e.key)?'seen':''}" aria-hidden="true"></span><strong>${escape(e.name[lang])}</strong>${e.category==='card' && cardCatalog.has(e.id) ? rangeBadge(cardCatalog.get(e.id)!,lang) : ''}<small>${names[e.category][lang]} · ${seen.has(e.key)?t('已发现','Discovered'):t('未发现','Undiscovered')}</small></summary><p>${escape(e.description[lang])}</p></details>`).join('') : `<p>${t('没有匹配的条目。','No matching entries.')}</p>`}</div></div>`;
 }
 function achievementWall(profile:Profile,lang:Lang):string {
   const t=tr(lang);

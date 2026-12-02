@@ -1,3 +1,4 @@
+import { stepControlView } from './spatialView';
 import { getHero, type CombatState } from '../engine/combat/state';
 import { cardEnergyCost } from '../engine/combat/resolver';
 import { boardView, enemiesView, statusText } from './boardView';
@@ -14,13 +15,13 @@ export function battleView(state: CombatState, act: number, lang: Lang): string 
   return `<div class="encounter-head"><div><p class="act-line"><span></span>${t('第','Act ')}${act}${t('幕','')} &nbsp; / &nbsp; ${label}</p><h1>${boss ? escape(boss.name[lang]) : actName(act,lang)}</h1></div>
       <div class="turn"><i></i>${t('回合','Turn')} <b>${String(state.turn).padStart(2,'0')}</b></div></div>
     <div class="battle-layout"><div class="battle"><div class="board-heading"><h2>${icon('map')}${t('战术棋盘','Tactical board')}</h2><small><i class="dot ally"></i>${t('我方','Allies')}<i class="dot hostile"></i>${t('敌方','Enemies')}</small></div>
-      ${boardView(state,lang)}<div class="aim-bar">${icon('target')}<div><span class="aim-readout" role="status"></span><small class="touch-aim-hint" hidden></small></div></div><div class="threat-readout" role="status" hidden></div></div>
+      ${boardView(state,lang)}${stepControlView(state,lang)}<div class="aim-bar">${icon('target')}<div><span class="aim-readout" role="status"></span><small class="approach-hint" hidden></small><small class="touch-aim-hint" hidden></small></div></div><div class="threat-readout" role="status" hidden></div></div>
       <aside><section class="panel hero-panel"><div class="hero-title"><span class="hero-portrait">${tokenArt(hero.templateId,true)}</span><div><small>${t('当前英雄','Active hero')}</small><h2>${escape(hero.name[lang])}</h2></div></div>
         <div class="stat">${icon('heart')}${t('生命','Health')}<b>${hero.hp} / ${hero.maxHp}</b></div><div class="hp-track"><i style="width:${Math.max(0,hero.hp/hero.maxHp)*100}%"></i></div>
         <div class="stat">${icon('shield')}${t('格挡','Block')}<b>${hero.block}</b></div>
         <div class="stat energy">${icon('spark')}${t('能量','Energy')}<b>${state.energy} / ${state.maxEnergy}</b></div>${statusText(hero,lang) ? `<small class="status-line">${statusText(hero,lang)}</small>` : ''}</section>${enemiesView(state,lang)}</aside></div>
     <section class="hand"><div class="section-head"><h2>${icon('deck')}${t('手牌','Hand')} <small>${state.hand.length}</small></h2><div class="piles"><button data-pile="draw">${t('抽牌堆','Draw')} <b>${state.drawPile.length}</b></button><button data-pile="discard">${t('弃牌堆','Discard')} <b>${state.discardPile.length}</b></button></div></div>
       <div class="hand-cards">${handView(state.hand,state.energy,lang,card => cardEnergyCost(state,card))}</div></section>
-    <footer><div class="hotkeys"><kbd>1–9</kbd> ${t('选牌','Select')} <kbd>← →</kbd> ${t('选目标','Aim')} <kbd>↵</kbd> ${t('出牌','Play')} <kbd>Esc</kbd> ${t('取消','Cancel')}</div>
+    <footer><div class="hotkeys"><kbd>1–9</kbd> ${t('选牌','Select')} <kbd>← →</kbd> ${t('选目标','Aim')} <kbd>↵</kbd> ${t('出牌','Play')} <kbd>WASD</kbd> ${t('步移','Step')} <kbd>M</kbd> ${t('预览步移','Inspect step')} <kbd>R</kbd> ${t('射程外敌人','Distant foes')} <kbd>Esc</kbd> ${t('取消','Cancel')}</div>
     <button class="primary" data-end>${t('结束回合','End turn')} <kbd>E</kbd> ${icon('arrow')}</button></footer>`;
 }

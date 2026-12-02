@@ -28,6 +28,11 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
   for (const e of preview.events) {
     if (e.kind === 'move' && e.from && e.to) {
       paths.push(`<line x1="${e.from.x*100+50}" y1="${e.from.y*100+50}" x2="${e.to.x*100+50}" y2="${e.to.y*100+50}" marker-end="url(#trajectory-tip)"/>`);
+    } else if (e.kind === 'backstab') {
+      const target=state.units.find(u=>u.id===e.targetId || u.id===e.unitId);
+      const label=t('背刺 +30%','Backstab +30%');
+      if(e.to??target?.pos) add((e.to??target?.pos)!,label);
+      text.push(label);
     } else if (e.kind === 'collision' && e.to) {
       const label = (e.detail === 'wall' ? t('撞墙', 'Wall') : t('相撞', 'Impact')) + ' +' + e.amount;
       add(e.to, '✷ ' + label);
@@ -83,6 +88,7 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
   }
   const drawn = preview.events.filter(e => e.kind === 'draw').reduce((n,e) => n + (e.amount ?? 0), 0);
   if (drawn) text.push(t('抽牌','Draw') + ' +' + drawn);
+  if (preview.freeStepsDelta) text.push(t('步数','Steps')+' '+signed(preview.freeStepsDelta));
   if (preview.goldDelta) text.push(t('金币','Gold') + ' ' + signed(preview.goldDelta));
   text.push(t('能量','Energy') + ' ' + state.energy + '→' + (state.energy + preview.energyDelta));
   const trajectories = paths.length ? `<svg class="trajectory" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="trajectory-tip" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="m0 0 9 4.5L0 9Z"/></marker></defs>${paths.join('')}</svg>` : '';

@@ -1,0 +1,242 @@
+import type { Card } from '../engine/cards/types';
+import { cardRange, legalCardTargets, rangeTiles } from '../engine/cards/range';
+import { freeStep, freeStepTargets, previewFreeStep, stepsToReach } from '../engine/combat/freeStep';
+import { previewCardPlay } from '../engine/combat/preview';
+import { cardEnergyCost, endTurn, playCard, validTargets } from '../engine/combat/resolver';
+import { getHero, type CombatState } from '../engine/combat/state';
+import { samePos, step, WIDTH } from '../engine/grid';
+import type { Direction, Pos } from '../engine/types';
+import { coord, nextBoardFocus, paintIntent } from './intentView';
+import { tr, type Lang } from './i18n';
+import { captureMotion, playMotion } from './motion';
+import { eventSounds, type createPresentation } from './presentation';
+import { paintPreview, previewView } from './previewView';
+import { indexOfPos, outOfRangeText, stepKeys, stepSummary } from './spatialView';
+
+type Aim = {kind:'cast'|'outside'|'step';pos:Pos};
+type Plan = ReturnType<typeof battleTargets>;
+function has(list:readonly Pos[],pos:Pos):boolean {return list.some(p=>samePos(p,pos));}
+export function battleTargets(state:CombatState,index:number) {
+  const card=state.hand[index],steps=freeStepTargets(state),hero=getHero(state);
+  const legal=card?validTargets(state,index):[];
+  const targetsEnemies=card && !['SELF','NONE','EMPTY_TILE','ANY_CONSTRUCT'].includes(card.targeting);
+  const area=card && cardRange(card)==='AROUND_HERO' ? rangeTiles(state,hero,card) : undefined;
+  const geometry=card?legalCardTargets(state,hero,card):[];
+  const outside=targetsEnemies ? state.units.filter(u=>u.kind==='enemy' && u.hp>0 && !has(area??geometry,u.pos)).map(u=>u.pos) : [];
+  const enables=card ? stepsToReach(state,index).filter(s=>s.targets.length) : [];
+  return {legal,steps,outside,enables};
+}
+export function tileAim(plan:Plan,pos:Pos,stepOnly=false):Aim|undefined {
+  if(!stepOnly && has(plan.legal,pos)) return {kind:'cast',pos};
+  if(has(plan.steps,pos)) return {kind:'step',pos};
+  if(!stepOnly && has(plan.outside,pos)) return {kind:'outside',pos};
+}
+interface Host {
+  state:()=>CombatState|undefined;
+  lang:()=>Lang;
+  inPanel:()=>boolean;
+  afterAction:()=>void;
+  presentation:ReturnType<typeof createPresentation>;
+}
+
+/** Browser controller for one combat. Engine calls own all legality and preview calculations. */
+export function createBattleControls(root:HTMLElement,host:Host) {
+  let selected=-1,plan:Plan|undefined,aim:Aim|undefined,inspected:string|undefined;
+  let touch=window.matchMedia('(pointer:coarse)').matches;
+  let armed:string|undefined;
+  const clear=()=>{selected=-1;aim=undefined;inspected=undefined;armed=undefined;plan=undefined;};
+  function defaultAim(targets:Plan):Aim|undefined {
+    const p=targets.legal[0]??targets.outside[0];
+    return p ? tileAim(targets,p) : undefined;
+  }
+  function paint():void {
+    const state=host.state(),lang=host.lang(),t=tr(lang);
+    if(!state || !plan) return;
+    root.querySelectorAll<HTMLElement>('[data-card]').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.card)===selected)));
+    root.querySelectorAll<HTMLElement>('[data-cell]').forEach(el=>{
+      const i=Number(el.dataset.cell),p={x:i%WIDTH,y:Math.floor(i/WIDTH)};
+      const direct=has(plan!.legal,p),canStep=has(plan!.steps,p);
+      const approach=plan!.enables.find(s=>samePos(s.step,p));
+      el.classList.toggle('legal',direct);
+      el.classList.toggle('step-target',canStep);
+      el.classList.toggle('step-enable',!!approach);
+      el.classList.toggle('out-of-range',has(plan!.outside,p));
+      el.classList.toggle('aim',!!aim && samePos(aim.pos,p));
+      const base=el.dataset.baseLabel??el.getAttribute('aria-label')??'';
+      el.dataset.baseLabel=base;
+      const tag=approach?t('先步移到此格即可命中','Step here to hit')+' '+approach.targets.map(coord).join(', '):
+        has(plan!.outside,p)?outOfRangeText(state,p,lang):canStep?t('可步移','Available step'):'';
+      el.setAttribute('aria-label',base+(tag?' · '+tag:''));
+      const title=el.dataset.baseTitle??el.title;
+      el.dataset.baseTitle=title;
+      el.title=title+(tag?' · '+tag:'');
+    });
+    const card=state.hand[selected];
+    let summary=card?card.name[lang]+' · '+(state.energy<cardEnergyCost(state,card)?t('能量不足','Insufficient energy'):t('没有合法目标','No legal targets')):
+      touch?t('轻点手牌，再点目标查看预览','Tap a card, then a target to preview'):t('选择手牌，或查看绿色步移格','Choose a card or inspect a green step');
+    let forecast;
+    if(aim?.kind==='cast' && card){
+      const exact=previewCardPlay(state,selected,aim.pos);
+      if(exact){
+        forecast=previewView(state,exact,lang);
+        summary=card.name[lang]+' → '+coord(aim.pos)+' · '+forecast.summary;
+      }
+    }else if(aim?.kind==='outside' && card){
+      summary=card.name[lang]+' → '+coord(aim.pos)+' · '+outOfRangeText(state,aim.pos,lang);
+      const p=aim.pos;
+      const enabling=plan.enables.filter(s=>has(s.targets,p)).map(s=>coord(s.step));
+      if(enabling.length) summary+=' · '+t('先步移到此格即可命中','Step here to hit')+' '+enabling.join(', ');
+    }else if(aim?.kind==='step'){
+      const p=aim.pos,exact=previewFreeStep(state,p);
+      if(exact){
+        forecast=previewView(state,exact,lang);
+        const enable=plan.enables.find(s=>samePos(s.step,p));
+        summary=stepSummary(state,exact,lang)+' · '+forecast.summary;
+        if(enable) summary+=' · '+t('先步移到此格即可命中','Step here to hit')+' '+enable.targets.map(coord).join(', ');
+      }
+    }
+    paintPreview(root,forecast);
+    const hint=root.querySelector('.aim-readout');
+    if(hint) hint.textContent=summary;
+    const approachHint=root.querySelector<HTMLElement>('.approach-hint');
+    if(approachHint) {
+      approachHint.hidden=!plan.enables.length;
+      if(!approachHint.hidden) approachHint.textContent=t('青色 ↝ 先步移到此格即可命中','Cyan ↝ Step here to hit')+' · '+plan.enables.map(s=>coord(s.step)).join(', ');
+    }
+    const touchHint=root.querySelector<HTMLElement>('.touch-aim-hint');
+    if(touchHint){
+      touchHint.hidden=!touch || !aim || aim.kind==='outside';
+      if(!touchHint.hidden && aim) {
+        if(aim.kind==='cast') touchHint.textContent=armed?t('再点 '+coord(aim.pos)+' 出牌','Tap '+coord(aim.pos)+' again to play'):t('点目标预览，再点同格出牌','Tap a target to preview, then tap it again to play');
+        else touchHint.textContent=t('再点同格确认步移','Tap the same tile again to step');
+      }
+    }
+    paintIntent(root,state,inspected,lang);
+  }
+  function sync():void {
+    const state=host.state();
+    if(!state) return;
+    plan=battleTargets(state,selected);
+    if(aim) aim=tileAim(plan,aim.pos,aim.kind==='step')??(selected>=0?defaultAim(plan):undefined);
+    paint();
+  }
+  function select(i:number):void {
+    const state=host.state(),card=state?.hand[i];
+    if(!state || !card || host.inPanel() || (i===selected && aim) || state.energy<cardEnergyCost(state,card)) return;
+    selected=i;armed=undefined;inspected=undefined;
+    plan=battleTargets(state,i);
+    aim=defaultAim(plan);
+    host.presentation.audio.play('hover');
+    paint();
+  }
+  function apply(kind:'end'|'cast'|'step',p?:Pos):void {
+    const state=host.state();
+    if(!state || host.inPanel()) return;
+    const index=selected,chosen:Card|undefined=state.hand[index],logStart=state.log.length;
+    const snapshot=host.presentation.reduced()?undefined:captureMotion(root,state,kind==='cast'?index:undefined);
+    if(kind==='end') endTurn(state);
+    else if(!p || !(kind==='cast'?playCard(state,index,p):freeStep(state,p))) return;
+    const events=state.log.slice(logStart);
+    clear();
+    if(kind==='step' && chosen && state.outcome==='active'){
+      selected=state.hand.indexOf(chosen);
+      plan=battleTargets(state,selected);
+      if(selected>=0) aim=defaultAim(plan);
+    }
+    host.afterAction();
+    for(const cue of eventSounds(events)) host.presentation.audio.play(cue);
+    if(state.outcome==='victory') host.presentation.audio.play('victory');
+    if(snapshot) playMotion(snapshot,events,host.lang(),host.presentation.prefs.reduceMotion);
+  }
+  function inspect(target:EventTarget|null):void {
+    const state=host.state();
+    if(!state || !plan || host.inPanel() || !(target instanceof Element)) return;
+    const card=target.closest<HTMLElement>('[data-card]');
+    if(card){select(Number(card.dataset.card));return;}
+    const cell=target.closest<HTMLElement>('[data-cell]');
+    const button=target.closest<HTMLElement>('[data-step-direction]');
+    const enemy=target.closest<HTMLElement>('[data-inspect]')?.dataset.inspect;
+    const oldInspection=inspected;
+    inspected=selected<0 || target.closest('.enemy-row') ? enemy : undefined;
+    let next:Aim|undefined;
+    if(button) next=tileAim(plan,step(getHero(state).pos,button.dataset.stepDirection as Direction),true);
+    else if(cell) {
+      const i=Number(cell.dataset.cell);
+      next=tileAim(plan,{x:i%WIDTH,y:Math.floor(i/WIDTH)});
+    }
+    if(next && (!aim || next.kind!==aim.kind || !samePos(aim.pos,next.pos))){
+      aim=next;armed=undefined;paint();
+    }else if(oldInspection!==inspected) paint();
+  }
+  function activate(button:HTMLButtonElement,detail:number):void {
+    const state=host.state();
+    if(!state || !plan || host.inPanel()) return;
+    const d=button.dataset;
+    if('end' in d){apply('end');return;}
+    if(d.card!==undefined){select(Number(d.card));return;}
+    const isStep=d.stepDirection!==undefined;
+    if(!isStep && d.cell===undefined) return;
+    const i=Number(d.cell);
+    const p=isStep?step(getHero(state).pos,d.stepDirection as Direction):{x:i%WIDTH,y:Math.floor(i/WIDTH)};
+    const choice=tileAim(plan,p,isStep);
+    if(!choice) return;
+    aim=choice;
+    if(choice.kind==='outside'){armed=undefined;paint();return;}
+    const key=choice.kind+':'+indexOfPos(p);
+    if(touch && detail>0 && armed!==key){armed=key;paint();return;}
+    apply(choice.kind,p);
+  }
+  function inputMode(isTouch:boolean):void {
+    if(isTouch!==touch){touch=isTouch;armed=undefined;paint();}
+  }
+  function keyboard(e:KeyboardEvent):void {
+    const state=host.state(),key=e.key.toLowerCase();
+    if(!state || host.inPanel()) return;
+    if(key==='m' && plan?.steps.length){
+      e.preventDefault();
+      const i=aim?.kind==='step'?plan.steps.findIndex(p=>samePos(p,aim!.pos)):-1;
+      const pos=plan.steps[(i+1)%plan.steps.length];
+      aim={kind:'step',pos};armed=undefined;
+      const direction=Object.values(stepKeys).find(d=>samePos(step(getHero(state).pos,d),pos));
+      root.querySelector<HTMLElement>(`[data-step-direction="${direction}"]`)?.focus();
+      paint();
+    }else if(key==='r' && plan?.outside.length){
+      e.preventDefault();
+      const i=aim?.kind==='outside'?plan.outside.findIndex(p=>samePos(p,aim!.pos)):-1;
+      aim={kind:'outside',pos:plan.outside[(i+1)%plan.outside.length]};armed=undefined;paint();
+    }else if(key in stepKeys){
+      e.preventDefault();
+      if(!e.repeat) apply('step',step(getHero(state).pos,stepKeys[key as keyof typeof stepKeys]));
+    }else if(/^[1-9]$/.test(key)){e.preventDefault();select(Number(key)-1);}
+    else if(key==='e'){e.preventDefault();apply('end');}
+    else if(key==='escape'){clear();sync();}
+    else if(selected>=0 && (key.startsWith('arrow')||key==='tab') && plan){
+      const cycle=plan.legal.length?plan.legal:plan.outside;
+      if(!cycle.length) return;
+      e.preventDefault();
+      const i=aim?cycle.findIndex(p=>samePos(p,aim!.pos)):-1;
+      const offset=key==='arrowleft'||key==='arrowup'||e.shiftKey?-1:1;
+      aim=tileAim(plan,cycle[(i+offset+cycle.length)%cycle.length]);armed=undefined;paint();
+    }else if(selected<0 && key.startsWith('arrow') && e.target instanceof HTMLElement && e.target.dataset.cell!==undefined){
+      e.preventDefault();
+      root.querySelector<HTMLElement>(`[data-cell="${nextBoardFocus(Number(e.target.dataset.cell),key)}"]`)?.focus();
+    }else if((key==='enter'||key===' ') && aim && (selected>=0 || (e.target instanceof HTMLElement && e.target.matches('[data-cell],[data-step-direction]')))){
+      e.preventDefault();
+      if(aim.kind!=='outside') apply(aim.kind,aim.pos);
+    }
+  }
+  root.addEventListener('pointerover',e=>{
+    // Chrome emits mouse boundary events as touch scrolls or the preview changes layout.
+    if(touch && e.pointerType==='mouse') return;
+    inspect(e.target);
+  });
+  root.addEventListener('pointermove',e=>{
+    if(touch && e.pointerType==='mouse' && (e.movementX || e.movementY)){
+      inputMode(false);
+      inspect(e.target);
+    }
+  });
+  root.addEventListener('pointerdown',e=>inputMode(e.pointerType==='touch'));
+  root.addEventListener('focusin',e=>inspect(e.target));
+  return {clear,sync,activate,keyboard,inputMode};
+}

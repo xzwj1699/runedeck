@@ -186,3 +186,9 @@ Whenever a player hovers or keyboard-selects a card and focuses a valid target t
 - **Daily Challenge (每日挑战)**: Date-seeded run with 2 fun daily modifiers (e.g., `全图导电` / `开局送融合炉` / `双倍碰撞伤`) + local leaderboard.
 - **Ascension 1–10**: Unlockable escalating difficulty ladder.
 - **20 Achievements & Full Interactive Codex**: Cards, Relics, Elemental Reactions, Enemies, and Run History.
+
+## 8. 战术射程与步移（M11）
+
+卡牌的 `targeting` 指定目标种类，`range` 决定英雄从当前位置能够选中哪些格子。即使是 `ANY_ENEMY` 也必须通过射程校验。贴身牌只能选正交相邻目标，中距牌可选距离 1–2 的目标。同行直射会被双方之间的第一个单位挡住，同行贯穿可连击整行。远程牌射程为曼哈顿距离 2–4，抛射能越过单位。周围牌作用于英雄或以其为中心的十字。全场射程只用于少数高费稀有牌。
+
+英雄每回合获得 1 次步移，进入正交相邻空格并触发地形；冰缓时额外消耗 1 能量。移动牌可跨格、换位或增加本回合步数。英雄在敌人右侧时，贴身和中距攻击在格挡结算前乘以 1.3 并向下取整。步移预览沿用实战结算，同时在副本上执行敌方回合来比较移动前后的威胁。绿色表示可步移，青色标出迈步后能新命中敌人的落点。

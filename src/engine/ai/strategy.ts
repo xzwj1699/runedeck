@@ -7,7 +7,7 @@ import type { BotAction } from './bot';
 
 const weights: Record<EffectStep['kind'],number> = {
   DAMAGE:1,ROW_DAMAGE:1.32,BLOCK:.64,BLOCK_SLAM:1.7,COUNTER:.72,PUSH:2.65,PULL:1.5,SWAP:2,MOVE:3,
-  DRAW:2.4,GAIN_ENERGY:4,SET_TILE:0,SUMMON:0,OVERCHARGE:2.6,DETONATE_CONSTRUCTS:.86,
+  DRAW:2.4,GAIN_ENERGY:4,GAIN_STEP:2,SET_TILE:0,SUMMON:0,OVERCHARGE:2.6,DETONATE_CONSTRUCTS:.86,
 };
 
 function value(card:Card):number {

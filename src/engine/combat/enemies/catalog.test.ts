@@ -68,6 +68,7 @@ describe('bestiary', () => {
       enemy.hp = Math.ceil(enemy.maxHp / 2) + 3;
       const state = createCombat(7, { enemies: [enemy], deck: [vanguardCards[0], vanguardCards[0]] });
       const boss = state.units[1];
+      getHero(state).pos = { x: boss.pos.x - 1, y: boss.pos.y };
       expect(boss.phase).toBe(1);
       expect(playCard(state, 0, boss.pos)).toBe(true);
       expect(boss.phase).toBe(2);

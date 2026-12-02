@@ -1,9 +1,10 @@
+import { registeredRange } from './rangeRegistry';
 import type { Tile } from '../types';
 import type { Card } from './types';
 
 function etching(id: string, zh: string, en: string, tile: Tile, terrainZh: string, terrainEn: string): Card {
   return {
-    id, name: { zh, en }, hero: 'neutral', type: 'skill', rarity: 'common', cost: 1,
+    id, ...registeredRange(id), name: { zh, en }, hero: 'neutral', type: 'skill', rarity: 'common', cost: 1,
     targeting: 'ANY_TILE', effects: [{ kind: 'SET_TILE', amount: 0, tile }],
     description: {
       zh: `将一格刻为${terrainZh}地形，触发相容的元素反应。`,
