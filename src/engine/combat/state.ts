@@ -1,3 +1,4 @@
+import { beginBossTurn, enterBossPhase, isBossPiece } from './bosses/rules';
 import { processRelicEvents, triggerRelics } from '../relics/hooks';
 import { starterDeck } from '../cards/vanguard';
 import type { Card, SigilId } from '../cards/types';
@@ -52,7 +53,7 @@ export function getHero(state: BoardState): Unit {
 }
 
 function copyUnit(unit: Unit): Unit {
-  return { ...unit, pos: { ...unit.pos }, ...(unit.status && { status: { ...unit.status } }), ...(unit.intent && { intent: { ...unit.intent } }) };
+  return { ...unit, ...(unit.seals && {seals:unit.seals.map(p=>({...p}))}), pos: { ...unit.pos }, ...(unit.status && { status: { ...unit.status } }), ...(unit.intent && { intent: { ...unit.intent } }) };
 }
 
 /** Cards, localized labels, and past log entries are immutable during combat. */
@@ -90,7 +91,7 @@ export function refreshOutcome(state: CombatState): void {
   const hero = getHero(state);
   for (const unit of state.units) {
     if (!unit.hp) continue;
-    if (unit.ownerId && (unit.templateId === 'rock-pillar' || unit.templateId === 'sigil-mirror') &&
+    if (unit.ownerId && (unit.templateId === 'rock-pillar' || unit.templateId === 'sigil-mirror' || isBossPiece(unit)) &&
       !state.units.some(owner => owner.id === unit.ownerId && owner.hp > 0)) {
       unit.hp = 0;
       state.log.push({ kind: 'vanish', unitId: unit.id, detail: 'owner-defeated' });
@@ -98,6 +99,7 @@ export function refreshOutcome(state: CombatState): void {
     if (unit.boss && (unit.phase ?? 1) === 1 && unit.hp * 2 <= unit.maxHp) {
       unit.phase = 2;
       state.log.push({ kind: 'phase', unitId: unit.id, amount: 2, to: { ...unit.pos } });
+      enterBossPhase(state,unit);
       prepareEnemyIntent(unit, hero, Math.max(1, state.turn));
     }
   }
@@ -123,6 +125,7 @@ export function startTurn(state: CombatState): void {
   for (const unit of state.units) {
     if (unit.kind === 'enemy' && unit.hp > 0 && !prepareMinion(unit, hero)) prepareEnemyIntent(unit, hero, state.turn);
   }
+  for (const unit of state.units) if (unit.hp > 0 && unit.boss) beginBossTurn(state,unit);
   const innateCount = state.turn === 1 ? state.drawPile.filter(card => card.sigils.includes('INNATE')).length : 0;
   drawCards(state, Math.max(TURN_DRAW, innateCount));
   const start = state.log.length;

@@ -1,3 +1,4 @@
+import { checkLaser, trackLaser } from './bosses/rules';
 import { moveSurcharge, neighbors, tileAt } from '../elements';
 import { moveUnit, samePos, unitAt } from '../grid';
 import { processRelicEvents } from '../relics/hooks';
@@ -20,13 +21,17 @@ export function freeStepTargets(state: CombatState): Pos[] {
 export function freeStep(state: CombatState, destination: Pos): boolean {
   if (!freeStepTargets(state).some(pos => samePos(pos, destination))) return false;
   const hero = getHero(state);
+  const laser = trackLaser(state);
   const from = { ...hero.pos };
   const cost = freeStepCost(state);
   const start = state.log.length;
   state.energy -= cost;
   state.freeSteps--;
   state.log.push({ kind: 'free-step', unitId: hero.id, from, to: { ...destination }, amount: cost });
+  state.playerAction = true;
   moveUnit(state, hero, destination);
+  delete state.playerAction;
+  checkLaser(state,laser);
   resolveAffixes(state, start);
   processRelicEvents(state, start);
   refreshOutcome(state);

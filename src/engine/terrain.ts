@@ -57,7 +57,7 @@ export function impactDamage(state: BoardState, unit: Unit, base: number, obstac
 }
 
 function burn(state: BoardState, unit: Unit): void {
-  damage(state, unit, 4);
+  damage(state, unit, 4, false, 'fire');
   addStatus(unit, 'burn', 1);
 }
 
@@ -100,7 +100,7 @@ export function turnStartTerrain(state: BoardState, unit: Unit): void {
   for (const key of ['poison', 'burn'] as const) {
     const stacks = unit.status?.[key] ?? 0;
     if (unit.hp > 0 && stacks) {
-      damage(state, unit, stacks, true);
+      damage(state, unit, stacks, true, key === 'burn' ? 'fire' : 'physical');
       addStatus(unit, key, -1);
     }
   }

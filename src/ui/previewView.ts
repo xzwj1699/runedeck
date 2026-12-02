@@ -1,3 +1,4 @@
+import { bossMessages } from '../engine/combat/bosses/messages';
 import { resonances } from '../engine/cards/resonances';
 import type { ActionPreview } from '../engine/combat/preview';
 import type { CombatState } from '../engine/combat/state';
@@ -29,6 +30,10 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
   for (const e of preview.events) {
     if (e.kind === 'move' && e.from && e.to) {
       paths.push(`<line x1="${e.from.x*100+50}" y1="${e.from.y*100+50}" x2="${e.to.x*100+50}" y2="${e.to.y*100+50}" marker-end="url(#trajectory-tip)"/>`);
+    } else if (e.kind === 'boss' && e.detail && bossMessages[e.detail]) {
+      const label = bossMessages[e.detail]![lang];
+      if(e.to) add(e.to,label);
+      text.push(label);
     } else if (e.kind === 'resonance') {
       const entry=resonances.find(r=>r.id===e.detail);
       if(entry){

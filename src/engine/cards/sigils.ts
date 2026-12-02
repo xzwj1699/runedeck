@@ -1,6 +1,6 @@
 import { addStatus, paintTile } from '../elements';
 import { damage, isRewardedDeath, push, samePos, toward, unitAt } from '../grid';
-import type { Pos, Text, Unit } from '../types';
+import type { DamageType, Pos, Text, Unit } from '../types';
 import { drawCards, type CombatState } from '../combat/state';
 import type { Card, SigilId } from './types';
 
@@ -36,6 +36,7 @@ export interface SigilContext {
   hero: Unit;
   target?: Unit;
   pos: Pos;
+  damageType?: DamageType;
   sigilPush?: (target: Unit) => void;
 }
 
@@ -44,7 +45,7 @@ export function dealCardAttack(context: SigilContext, target: Unit, amount: numb
   const piercing = pierce || card.sigils.includes('PIERCE');
   const hit = (victim: Unit, power: number) => {
     const exposed = piercing && (victim.status?.vulnerable ?? 0) > 0;
-    damage(state, victim, Math.floor(power * (exposed ? 1.5 : 1)), piercing);
+    damage(state, victim, Math.floor(power * (exposed ? 1.5 : 1)), piercing, context.damageType ?? 'direct');
   };
   hit(target, amount);
   if (card.sigils.includes('SPLASH')) {

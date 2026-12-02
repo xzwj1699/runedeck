@@ -64,6 +64,10 @@ function unit(value: unknown): boolean {
     (value.phase === undefined || between(value.phase, 1, 2)) &&
     (value.affix === undefined || option(value.affix, Object.keys(affixes))) &&
     (value.ownerId === undefined || string(value.ownerId)) &&
+    (value.stoneOpenUntil === undefined || integer(value.stoneOpenUntil)) &&
+    (value.interruptedTurn === undefined || integer(value.interruptedTurn)) &&
+    (value.seals === undefined || (list(value.seals,position) && value.seals.length===2)) &&
+    (value.polarity === undefined || option(value.polarity,['FIRE','FROST'])) &&
     (value.charge === undefined || integer(value.charge)) &&
     (value.strength === undefined || integer(value.strength)) &&
     (value.status === undefined || (record(value.status) && Object.values(value.status).every(integer))) &&
@@ -75,6 +79,8 @@ function unit(value: unknown): boolean {
 function combat(value: unknown): boolean {
   if (!record(value) || !list(value.units, unit) || value.units.filter(u => record(u) && u.kind === 'hero').length !== 1) return false;
   return (value.collisionMultiplier === undefined || between(value.collisionMultiplier, 1, 2)) && (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
+    value.playerAction === undefined && optionalBoolean(value.starRewardPending) &&
+    (value.starPowerTurn === undefined || integer(value.starPowerTurn)) &&
     integer(value.energy) && integer(value.maxEnergy) && integer(value.rng) &&
     (value.freeSteps === undefined || integer(value.freeSteps)) && (value.maxFreeSteps === undefined || integer(value.maxFreeSteps)) &&
     (value.landingStrike === undefined || integer(value.landingStrike)) &&

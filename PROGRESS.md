@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: M1–M13 全部完成
+- **Next Milestone**: Milestone 15
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -20,6 +20,10 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 11**: 真实射程、免费步移、背刺与迈步接敌预览
 - [x] **Milestone 12**: 14 种融合共鸣、传奇升华、主题遗物和收藏
 - [x] **Milestone 13**: 战术 AI、A0 与高阶调优、混沌与生产 Chrome 回归
+
+- [x] **Milestone 14** 三大首领棋盘破局
+- [ ] **Milestone 15** 双首领池、三枚秘钥与隐藏终局
+- [ ] **Milestone 16** 首领演出、AI 与生产验收
 
 ## Changelog & Metrics
 - *Scaffold initialized*: Vite + TypeScript (dual strict `tsconfig.json` & DOM-free `tsconfig.engine.json`) + Vitest + seeded PRNG baseline.
@@ -156,3 +160,10 @@ A0 从 2,252 次主动步移增至 4,309 次，背刺命中从 183 次增至 412
 - 在同一局种子 14 远征中互换主副触发不同金色共鸣，比较精炼、实际融合及铭刻，合法到达第二幕升华并刻入第三枚印记。刷新后的中英文名人堂保留成品，第三幕第二张合格融合牌受到整局限额约束。完整套件同时核对控制台、页面异常、HTTP 错误及外部媒体／字体请求。
 
 本阶段提交可用 `git log -1 --format=%h --grep='^feat: balance tactical runs and verify mythic play in Chrome$'` 定位。
+
+## Milestone 14 · 三大首领棋盘破局
+
+- 巨岩守卫的双向撞柱可碎甲、打断重击。地震改变边缘地形，并补回最后一根被毁的石柱。双生熔炉的反极炉核与克制反应共用清槽、全场破甲、22 点碎甲伤结算。星镜实际落点决定激光，织弈者自己也会受伤。第五张牌回应与天元奖励同样经过真实行动结算。
+- `npm run typecheck`（含纯 ECMAScript 引擎）、`npm test`、`npm run build` 通过。55 个 Vitest 文件共 602 项，包括 9 项岩壳、22 项炉核、14 项星轨专项。5,000 个回合独立重放匹配，包括 10,688 次出牌、3,238 次步移与 153 次背刺。
+- `npm run bench:balance` 完成 A0 150 局、A5/A10 各 30 局。整局胜场为 147、27、12，各种行动护栏触发 0 次。A0 共 1,886 战、446 次首领胜利；元素织者有 9 次首回合结束首领战，作为 M16 破局与难度验收的基线。
+- `npm run test:e2e` 在生产构建和 Google Chrome 上通过桌面、390px 触屏共 34 项，包含从真实第三幕战局按键斩杀、记录胜利和解锁进阶的流程。

@@ -80,10 +80,11 @@ describe('telegraphed intent execution', () => {
     stance(foe, 'mirror', 7);
     s.lastSigil = 'CHILL';
     executeIntent(s, foe);
-    expect(s.units[2]).toMatchObject({ ownerId: foe.id, templateId: 'sigil-mirror', intent: { kind: 'paint', tile: 'FROST' } });
+    const mirror=s.units.find(unit=>unit.templateId==='sigil-mirror')!;
+    expect(mirror).toMatchObject({ ownerId: foe.id, templateId: 'sigil-mirror', intent: { kind: 'paint', tile: 'FROST' } });
     foe.hp = 0;
     refreshOutcome(s);
-    expect(s.units[2].hp).toBe(0);
+    expect(mirror.hp).toBe(0);
   });
   it('positions paint at the first unit and buffs allies only, with a strength cap', () => {
     const { s, hero, foe } = setup();

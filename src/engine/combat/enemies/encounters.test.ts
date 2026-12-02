@@ -56,7 +56,7 @@ it('scales flanking patrols with the chapter while keeping boss and escort forec
     run.act=act;
     run.map[0].type='boss';
     expect(enterRoom(run,run.map[0].id)).toBe(true);
-    const [hero,boss,...escorts]=run.combat!.units;
+    const [hero,boss,...escorts]=run.combat!.units.filter(u=>!u.ownerId);
     expect(boss.boss).toBe(true);
     expect(boss.pos.y).toBe(hero.pos.y);
     expect(escorts).toHaveLength(act===1?1:2);

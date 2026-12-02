@@ -55,7 +55,7 @@ const pulses: Partial<Record<ConstructKind, Pulse>> = {
   'frost-beacon'(state, unit, power) {
     for (const v of adjacentEnemies(state, unit)) {
       if (v.hp <= 0) continue;
-      damage(state, v, power(1));
+      damage(state, v, power(1), false, 'frost');
       paintTile(state, v.pos, 'FROST');
     }
   },

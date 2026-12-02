@@ -1,4 +1,6 @@
-import type { BoardState, CombatEvent, Direction, Pos, Unit } from './types';
+import { stoneDirectMultiplier } from './combat/bosses/stone';
+import { twinDamageMultiplier } from './combat/bosses/twin';
+import type { BoardState, CombatEvent, DamageType, Direction, Pos, Unit } from './types';
 
 export const WIDTH = 5;
 export const HEIGHT = 3;
@@ -55,10 +57,13 @@ export function firstInLine(state: BoardState, from: Pos, dir: Direction, range 
   }
 }
 
-export function damage(state: BoardState, unit: Unit, amount: number, pierce = false): number {
+export function damage(state: BoardState, unit: Unit, amount: number, pierce = false, type: DamageType = 'physical'): number {
   if (unit.hp <= 0 || !Number.isFinite(amount) || amount <= 0) return 0;
   const vulnerable = !pierce && (unit.status?.vulnerable ?? 0) > 0;
-  const incoming = Math.floor(amount * (vulnerable ? 1.5 : 1));
+  const star = state.playerAction && state.starPowerTurn === state.turn && state.starPowerTurn !== undefined &&
+    unit.kind === 'enemy' && type !== 'mechanic' ? 4 : 0;
+  const shell = type === 'direct' ? stoneDirectMultiplier(state, unit) : 1;
+  const incoming = Math.floor((amount + star) * shell * twinDamageMultiplier(state, unit, type) * (vulnerable ? 1.5 : 1));
   const blocked = pierce ? 0 : Math.min(unit.block, incoming);
   const lost = Math.min(unit.hp, incoming - blocked);
   unit.block -= blocked;

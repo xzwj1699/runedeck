@@ -23,6 +23,7 @@ export function makeEnemy(def: EnemyDef, pos: Pos, id = def.id): Unit {
 }
 
 export function prepareEnemyIntent(enemy: Unit, hero: Unit, turn: number): void {
+  if (enemy.interruptedTurn === turn) { delete enemy.intent; return; }
   const def = enemyCatalog.get(enemy.templateId);
   if (!def) return;
   const pattern = enemy.phase === 2 && def.phaseTwo ? def.phaseTwo : def.pattern;

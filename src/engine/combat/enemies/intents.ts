@@ -1,9 +1,11 @@
+import { stoneQuake } from '../bosses/stone';
 import type { SigilId } from '../../cards/types';
 import { paintTile, setTerrain, tileAt } from '../../elements';
 import { damage, moveUnit, push, samePos, toward, unitAt, WIDTH } from '../../grid';
 import type { Intent, Pos, Tile, Unit } from '../../types';
 import type { CombatState } from '../state';
 import { attackPower, barbDamage, cells, intentTiles } from './intentGeometry';
+import { spawnStonePillar } from '../bosses/stone';
 
 export { affixes, intentDescription, intentTiles } from './intentGeometry';
 
@@ -37,6 +39,10 @@ const mirroredTiles: Partial<Record<SigilId, Tile>> = { IGNITE: 'FIRE', VOLT: 'S
 function spawn(state: CombatState, owner: Unit, intent: Intent, tiles: Pos[]): void {
   const pos = tiles[0];
   if (!pos) return;
+  if (intent.kind === 'pillar' && owner.templateId === 'monolith-warden') {
+    spawnStonePillar(state, owner, pos, Math.max(1, intent.amount));
+    return;
+  }
   const slab = intent.kind === 'pillar';
   const mirror = intent.kind === 'mirror';
   const templateId = slab ? 'rock-pillar' : mirror ? 'sigil-mirror' : 'rift-minion';
@@ -99,13 +105,14 @@ const actions: Record<Intent['kind'], Execute> = {
 
 export function executeIntent(state: CombatState, enemy: Unit): void {
   const intent = enemy.intent;
-  if (!intent || !enemy.hp) return;
+  if (!intent || !enemy.hp || enemy.interruptedTurn === state.turn) return;
   state.log.push({ kind: 'intent', unitId: enemy.id, detail: intent.kind, amount: intent.amount });
   if (enemy.affix === 'armored') {
     enemy.block += 3;
     state.log.push({ kind: 'block', unitId: enemy.id, amount: 3 });
   }
   actions[intent.kind](state, enemy, intent, intentTiles(state, enemy));
+  if (enemy.templateId === 'monolith-warden' && enemy.phase === 2 && intent.kind === 'area') stoneQuake(state,enemy);
 }
 
 export function resolveAffixes(state: CombatState, start: number, cardPlay = false): void {

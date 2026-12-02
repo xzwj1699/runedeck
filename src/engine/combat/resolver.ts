@@ -1,3 +1,4 @@
+import { afterBossCard, checkLaser, finishBossTurn, trackLaser } from './bosses/rules';
 import { pulseConstructs, summonConstruct } from './constructs';
 import { afterMove, afterPull, afterSummon, beginResonance, elementalContact, finishResonance, resonantHit, resonantPush, type ResonantContext } from './resonanceEffects';
 import { detonateConstruct } from './constructImpact';
@@ -26,6 +27,7 @@ export function validTargets(state: CombatState, handIndex: number): Pos[] {
 }
 
 interface EffectContext extends ResonantContext {
+  materialTarget?: TargetRule;
   geometry: RangeSpec;
   scale: number;
   spent: number;
@@ -33,6 +35,9 @@ interface EffectContext extends ResonantContext {
 
 function attack(context: EffectContext, victim: Unit, base: number, twinBonus = 0): void {
   if (victim.hp <= 0) return;
+  const material = context.card.effects.filter(step => step.targeting === context.materialTarget);
+  const element = material.find(step => step.kind === 'SET_TILE' && (step.tile === 'FIRE' || step.tile === 'FROST'))?.tile;
+  context.damageType = element === 'FIRE' ? 'fire' : element === 'FROST' ? 'frost' : 'direct';
   const power = attackAmount(context.state, context.hero, base) * context.scale;
   const rear = (context.geometry.range === 'MELEE' || context.geometry.range === 'REACH_2') &&
     victim.kind === 'enemy' && context.hero.pos.x > victim.pos.x;
@@ -116,11 +121,11 @@ function resolveEffects(context: EffectContext, logStart: number): void {
       const lock = catalystRule === context.card.targeting && context.target &&
         (catalystRule === 'ANY_ENEMY' || catalystRule === 'ANY_CONSTRUCT');
       if (lock && context.target && context.target.hp <= 0) {
-        catalyst = { ...context, geometry };
+        catalyst = { ...context, geometry, materialTarget:catalystRule };
       } else {
         const origin = lock && context.target ? context.target.pos : context.pos;
         const pos = adaptCatalyst(context.state, context.hero, origin, catalystRule, geometry);
-        catalyst = pos ? { ...context, geometry, pos: { ...pos }, target: unitAt(context.state, pos) } : undefined;
+        catalyst = pos ? { ...context, geometry, materialTarget:catalystRule, pos: { ...pos }, target: unitAt(context.state, pos) } : undefined;
       }
     }
     if (catalyst) effects[effect.kind](catalyst, effect);
@@ -130,10 +135,12 @@ function resolveEffects(context: EffectContext, logStart: number): void {
 
 export function playCard(state: CombatState, handIndex: number, pos: Pos): boolean {
   if (!inBounds(pos) || !validTargets(state, handIndex).some(target => samePos(target, pos))) return false;
+  const laser = trackLaser(state);
   const [card] = state.hand.splice(handIndex, 1);
   const spent = cardEnergyCost(state, card);
   const context: EffectContext = { spent, scale: 1, state, card, geometry:card, hero: getHero(state), target: unitAt(state, pos), pos: { ...pos } };
   context.frame = beginResonance(context);
+  state.playerAction = true;
   state.energy -= spent;
   state.log.push({ kind: 'play', unitId: context.hero.id, detail: card.id, to: { ...pos } });
   const logStart = state.log.length;
@@ -149,7 +156,10 @@ export function playCard(state: CombatState, handIndex: number, pos: Pos): boole
   runSigils(context, 'afterPlay', logStart);
   processRelicEvents(state, logStart);
   triggerRelics(state, 'onCardPlay', { card });
+  delete state.playerAction;
   if (!card.temporary) state.discardPile.push(card);
+  checkLaser(state,laser);
+  afterBossCard(state);
   refreshOutcome(state);
   return true;
 }
@@ -161,7 +171,9 @@ export function endTurn(state: CombatState, observeIntent?: IntentObserver): voi
   const hero = getHero(state);
   const start = state.log.length;
   triggerRelics(state, 'onTurnEnd');
+  state.playerAction = true;
   pulseConstructs(state);
+  delete state.playerAction;
   for (const card of state.hand) {
     if (card.endTurnPenalty?.hp) damage(state, hero, card.endTurnPenalty.hp, true);
     if (card.endTurnPenalty?.energy) state.energyPenalty = (state.energyPenalty ?? 0) + card.endTurnPenalty.energy;
@@ -183,7 +195,8 @@ export function endTurn(state: CombatState, observeIntent?: IntentObserver): voi
     turnStartTerrain(state, enemy);
     const paintsHero = observeIntent && (enemy.intent?.kind === 'paint' || enemy.intent?.kind === 'flood') &&
       intentTiles(state, enemy).some(pos => samePos(pos, hero.pos));
-    executeIntent(state, enemy);
+    if (enemy.hp > 0 && enemy.boss) finishBossTurn(state, enemy);
+    if (hero.hp > 0) executeIntent(state, enemy);
     if (enemy.hp > 0) turnEndTerrain(state, enemy);
     resolveAffixes(state, enemyStart);
     processRelicEvents(state, enemyStart);

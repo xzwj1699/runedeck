@@ -15,6 +15,8 @@ export type ConstructKind = 'turret' | 'frost-beacon' | 'shock-coil' | 'explosiv
 export type Status = 'burn' | 'chill' | 'poison' | 'vulnerable';
 export type Reaction = 'MELT' | 'SUPERCONDUCT' | 'DETONATE' | 'OVERLOAD' | 'SHATTER';
 
+export type DamageType = 'physical' | 'direct' | 'fire' | 'frost' | 'melt' | 'mechanic';
+
 export type Affix = 'armored' | 'barbed' | 'volatile';
 
 export interface Intent {
@@ -37,6 +39,10 @@ export interface Unit {
   maxHp: number;
   block: number;
   boss?: boolean;
+  stoneOpenUntil?: number;
+  interruptedTurn?: number;
+  polarity?: 'FIRE' | 'FROST';
+  seals?: Pos[];
   phase?: number;
   affix?: Affix;
   strength?: number;
@@ -47,7 +53,7 @@ export interface Unit {
 }
 
 export interface CombatEvent {
-  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw' | 'reaction' | 'tile' | 'status' | 'summon' | 'relic' | 'phase' | 'affix' | 'vanish' | 'free-step' | 'backstab' | 'resonance';
+  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw' | 'reaction' | 'tile' | 'status' | 'summon' | 'relic' | 'phase' | 'affix' | 'vanish' | 'free-step' | 'backstab' | 'resonance' | 'boss';
   unitId?: string;
   targetId?: string;
   amount?: number;
@@ -57,6 +63,10 @@ export interface CombatEvent {
 }
 
 export interface BoardState {
+  turn?: number;
+  playerAction?: boolean;
+  starPowerTurn?: number;
+  starRewardPending?: boolean;
   units: Unit[];
   relics?: readonly string[];
   tiles?: Tile[];

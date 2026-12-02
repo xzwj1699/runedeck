@@ -1,4 +1,6 @@
 import { triggerCoreImpact } from './combat/constructImpact';
+import { stoneCollision } from './combat/bosses/stone';
+import { twinCollision } from './combat/bosses/twin';
 import { damage, inBounds, samePos, step, toward, unitAt } from './board';
 import { enterTerrain, impactDamage } from './terrain';
 import type { BoardState, Direction, Pos, Unit } from './types';
@@ -47,6 +49,8 @@ export function push(state: BoardState, unit: Unit, dir: Direction, distance: nu
       });
       damage(state, unit, amount);
       damage(state, obstacle, amount);
+      stoneCollision(state, unit, obstacle);
+      twinCollision(state, unit, obstacle);
       triggerCoreImpact(state, unit, obstacle);
       if (domino && obstacle.hp > 0) {
         push(state, obstacle, dir, 1, true);

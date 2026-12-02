@@ -1,4 +1,4 @@
-# MILESTONES.md — 《弈界牌阵 / RuneDeck》执行路线图（M1 → M13）
+# MILESTONES.md — 《弈界牌阵 / RuneDeck》执行路线图（M1 → M16）
 
 Execute milestones strictly in order. Every milestone must keep the browser app playable, pass all checks (`npm run typecheck && npm test && npm run build`), update `PROGRESS.md`, and land as a clean independent git commit on `main`.
 
@@ -162,3 +162,16 @@ Execute milestones strictly in order. Every milestone must keep the browser app 
 ## Milestone 13 — 战术 AI、难度调优与生产回归
 
 AI 能步移接敌、绕后、寻找共鸣及升华机会。用 150 局 A0 和高阶固定种子对照调优，以原有 16 张冷门牌的实际使用和胜率记录结果。5,000 回合压力测试加入步移、背刺、14 种共鸣和传奇；生产版 Chrome 在桌面与 390px 触屏视口实测走位接敌、互换共鸣、升华与图鉴。同步更新双语 README。
+
+
+## Milestone 14 — 三幕首领的棋盘破局
+
+巨岩守卫的岩壳抵消 40% 普通直伤，撞柱可碎甲、打断并施加易伤。双生熔炉的冰火极性和三格蓄能可用克制反应或撞核破解。星穹织弈者的双镜激光可切断或反伤，每五张牌落子回应，二阶段争夺天元。验证真实动作、预览、重放及读档。
+
+## Milestone 15 — 双首领池与隐藏第四幕
+
+前三幕各扩为两位种子随机首领，加入铁链典狱长、雷霆织机与时砂吞噬者。三种房间分别提供红蓝金钥匙，集齐后可进入第四幕与裂隙主宰交锋，获胜解锁真结局。
+
+## Milestone 16 — 首领演出、战术 AI 与生产验收
+
+登场卡、常驻法则、激光、极性与天元格提供键盘和触屏提示，破防以程序化特效及 Web Audio 播放。以七位首领专项回归、三档固定种子平衡指标、桌面与 390px 的生产 Chrome E2E 验收。

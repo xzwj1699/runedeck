@@ -67,7 +67,7 @@ export function resonantPush(ctx: ResonantContext, unit: Unit, distance: number,
   const cross = [landing, ...neighbors(landing)];
   const victims = state.units.filter(u => u.kind === 'enemy' && u.hp > 0 && manhattan(landing,u.pos) <= 1);
   for (const p of cross) paintTile(state, p, 'FIRE');
-  for (const victim of victims) damage(state, victim, Math.floor((f.mythic ? 8 : 4) * f.multiplier));
+  for (const victim of victims) damage(state, victim, Math.floor((f.mythic ? 8 : 4) * f.multiplier), false, 'fire');
 }
 
 export function afterMove(ctx: ResonantContext): void {

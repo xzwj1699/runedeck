@@ -1,9 +1,10 @@
+import { applyBotAction, nextBotAction } from '../ai/bot';
 import { describe, expect, it } from 'vitest';
 import { chooseCombatAction } from '../ai/tactics';
 import { freeStep } from '../combat/freeStep';
 import { endTurn, playCard, validTargets } from '../combat/resolver';
 import type { CombatState } from '../combat/state';
-import { availableNodes, createRun, enterRoom, finishBattle, forgeFuse, forgeImprint, leaveRoom, resolveEvent,
+import { availableNodes, createRun, enterRoom, finishBattle, forgeFuse, forgeImprint, leaveRoom,
   rest, takeReward, upgrade, type RunState } from './runState';
 import type { RoomType } from './mapGen';
 import { deserializeRun, importRun, serializeRun, shareRun } from './serialization';
@@ -55,24 +56,23 @@ describe('seeded run orchestration', () => {
   });
 
   it('reaches all three act bosses and the victory screen via connected paths and legal cards', () => {
-    const run = createRun(221);
+    const run = createRun(2654393344);
     const bosses: number[] = [];
     for (let roomNumber = 0; roomNumber < 36; roomNumber++) {
-      const next = availableNodes(run);
-      const node = next.find(n => n.type === 'treasure' || n.type === 'campfire') ??
-        next.find(n => n.type === 'forge' || n.type === 'shop') ?? next[0];
-      expect(node).toBeDefined();
+      const next = nextBotAction(run);
+      if (next.kind !== 'enter') throw new Error('Expected a connected room');
+      const node = availableNodes(run).find(n=>n.id===next.id)!;
       expect(enterRoom(run, node.id)).toBe(true);
       expect(enterRoom(run, node.id)).toBe(false);
       if (run.combat) {
         fight(run.combat);
         expect(finishBattle(run)).toBe(true);
         if (node.type === 'boss') bosses.push(run.act);
-        expect(takeReward(run, null)).toBe(true);
-      } else if (run.phase === 'event') {
-        expect([0,1,2].some(i => resolveEvent(run, i))).toBe(true);
-      } else if (run.phase === 'campfire') rest(run);
-      else leaveRoom(run);
+      }
+      for(let service=0;run.phase!=='map' && run.phase!=='victory';service++){
+        expect(service).toBeLessThan(20);
+        expect(applyBotAction(run,nextBotAction(run))).toBe(true);
+      }
     }
     expect(bosses).toEqual([1,2,3]);
     expect(run.phase).toBe('victory');

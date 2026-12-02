@@ -1,3 +1,4 @@
+import { twinReaction } from './combat/bosses/twin';
 import { damage, inBounds, push, samePos, toward, unitAt, WIDTH } from './grid';
 import { addStatus, enterTerrain, neighbors, setTerrain, tileAt } from './terrain';
 import type { BoardState, Pos, Reaction, Text, Tile, Unit } from './types';
@@ -45,7 +46,7 @@ const reactionEffects: Record<PaintReaction, ReactionHandler> = {
   MELT(state, _, target) {
     if (!target) return;
     addStatus(target, 'chill', -(target.status?.chill ?? 0));
-    damage(state, target, 10);
+    damage(state, target, 10, false, 'melt');
   },
   SUPERCONDUCT(state, center) {
     for (const unit of cross(state, center)) {
@@ -105,6 +106,7 @@ export function paintTile(state: BoardState, pos: Pos, tile: Tile, shockPower = 
   setTerrain(state, pos, surface);
   if (reaction) {
     state.log.push({ kind: 'reaction', detail: reaction, to: { ...pos }, unitId: target?.id });
+    twinReaction(state, target, tile, reaction);
     reactionEffects[reaction](state, pos, target);
   }
   if (tile === 'SHOCK') conductiveShock(state, pos, shockPower);
