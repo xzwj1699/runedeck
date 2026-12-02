@@ -87,6 +87,7 @@ describe('workshop editing, verification and playtest UI',()=>{
     expect(model.state()).toBeUndefined();finish();expect(model.state()!.hand[0].id).toBe('strike');
     expect(view()).toContain('data-card="0"');expect(view()).toContain('工坊 &lt;剧本&gt;');
     expect(model.commit({kind:'play',index:0,cardId:'strike',pos:{x:3,y:1}})).toBe(true);
+    expect(model.pending()?.outcome).toBe('victory');expect(view()).toContain('class="grid"');model.acknowledge();
     expect(view()).toContain('data-ws-result="won"');expect(model.state()).toBeUndefined();
     expect(model.commit({kind:'end'})).toBe(false);model.editMode();expect(view()).toContain('data-ws-editor');
   });
@@ -98,7 +99,10 @@ describe('workshop editing, verification and playtest UI',()=>{
     expect(restored.model.data.status).toBe('checking');expect(restored.model.state()).toBeUndefined();
     restored.finish();expect(restored.model.state()).toEqual(first.model.state());
     expect(restored.model.commit({kind:'play',index:0,cardId:'strike',pos:{x:3,y:1}})).toBe(true);
-    expect(restored.view()).toContain('data-ws-result="won"');
+    const held=setup(restored.raw());held.model.open();held.finish();
+    expect(held.model.pending()).toEqual(restored.model.pending());held.model.acknowledge();
+    const done=setup(held.raw());done.model.open();done.finish();expect(done.model.pending()).toBeUndefined();
+    expect(done.view()).toContain('data-ws-result="won"');
   });
 
   it('disregards forged local verification/invalid history and stays playable without persistent storage',()=>{

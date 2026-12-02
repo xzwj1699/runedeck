@@ -1,3 +1,4 @@
+import { continueBattle } from './combatInput';
 import { test, expect, type Page, type Locator } from './fixtures';
 import { activate, submitCombatInput } from './combatInput';
 import { savedRun } from './runHelpers';
@@ -67,7 +68,7 @@ test('回钩触发回洗后重置，刷新仍保留本战唯一额度，重走�
   let played=0;
   for(let n=0;n<45;n++) {
     const state=(await savedRun(page)).combat;
-    if(!state) break;
+    if(!state || state.outcome!=='active') break;
     const choice=chooseCombatAction(state,played);
     if(choice.kind==='end') {
       expect(choice.guarded).toBe(false);
@@ -76,6 +77,7 @@ test('回钩触发回洗后重置，刷新仍保留本战唯一额度，重走�
       await submitCombatInput(page,{...choice,cardId:state.hand[choice.index].id},touch); played++;
     } else await submitCombatInput(page,choice,touch);
   }
+  await continueBattle(page,touch);
   await expect(page.locator('main')).toHaveAttribute('data-screen','reward');
   await activate(page.locator('[data-replays]'),touch);
   await activate(page.locator('[data-replay-export]'),touch);
@@ -180,6 +182,7 @@ test('30点护盾与17点生命的预览分别画出损失斜纹，最后一击�
   await expect(target).toHaveAttribute('data-lethal-preview','');
   await expect(page.locator('.aim-readout')).toContainText('斩杀');
   if(touch) await target.tap(); else await page.keyboard.press('Enter');
+  await continueBattle(page,touch);
   await expect(page.locator('[data-puzzle-result="won"]')).toBeVisible();
   await expect(target.locator('[data-unit]')).toHaveCount(0);
 });

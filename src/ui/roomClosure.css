@@ -1,0 +1,14 @@
+.room-receipt {display:flex; align-items:center; gap:12px; margin:0 0 14px; padding:12px 15px; min-width:0; border:1px solid #86764e; border-inline-start:3px solid #ddc085; border-radius:5px; background:linear-gradient(105deg,#363529,#262b24)}
+.room-receipt>div {min-width:0; flex:1; overflow-wrap:anywhere}
+.room-receipt strong {color:#f1d5a2; font:600 17px Georgia,"Songti SC",serif}
+.room-receipt p {margin:3px 0; line-height:1.45}
+.room-receipt small {color:#b9d3c5}
+.receipt-symbol {display:grid; place-items:center; width:34px;height:34px;flex:none;border:1px solid #8e805c;border-radius:50%;color:#e5c487}
+.room-receipt button {flex:none; min-height:38px; padding:6px 9px}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.reduce-motion) [data-screen-enter] {animation:screen-arrival 200ms ease-out}
+  html:not(.reduce-motion) .room-receipt .receipt-symbol {animation:receipt-strike 200ms ease-out}
+}
+@keyframes screen-arrival {from {opacity:.3;transform:translateY(4px)} to {opacity:1;transform:translateY(0)}}
+@keyframes receipt-strike {from {transform:scale(1.14);color:#fff2c6} to {transform:scale(1)}}
+@media(max-width:640px){.room-receipt {gap:8px; padding:10px 8px}.receipt-symbol {width:25px;height:25px}.room-receipt button{min-height:44px}}

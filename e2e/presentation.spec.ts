@@ -1,3 +1,4 @@
+import { continueBattle } from './combatInput';
 import type { Page } from 'playwright/test';
 import { test, expect } from './fixtures';
 import { activate, submitCombatInput } from './combatInput';
@@ -61,6 +62,7 @@ test('the local calendar challenge records a finished run in its leaderboard and
       const battles=page.locator('[data-room-type=battle]:enabled,[data-room-type=elite]:enabled,[data-room-type=boss]:enabled');
       await ((await battles.count()) ? battles.first() : page.locator('[data-node]:enabled').first()).click();
     } else if(screen==='combat') {
+      if(await page.locator('[data-battle-continue]').count()){await continueBattle(page,false);continue;}
       // Some daily foes cannot hit the starting lane. Fight through those rooms.
       if(++turnVisits>10) {
         const attack=page.locator('.hand-cards .card.attack:enabled').first();
@@ -70,6 +72,7 @@ test('the local calendar challenge records a finished run in its leaderboard and
         }
       }
       if(await page.locator('[data-screen=combat]').count()) await page.keyboard.press('e');
+      await expect(page.locator('[data-enemy-sequence]')).toHaveCount(0);
     }
     else if(screen==='reward') await page.locator('[data-reward=skip]').click();
     else if(screen==='event') await page.locator('[data-event]:enabled').last().click();
@@ -185,6 +188,8 @@ test('the board, active aim and hero resources survive a live language switch on
   await page.keyboard.press('Escape');
   const enemy=page.locator('.enemy-row').first();
   await enemy.focus();
+  // Reflow can send a mouse boundary event while the keyboard still owns inspection.
+  await page.locator('.board-heading').dispatchEvent('pointerover',{pointerType:'mouse'});
   await expect(page.locator('.threat-readout')).toBeVisible();
   await page.locator('[data-end]').click();
   await expect(page.locator('.turn b')).not.toHaveText(turn);
@@ -233,6 +238,7 @@ test('冰火融化显示预览和实战演出，手动减弱动态保留同一�
     const effect=page.locator('[data-impact-vfx="MELT"]');
     if(reduced) await expect(effect).toHaveCount(0);
     else await expect(effect.first()).toBeVisible();
+    await continueBattle(page,touch);
     await expect(page.locator('[data-puzzle-result="won"]')).toBeVisible();
     await expect(page.locator('[data-cell] [data-unit]')).toHaveCount(1);
   }

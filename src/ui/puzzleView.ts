@@ -28,7 +28,7 @@ export function puzzleRoom(attempt:PuzzleAttempt,profile:Profile,lang:Lang):stri
   const count=`<span data-puzzle-count="${n}">${t('行动','Actions')} <b>${n}</b></span>`;
   const list=`<button data-puzzle-list>${t('关卡列表','Puzzle list')}</button>`;
   const retry=`<button data-puzzle-retry>${t('重新挑战','Try again')}</button>`;
-  if(result!=='active'){
+  if(result!=='active' && !attempt.awaitingResult){
     const won=result==='won',next=puzzles[i+1];
     return `<div class="encounter-head"><div><p class="act-line"><span></span>${context}</p><h1>${name}</h1></div></div>
       <section class="panel puzzle-outcome" data-puzzle-result="${result}" role="status"><h2>${won?t('残局已解','Puzzle solved'):t('挑战失败','Attempt ended')}</h2><p>${won?t('本回合内已击败全部敌人。','All enemies defeated in one turn.'):t('英雄阵亡或回合结束时仍有敌人存活。重新挑战可恢复开局。','The hero fell or enemies survived the turn. Retry to restore the starting position.')}</p>

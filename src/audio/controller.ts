@@ -112,6 +112,8 @@ export class GameAudio {
     accents.forEach((count,i)=>comboChord(count,i*.07).forEach(note=>mix.sounds.tone(note)));
   }
 
+  stopEffects():void { this.mixer?.sounds.clear(); }
+
   suspend(): void {
     this.wanted = false;
     this.resuming = undefined;

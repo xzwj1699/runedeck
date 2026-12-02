@@ -1,3 +1,4 @@
+import { continueBattle } from './combatInput';
 import { flushViewports } from './viewport';
 import { expect, observeBrowser, test, type Page } from './fixtures';
 import { activate, submitCombatInput } from './combatInput';
@@ -62,6 +63,7 @@ test('影刃真实战斗刷新续录，逐帧和倍速重放，再向空白浏�
     } else await play(choice);
   }
   expect(battle.outcome).toBe('victory');
+  await continueBattle(page,touch);
   await expect(page.locator('main')).toHaveAttribute('data-screen','reward');
   const expedition=await originalSave(page);
   await page.reload();

@@ -6,6 +6,12 @@ export async function activate(control:Locator,touch:boolean):Promise<void> {
   else {await control.focus();await control.press('Enter');}
 }
 
+export async function continueBattle(page:Page,touch:boolean):Promise<void>{
+  const action=page.locator('[data-battle-result] [data-battle-continue]');
+  await expect(action).toBeVisible();
+  await activate(action,touch);
+}
+
 /** Use the normal number, target and confirmation controls. Touch always previews before committing. */
 export async function submitCombatInput(page:Page,input:CombatInput,touch:boolean):Promise<void> {
   if(input.kind==='discard-charm') {
@@ -38,6 +44,7 @@ export async function submitCombatInput(page:Page,input:CombatInput,touch:boolea
   if(input.kind==='end') {
     if(touch) await page.locator('[data-end]').tap();
     else await page.keyboard.press('e');
+    await expect(page.locator('[data-enemy-sequence]')).toHaveCount(0);
     return;
   }
   const cell=page.locator('[data-cell="'+(input.pos.y*5+input.pos.x)+'"]');

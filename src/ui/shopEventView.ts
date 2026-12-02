@@ -6,13 +6,15 @@ import { difficulty } from '../engine/run/challenges';
 import { rangeBadge, rangeLabel } from './spatialView';
 import { cardArt } from './cardArt';
 import { canImprint } from '../engine/cards/fusion';
+import { canUpgrade } from '../engine/cards/upgrade';
 import { sigils } from '../engine/cards/sigils';
 import { canChooseEvent, eventCatalog } from '../engine/run/events';
 import { canEnterRift, type RunState } from '../engine/run/runState';
 import type { Card } from '../engine/cards/types';
 import { relicCatalog } from '../engine/relics/catalog';
 import { forgeView, roomForgeModes, type ForgeChoice } from './forgeView';
-import { resonanceTerm } from './resonanceView';
+import { cardRulesText } from './cardRules';
+import { cardBody,resonanceTerm } from './resonanceView';
 import { printedCost, cardName, sigilList } from './handView';
 import { escape, tr, type Lang } from './i18n';
 import { actName, roomLabel } from './mapView';
@@ -40,7 +42,7 @@ export function roomView(run: RunState,lang: Lang,choice: ForgeChoice, riftRewar
       const stone=o.charm && charmCatalog.get(o.charm);
       const relic = o.relic && relicCatalog.get(o.relic);
       const name = stone?.name[lang] ?? o.card?.name[lang] ?? (relic && relic.name[lang]) ?? (o.sigil ? t('铭刻','Imprint') + ' · ' + sigils[o.sigil].name[lang] : t('移除卡牌','Remove a card'));
-      const description = stone?.description[lang] ?? o.card?.description[lang] ?? (relic && relic.description[lang]) ?? (o.sigil ? sigils[o.sigil].description[lang] : t('从永久牌组移除一张牌。','Remove one card from the permanent deck.'));
+      const description = stone?.description[lang] ?? (o.card && cardRulesText(o.card,lang)) ?? (relic && relic.description[lang]) ?? (o.sigil ? sigils[o.sigil].description[lang] : t('从永久牌组移除一张牌。','Remove one card from the permanent deck.'));
       const service = o.kind === 'imprint' || o.kind === 'remove';
       const valid = (card: Card) => !o.sigil || canImprint(card,o.sigil);
       return `<article ${stone?'class="charm-offer"':''}>${stone?charmArt(stone.id)+'<small>'+charmScarcity(stone.id,lang)+'</small>':''}${o.card ? cardArt(o.card)+rangeBadge(o.card,lang)+resonanceTerm(o.card,lang,true) : ''}<h3>${escape(name)}</h3><p>${escape(description)}</p>${service ? deckSelect(run.deck,lang,o.id,valid) : ''}<button data-buy="${escape(o.id)}"${stone?' data-buy-charm="'+stone.id+'"':''} ${(stone && beltFull) || o.sold || run.gold < o.price || (o.kind === 'remove' && run.deck.length <= 1) || (service && !run.deck.some(valid)) ? 'disabled' : ''}>${o.sold ? t('售罄','Sold') : t('购买','Buy') + ' · ◈ ' + o.price}</button></article>`;
@@ -54,14 +56,13 @@ export function roomView(run: RunState,lang: Lang,choice: ForgeChoice, riftRewar
       body+=`<section class="charm-offer" data-reward-charm="${stone.id}"><strong>${charmArt(stone.id)}${escape(stone.name[lang])}</strong> <small>${charmScarcity(stone.id,lang)}</small><p>${escape(stone.description[lang])}</p><button data-claim-charm ${beltFull?'disabled':''}>${t('额外领取符石','Claim bonus charm')}</button><small> ${t('在选牌或离开前领取。','Collect before choosing a card or leaving.')}</small></section>`;
     }
     body += run.phase==='treasure' ? keyChoice(run,'blue',lang) : keyChoice(run,'red',lang);
-    body += canEnterRift(run) ? riftGate(run,lang,riftReward) : run.phase === 'treasure' ? `<button class="primary" data-leave>${t('领取宝藏','Claim treasure')}</button>` : `<div class="room-options">${r?.cards.map((c,i)=>`<button data-reward="${i}">${cardArt(c)}${rangeBadge(c,lang)}<strong>${cardName(c,lang)} · ${printedCost(c)}</strong><small>${escape(c.description[lang])}</small>${resonanceTerm(c,lang,true)}${sigilList(c,lang)}</button>`).join('') ?? ''}</div><button data-reward="skip">${t('跳过选牌','Skip card')}</button>`;
+    body += canEnterRift(run) ? riftGate(run,lang,riftReward) : run.phase === 'treasure' ? `<button class="primary" data-leave>${t('领取宝藏','Claim treasure')}</button>` : `<div class="room-options">${r?.cards.map((c,i)=>`<button data-reward="${i}">${cardArt(c)}${rangeBadge(c,lang)}<strong>${cardName(c,lang)} · ${printedCost(c)}</strong><small>${cardBody(c,lang)}</small>${resonanceTerm(c,lang,true)}${sigilList(c,lang)}</button>`).join('') ?? ''}</div><button data-reward="skip">${t('跳过选牌','Skip card')}</button>`;
   } else if (run.phase === 'campfire' || run.phase === 'forge') {
     const camp = run.phase === 'campfire';
-    const canUpgrade = (card: Card) => !card.upgraded && card.type !== 'curse' && card.type !== 'status';
     if (camp) body += `<div class="camp-options"><button data-rest>${t('休息','Rest') + ' · +' + Math.min(run.maxHp - run.hp,Math.ceil(run.maxHp*difficulty(run.ascension ?? 0).restFraction)) + ' HP'}</button><div>${deckSelect(run.deck,lang,'upgrade',canUpgrade)}<button data-upgrade ${!run.deck.some(canUpgrade)?'disabled':''}>${t('升级所选牌','Upgrade card')}</button></div></div>`;
     if(camp) body += keyChoice(run,'gold',lang);
     const modes = roomForgeModes(run);
-    if (modes.fuse || modes.imprint || modes.mythic!==undefined) body += forgeView(run.deck,choice,lang,t('确认锻造','Confirm craft'),modes);
+    if (modes.fuse || modes.imprint || modes.mythic!==undefined) body += forgeView(run.deck,choice,lang,t('确认锻造','Confirm craft'),modes,run.relics);
     body += leave;
   }
   return `<div class="encounter-head"><div><p class="act-line"><span></span>${actName(run.act,lang)}${n ? ' · ' + t('第','Floor ') + (n.row+1) + t('层','') : ''}</p><h1>${title}</h1></div></div><section class="panel room"><div class="room-content">${body}</div></section>`;

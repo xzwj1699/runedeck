@@ -55,8 +55,11 @@
   .hand>.card-keywords dl { grid-template-columns:minmax(0,1fr); gap:5px; }
 }
 /* Long deterministic forecasts scroll in their own space, keeping the card beneath a resting pointer. */
-.battle-readouts { height:76px; overflow-y:auto; overscroll-behavior:contain; }
+.battle-readouts { height:112px; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; line-height:1.4; overflow-wrap:anywhere; }
 .battle-readouts:focus-visible { outline:1px solid #d5bd86; outline-offset:-2px; }
-.battle .aim-bar { align-items:flex-start; }
+.battle .aim-bar { align-items:flex-start; padding:5px 12px; gap:6px; }
+.battle .aim-bar>div {min-width:0}
+.battle-readouts .approach-hint:not([hidden]),.battle-readouts .touch-aim-hint:not([hidden]) {font-size:12px; line-height:1.35; margin-top:2px}
+.battle-readouts .threat-readout {padding:4px 12px; line-height:1.4}
 .battle .aim-bar>.icon { margin-top:2px; flex:none; }
-@media(max-width:640px) { .battle-readouts { height:88px; } }
+@media(max-width:640px) { .battle-readouts { height:124px; } .battle .aim-bar,.battle-readouts .threat-readout{padding-inline:8px} }

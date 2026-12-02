@@ -1,3 +1,4 @@
+import { continueBattle } from './combatInput';
 import { test,expect,type Page } from './fixtures';
 import { activate,submitCombatInput } from './combatInput';
 import { restore } from './runHelpers';
@@ -92,6 +93,7 @@ test('工坊编辑棋盘、意图和手牌，验题后导出 RP1 并导入试玩
   await expect(page.locator('[data-cell="8"] [data-hp-bar]')).toHaveAttribute('data-current','6');
   await submitCombatInput(page,{kind:'step',pos:{x:2,y:1}},touch);
   await submitCombatInput(page,{kind:'play',index:0,cardId:'strike',pos:{x:3,y:1}},touch);
+  await continueBattle(page,touch);
   await expect(page.locator('[data-ws-result="won"]')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

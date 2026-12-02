@@ -18,7 +18,16 @@ describe('combat motion', () => {
   it.each([[true,false],[false,true]])('creates no motion layer or animation under reduced motion', (manual,system) => {
     vi.stubGlobal('window',{matchMedia:() => ({ matches:system })});
     const snapshot: MotionSnapshot = { root:{} as HTMLElement,units:[] };
-    expect(() => playMotion(snapshot,[{kind:'phase',to:{x:4,y:1},amount:2}],'zh',manual)).not.toThrow();
+    const paint=vi.fn();
+    expect(() => playMotion(snapshot,[{kind:'phase',to:{x:4,y:1},amount:2}],'zh',manual,'final',paint)).not.toThrow();
+    expect(paint).toHaveBeenCalledTimes(1);
+  });
+
+  it('paints a committed board exactly once even when the operation supplies no visual cues',()=>{
+    vi.stubGlobal('window',{matchMedia:()=>({matches:false})});
+    const paint=vi.fn();
+    playMotion({root:{} as HTMLElement,units:[]},[],'zh',false,'final',paint);
+    expect(paint).toHaveBeenCalledTimes(1);
   });
 
   it.each([false,true])('positions reflowed damage in the active surface (replay dialog: %s)',inDialog=>{
@@ -27,7 +36,6 @@ describe('combat motion', () => {
     const cell={dataset:{cell:'9'},getBoundingClientRect:()=>({left:20,top,width:50,height:40})};
     const root={querySelectorAll:()=>[cell],querySelector:()=>null,closest:()=>inDialog?dialog:null} as unknown as HTMLElement;
     const snapshot=captureMotion(root,createCombat());
-    top=60;
     const regions:{style:Record<string,string>; className:string}[]=[];
     vi.stubGlobal('document',{body,createElement:()=>{
       const el={append:vi.fn(),remove:vi.fn(),setAttribute:vi.fn(),style:{},className:''};
@@ -37,7 +45,7 @@ describe('combat motion', () => {
     vi.stubGlobal('window',{matchMedia:()=>({matches:false,addEventListener:vi.fn(),removeEventListener:vi.fn()}),
       addEventListener:vi.fn(),removeEventListener:vi.fn(),setTimeout:()=>1,clearTimeout:vi.fn()});
     try{
-      playMotion(snapshot,[{kind:'damage',to:{x:4,y:1},amount:14}],'en',false);
+      playMotion(snapshot,[{kind:'damage',to:{x:4,y:1},amount:14}],'en',false,'final',()=>{top=60;});
       const number=regions.find(el=>el.className.includes('motion-damage'));
       expect(number?.style.top).toBe('72px');
       expect((inDialog?dialog:body).append).toHaveBeenCalledTimes(1);

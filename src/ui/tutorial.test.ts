@@ -44,7 +44,10 @@ describe('tutorial invitation, forge and combat UI',()=>{
     expect(t.view()).toContain('data-card="0"');
     expect(t.commit(play)).toBe(true);
     expect(t.state()).toBeUndefined();
-    t=reload();expect(t.view()).toContain('data-tutorial-forge');
+    t=reload();expect(t.pending()?.outcome).toBe('victory');
+    expect(t.view()).toContain('class="grid"');
+    t.acknowledge();t=reload();expect(t.pending()).toBeUndefined();
+    expect(t.view()).toContain('data-tutorial-forge');
     expect(t.view()).toContain('4 + 5 + 4 = 13');
     const before=t.view();
     if(swap){expect(t.click(button('tutorialSwap'))).toBe(true);expect(t.view()).not.toBe(before);}
@@ -58,6 +61,7 @@ describe('tutorial invitation, forge and combat UI',()=>{
     expect(t.view()).toContain('data-tutorial-phase="fusion"');
     expect(t.commit({...play,cardId:card.id})).toBe(true);
     t=reload();t.open(true);
+    expect(t.pending()).toBeDefined();t.acknowledge();
     expect(t.view()).toContain('data-tutorial-complete');
     expect(t.state()).toBeUndefined();
     t.leave();t.open();

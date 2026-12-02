@@ -68,3 +68,13 @@
 .forecast [data-preview-effect=SHATTER],.forecast [data-preview-effect=SUPERCONDUCT] { color:#cff5ff; border-color:#91c2d5; }
 .forecast [data-preview-effect=DETONATE] { color:#edfac0; border-color:#bcc991; }
 .reduce-motion .motion-layer { display:none; }
+.motion-boss-shards{aspect-ratio:1;transform:translate(-50%,-50%);filter:drop-shadow(0 0 2px #ffda9e)}
+.motion-boss-shards i{position:absolute;inset:0;display:block;animation:rd-boss-shard .38s ease-out var(--impact-delay) both}
+.motion-boss-shards .token{width:100%;height:100%}
+.motion-boss-shards i:nth-child(1){clip-path:polygon(0 0,58% 0,48% 51%,0 62%);--dx:-20px;--dy:-18px;--tilt:-16deg}
+.motion-boss-shards i:nth-child(2){clip-path:polygon(58% 0,100% 0,100% 58%,48% 51%);--dx:20px;--dy:-16px;--tilt:14deg}
+.motion-boss-shards i:nth-child(3){clip-path:polygon(0 62%,48% 51%,56% 100%,0 100%);--dx:-16px;--dy:14px;--tilt:12deg}
+.motion-boss-shards i:nth-child(4){clip-path:polygon(48% 51%,100% 58%,100% 100%,56% 100%);--dx:18px;--dy:20px;--tilt:-12deg}
+@keyframes rd-boss-shard{0%{opacity:1;transform:scale(1)}18%{opacity:1;filter:brightness(1.7)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--tilt)) scale(.8)}}
+[data-motion-mode=beat] :is(.motion-float,.impact-hit,.impact-fragments,.motion-burst,.motion-spark,.afterimage-trace){animation-duration:170ms}
+[data-motion-mode=final] :is(.motion-float,.impact-hit,.impact-fragments,.afterimage-trace){animation-duration:380ms}

@@ -1,24 +1,25 @@
+import { createBattlePlayback,type PlaybackHost } from './battlePlayback';
+import type { TurnFrame, TurnObserver } from '../engine/combat/turnSequence';
 import { handHotkeys } from './handView';
 import { applyCombatInput,type CombatInput } from '../engine/combat/input';
 import { createCharmControls } from './charmControls';
 import { keywordBody,placeKeywords } from './cardKeywords';
 import { rewindUnavailable } from './afterimageView';
-import { clearBossFeedback, presentBossFeedback } from './bossFeedback';
+import { clearBossFeedback } from './bossFeedback';
 import { resonanceCatalog } from '../engine/cards/resonances';
 import type { Card } from '../engine/cards/types';
 import { cardRange, legalCardTargets, rangeTiles } from '../engine/cards/range';
 import { freeStepTargets, previewFreeStep, stepsToReach } from '../engine/combat/freeStep';
 import { previewCardPlay,type ActionPreview } from '../engine/combat/preview';
 import { cardEnergyCost, validTargets } from '../engine/combat/resolver';
-import { getHero, type CombatState } from '../engine/combat/state';
+import { cloneCombat, getHero, type CombatState } from '../engine/combat/state';
 import { samePos, step, WIDTH } from '../engine/grid';
 import type { Direction, Pos } from '../engine/types';
 import { coord, nextBoardFocus, paintIntent } from './intentView';
-import { tr, type Lang } from './i18n';
-import { cancelMotion, captureMotion, playMotion } from './motion';
-import { eventSounds, type createPresentation } from './presentation';
+import { tr } from './i18n';
+import { cancelMotion, captureMotion } from './motion';
 import { paintPreview, previewView } from './previewView';
-import { indexOfPos, outOfRangeText, stepKeys, stepSummary } from './spatialView';
+import { approachReadout, indexOfPos, outOfRangeText, stepKeys, stepSummary } from './spatialView';
 
 type Aim = {kind:'cast'|'outside'|'step';pos:Pos};
 type Plan = ReturnType<typeof battleTargets>;
@@ -38,19 +39,18 @@ export function tileAim(plan:Plan,pos:Pos,stepOnly=false):Aim|undefined {
   if(has(plan.steps,pos)) return {kind:'step',pos};
   if(!stepOnly && has(plan.outside,pos)) return {kind:'outside',pos};
 }
-interface Host {
+interface Host extends PlaybackHost {
   state:()=>CombatState|undefined;
-  lang:()=>Lang;
   inPanel:()=>boolean;
-  afterAction:()=>void;
-  commit?:(input:CombatInput)=>boolean;
-  presentation:ReturnType<typeof createPresentation>;
+  commit?:(input:CombatInput,observe?:TurnObserver)=>boolean;
 }
 
 /** Browser controller for one combat. Engine calls own all legality and preview calculations. */
 export function createBattleControls(root:HTMLElement,host:Host) {
+  const playback=createBattlePlayback(root,host);
   let selected=-1,plan:Plan|undefined,aim:Aim|undefined,inspected:string|undefined;
   let touch=window.matchMedia('(pointer:coarse)').matches;
+  let keyboardActive=false;
   let armed:string|undefined;
   let keywordCache:{panel:HTMLElement;body:string}|undefined;
   const charms=createCharmControls(root,{state:host.state,lang:host.lang,resetAim:()=>{clear();sync();},commit:resolveInput});
@@ -101,16 +101,11 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       }
     }else if(aim?.kind==='outside' && card){
       summary=card.name[lang]+' → '+coord(aim.pos)+' · '+outOfRangeText(state,aim.pos,lang);
-      const p=aim.pos;
-      const enabling=plan.enables.filter(s=>has(s.targets,p)).map(s=>coord(s.step));
-      if(enabling.length) summary+=' · '+t('先步移到此格即可命中','Step here to hit')+' '+enabling.join(', ');
     }else if(aim?.kind==='step'){
       const p=aim.pos,exact=previewFreeStep(state,p);
       if(exact){
         forecast=previewView(state,exact,lang);
-        const enable=plan.enables.find(s=>samePos(s.step,p));
         summary=stepSummary(state,exact,lang)+' · '+forecast.summary;
-        if(enable) summary+=' · '+t('先步移到此格即可命中','Step here to hit')+' '+enable.targets.map(coord).join(', ');
       }
     }
     if(card && state.energy<cardEnergyCost(state,card) && aim) summary=t('能量不足','Insufficient energy')+' · '+summary;
@@ -151,8 +146,9 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     }
     const approachHint=root.querySelector<HTMLElement>('.approach-hint');
     if(approachHint) {
-      approachHint.hidden=!plan.enables.length;
-      if(!approachHint.hidden) approachHint.textContent=t('青色 ↝ 先步移到此格即可命中','Cyan ↝ Step here to hit')+' · '+plan.enables.map(s=>coord(s.step)).join(', ');
+      const directions=approachReadout(plan.enables,aim,lang);
+      approachHint.hidden=!directions;
+      approachHint.textContent=directions;
     }
     const touchHint=root.querySelector<HTMLElement>('.touch-aim-hint');
     if(touchHint){
@@ -167,7 +163,8 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   }
   function sync():void {
     const state=host.state();
-    if(!state) return;
+    if(!state || playback.busy()) return;
+    playback.refreshPresentation();
     plan=battleTargets(state,selected);
     if(aim) aim=tileAim(plan,aim.pos,aim.kind==='step')??(selected>=0?defaultAim(plan):undefined);
     paint();
@@ -191,10 +188,13 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   }
   function resolveInput(input:CombatInput):void {
     const state=host.state();
-    if(!state || host.inPanel()) return;
+    if(!state || host.inPanel() || playback.busy()) return;
     const kind=input.kind,index=selected,chosen:Card|undefined=state.hand[index],logStart=state.log.length;
     const snapshot=kind==='reset'||host.presentation.reduced()?undefined:captureMotion(root,state,kind==='play'?index:undefined);
-    if(!(host.commit ? host.commit(input) : applyCombatInput(state,input))) return;
+    const frames:TurnFrame[]=[];
+    const initial=kind==='end'?cloneCombat(state):undefined;
+    const observe:TurnObserver|undefined=kind==='end'?frame=>{frames.push(frame);}:undefined;
+    if(!(host.commit ? host.commit(input,observe) : applyCombatInput(state,input,observe))) return;
     const events=kind==='reset'?[]:state.log.slice(logStart);
     if(kind==='reset'){cancelMotion();clearBossFeedback();}
     clear();
@@ -203,16 +203,13 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       plan=battleTargets(state,selected);
       if(selected>=0) aim=defaultAim(plan);
     }
+    if(playback.start({state,initial,frames,events,snapshot})) return;
     host.afterAction();
-    host.presentation.combo(state,events,host.lang());
-    for(const cue of eventSounds(events)) host.presentation.audio.play(cue);
-    if(state.outcome==='victory') host.presentation.audio.play('victory');
-    if(snapshot) playMotion(snapshot,events,host.lang(),host.presentation.prefs.reduceMotion);
-    presentBossFeedback(root,events,host.lang(),host.presentation.reduced());
+    playback.fx(state,events,snapshot);
   }
   function inspect(target:EventTarget|null):void {
     const state=host.state();
-    if(!state || !plan || host.inPanel() || !(target instanceof Element)) return;
+    if(!state || !plan || playback.busy() || host.inPanel() || !(target instanceof Element)) return;
     if(charms.inspect(target)) return;
     const card=target.closest<HTMLElement>('[data-card]');
     if(card){select(Number(card.dataset.card));return;}
@@ -237,8 +234,9 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     }else if(oldInspection!==inspected) paint();
   }
   function activate(button:HTMLButtonElement,detail:number):void {
+    if(playback.busy()){playback.skip();return;}
     const state=host.state();
-    if(!state || !plan || host.inPanel()) return;
+    if(!state || !plan || playback.busy() || host.inPanel()) return;
     if(charms.activate(button)) return;
     const d=button.dataset;
     if('turnReset' in d){apply('reset');return;}
@@ -261,6 +259,11 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   }
   function keyboard(e:KeyboardEvent):void {
     const state=host.state(),key=e.key.toLowerCase();
+    if(playback.busy()){
+      if(host.inPanel() || (e.target instanceof Element && e.target.closest('header.mast'))) return;
+      if(key==='enter' || key===' '){e.preventDefault();if(!e.repeat) playback.skip();}
+      return;
+    }
     if(!state || host.inPanel()) return;
     if(charms.keyboard(e)) return;
     const glossary=e.target instanceof Element && e.target.closest('[data-card-keywords]');
@@ -302,7 +305,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       select(index);
     }
     else if(key==='z'){e.preventDefault();if(!e.repeat) apply('reset');}
-    else if(key==='e'){e.preventDefault();apply('end');}
+    else if(key==='e'){e.preventDefault();if(!e.repeat) apply('end');}
     else if(key==='escape'){clear();sync();}
     else if(selected>=0 && (key.startsWith('arrow')||key==='tab') && plan){
       const cycle=plan.legal.length?plan.legal:plan.outside;
@@ -320,17 +323,27 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     }
   }
   root.addEventListener('pointerover',e=>{
-    // Chrome emits mouse boundary events as touch scrolls or the preview changes layout.
-    if(touch && e.pointerType==='mouse') return;
+    // Focus scrolling can move stationary content under the cursor after a keyboard selection.
+    if((touch || keyboardActive) && e.pointerType==='mouse') return;
     inspect(e.target);
   });
   root.addEventListener('pointermove',e=>{
-    if(touch && e.pointerType==='mouse' && (e.movementX || e.movementY)){
-      inputMode(false);
+    if((touch || keyboardActive) && e.pointerType==='mouse' && (e.movementX || e.movementY)){
+      keyboardActive=false;inputMode(false);
       inspect(e.target);
     }
   });
-  root.addEventListener('pointerdown',e=>{inputMode(e.pointerType==='touch');if(e.pointerType==='touch') inspect(e.target);});
+  root.addEventListener('pointerdown',e=>{keyboardActive=false;inputMode(e.pointerType==='touch');inspect(e.target);});
   root.addEventListener('focusin',e=>inspect(e.target));
-  return {clear,sync,activate,keyboard,inputMode};
+  root.addEventListener('click',e=>{
+    if(!playback.busy() || !(e.target instanceof Element) || !e.target.closest('.arena,.enemy-playback')) return;
+    e.preventDefault();e.stopImmediatePropagation();playback.skip();
+  },true);
+  root.addEventListener('change',e=>{
+    if(e.target instanceof HTMLInputElement && 'reduceMotion' in e.target.dataset && e.target.checked) playback.settleImmediately();
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) playback.settleImmediately();});
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{if(e.matches) playback.settleImmediately();});
+  return {clear,sync,activate,keyboard,enterKeyboardMode(){keyboardActive=true;inputMode(false);},busy:playback.busy,skip:playback.skip,
+    cancelPresentation:playback.cancelPresentation,restoreResult:playback.restoreResult,refreshPresentation:playback.refreshPresentation};
 }

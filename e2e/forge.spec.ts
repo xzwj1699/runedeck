@@ -1,3 +1,4 @@
+import { continueBattle } from './combatInput';
 import { test, expect } from './fixtures';
 
 test('从真实遭遇走到熔炉，确认融合预览并在下一战打出永久牌', async ({ page }) => {
@@ -13,6 +14,7 @@ test('从真实遭遇走到熔炉，确认融合预览并在下一战打出永�
   await expect(page.locator('[data-card="0"] strong')).toHaveText('回钩索');
   await page.keyboard.press('1');
   await page.keyboard.press('Enter');
+  await continueBattle(page,false);
   await expect(page.locator('[data-screen="reward"]')).toBeVisible();
   await page.locator('[data-reward="skip"]').click();
   await page.locator('[data-room-type="forge"]:enabled').click();
@@ -23,7 +25,7 @@ test('从真实遭遇走到熔炉，确认融合预览并在下一战打出永�
   await page.locator('[data-forge-input="catalyst"]').selectOption('4');
   const fusedName = '裂地·刻锋斩';
   await expect(preview).toHaveText(fusedName);
-  await expect(page.locator('.forge-preview')).toContainText('向外推 2 格');
+  await expect(page.locator('.forge-preview [data-card-body]')).toContainText('向外推 3 格');
   await page.keyboard.press('Tab');
   await page.keyboard.press('u');
   await expect(page.locator('.pile-list > div')).toHaveCount(10);
@@ -51,6 +53,7 @@ test('从真实遭遇走到熔炉，确认融合预览并在下一战打出永�
   await expect(page.locator('.trajectory line')).toHaveCount(1);
   await expect(page.locator('.aim-readout')).toContainText('斩杀');
   await page.keyboard.press('Enter');
+  await continueBattle(page,false);
   await expect(hybrid).toHaveCount(0);
   await expect(page.locator('main')).toHaveAttribute('data-screen','reward');
   await page.keyboard.press('u');

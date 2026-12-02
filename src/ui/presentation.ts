@@ -6,7 +6,7 @@ import { bossBeats, clearBossFeedback, reduceBossFeedback } from './bossFeedback
 import { GameAudio, type AudioSettings } from '../audio/controller';
 import type { SoundCue } from '../audio/sfx';
 import type { RunState } from '../engine/run/runState';
-import type { CombatEvent } from '../engine/types';
+import type { CombatEvent, Unit } from '../engine/types';
 import { cancelMotion } from './motion';
 
 const preferencesKey = 'runedeck.presentation.v1';
@@ -15,10 +15,13 @@ const reactionAudio: Record<string, SoundCue | undefined> = {
   MELT: 'melt', SUPERCONDUCT: 'shock', DETONATE: 'detonate', OVERLOAD: 'overload', SHATTER: 'shatter',
 };
 
-export function eventSounds(events: readonly CombatEvent[]): SoundCue[] {
+export function eventSounds(events: readonly CombatEvent[], units:readonly Unit[]=[]): SoundCue[] {
   const sounds = new Set<SoundCue>();
   for (const event of events) {
     if (event.kind === 'draw' || event.kind === 'phase' || event.kind === 'play') sounds.add(event.kind);
+    if (event.kind==='death' && units.some(u=>u.id===event.unitId && u.boss)) sounds.add('boss-shatter');
+    if (event.kind==='intent') sounds.add('enemy-cast');
+    if (event.kind==='afterimage' && event.detail==='strike') sounds.add('shadow-strike');
     if (event.kind === 'collision') {
       const cue=event.detail==='wall'?'wall-impact':event.detail==='unit'?'unit-impact':'collision';
       sounds.add(cue);

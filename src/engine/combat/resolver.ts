@@ -1,3 +1,4 @@
+import { emitTurnFrame, turnActor, type TurnObserver } from './turnSequence';
 import { directEffect, placeAfterimage, releaseAfterimages, rewind } from './afterimage';
 import { chronoCard, expireShards } from './bosses/chrono';
 import { afterBossCard, checkLaser, finishBossTurn, trackLaser } from './bosses/rules';
@@ -11,6 +12,7 @@ export { executeIntent } from './enemies/intents';
 import { processRelicEvents, triggerRelics } from '../relics/hooks';
 import { cells, legalCardTargets, manhattan } from '../cards/range';
 import { adaptCatalyst } from '../cards/fusion';
+import { forceBonus } from '../cards/pushBonus';
 import { dealCardAttack, runSigils } from '../cards/sigils';
 import type { Card, EffectStep, RangeSpec, TargetRule } from '../cards/types';
 import { attackAmount, blockAmount, moveSurcharge, neighbors, paintTile, turnEndTerrain, turnStartTerrain } from '../elements';
@@ -98,7 +100,7 @@ const effects: Record<EffectStep['kind'], EffectHandler> = {
   },
   MOVE: ctx => { if (chainAllowsCrossing(ctx.state,ctx.hero.pos,ctx.pos) && moveUnit(ctx.state, ctx.hero, ctx.pos)) afterMove(ctx); },
   PUSH: (ctx, effect) => {
-    if (ctx.target) resonantPush(ctx, ctx.target, effect.amount + Number(ctx.card.sigils.includes('FORCE')), effect.domino);
+    if (ctx.target) resonantPush(ctx, ctx.target, effect.amount + forceBonus(ctx.card.sigils), effect.domino);
   },
   PULL: (ctx, effect) => {
     if (!ctx.target) return;
@@ -191,8 +193,8 @@ export function playCard(state: CombatState, handIndex: number, pos: Pos): boole
 
 type IntentObserver = (enemy: Unit, hitHero: boolean) => void;
 
-export function endTurn(state: CombatState, observeIntent?: IntentObserver): void {
-  resolveEndTurn(state,observeIntent,true);
+export function endTurn(state: CombatState, observeIntent?: IntentObserver, observeTurn?:TurnObserver): void {
+  resolveEndTurn(state,observeIntent,true,observeTurn);
 }
 
 /** Simulate the enemy phase on a disposable clone without retaining another player checkpoint. */
@@ -200,12 +202,16 @@ export function forecastEndTurn(state: CombatState, observeIntent?: IntentObserv
   resolveEndTurn(state,observeIntent,false);
 }
 
-function resolveEndTurn(state: CombatState, observeIntent: IntentObserver|undefined, checkpoint:boolean): void {
+function resolveEndTurn(state: CombatState, observeIntent: IntentObserver|undefined, checkpoint:boolean, observeTurn?:TurnObserver): void {
   if (state.outcome !== 'active') return;
   const hero = getHero(state);
   const start = state.log.length;
   expireShards(state);
-  if (hero.hp <= 0) { refreshOutcome(state); return; }
+  if (hero.hp <= 0) {
+    refreshOutcome(state);
+    if(observeTurn) emitTurnFrame(observeTurn,'closing',state,start);
+    return;
+  }
   triggerRelics(state, 'onTurnEnd');
   state.playerAction = true;
   pulseConstructs(state);
@@ -218,11 +224,15 @@ function resolveEndTurn(state: CombatState, observeIntent: IntentObserver|undefi
   resolveAffixes(state, start);
   processRelicEvents(state, start);
   refreshOutcome(state);
-  if (state.outcome !== 'active') return;
+  if (state.outcome !== 'active') {
+    if(observeTurn) emitTurnFrame(observeTurn,'closing',state,start);
+    return;
+  }
   state.discardPile.push(...state.hand.filter(card => !card.sigils.includes('RETAIN')));
   state.hand = state.hand.filter(card => card.sigils.includes('RETAIN'));
   const enemies = state.units.filter(unit => unit.kind === 'enemy' && unit.hp > 0);
   for (const enemy of enemies) enemy.block = 0;
+  if(observeTurn) emitTurnFrame(observeTurn,'closing',state,start);
   for (const enemy of enemies) {
     if (enemy.hp <= 0) continue;
     const enemyStart = state.log.length;
@@ -232,6 +242,7 @@ function resolveEndTurn(state: CombatState, observeIntent: IntentObserver|undefi
     const paintsHero = observeIntent && (enemy.intent?.kind === 'paint' || enemy.intent?.kind === 'flood') &&
       intentTiles(state, enemy).some(pos => samePos(pos, hero.pos));
     if (enemy.hp > 0 && enemy.boss) finishBossTurn(state, enemy);
+    const actor=observeTurn && turnActor(state,enemy,hero.hp>0);
     if (hero.hp > 0) executeIntent(state, enemy);
     if (enemy.hp > 0) turnEndTerrain(state, enemy);
     resolveAffixes(state, enemyStart);
@@ -242,7 +253,10 @@ function resolveEndTurn(state: CombatState, observeIntent: IntentObserver|undefi
       observeIntent(enemy, hitHero);
     }
     refreshOutcome(state);
+    if(observeTurn) emitTurnFrame(observeTurn,'enemy',state,enemyStart,actor);
     if (state.outcome !== 'active') return;
   }
+  const openingStart=state.log.length;
   startTurn(state,checkpoint);
+  if(observeTurn) emitTurnFrame(observeTurn,'opening',state,openingStart);
 }

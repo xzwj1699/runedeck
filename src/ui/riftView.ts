@@ -2,6 +2,7 @@ import type { Text } from '../engine/types';
 import { riftKeys, type RiftKey } from '../engine/run/mapGen';
 import { availableNodes, canClaimKey, type RunState } from '../engine/run/runState';
 import { relicCatalog } from '../engine/relics/catalog';
+import { cardBody } from './resonanceView';
 import { cardArt } from './cardArt';
 import { cardName, printedCost, sigilList } from './handView';
 import { escape, tr, type Lang } from './i18n';
@@ -37,7 +38,7 @@ export function riftGate(run:RunState,lang:Lang,index:number|null):string {
   const t=tr(lang),cards=run.reward?.cards??[],card=index===null?undefined:cards[index];
   return `<section class="rift-gate"><h2>${t('三钥齐聚','Three keys gathered')}</h2><p>${t('可在此完成三幕远征，或带着战利品进入第四幕「弈界本源」，挑战裂隙主宰。','Complete the three-act expedition here, or take your rewards into Act IV, Origin of the Rift, to face the Rift Sovereign.')}</p>
     <label>${t('卡牌奖励','Card reward')}<select data-rift-card><option value="skip" ${!card?'selected':''}>${t('跳过选牌','Skip card')}</option>${cards.map((c,i)=>`<option value="${i}" ${i===index?'selected':''}>${escape(c.name[lang])} · ${printedCost(c)}</option>`).join('')}</select></label>
-    ${card?`<div class="rift-reward-preview" aria-live="polite">${cardArt(card)}<strong>${cardName(card,lang)}</strong>${rangeBadge(card,lang)}<small>${escape(card.description[lang])}</small>${sigilList(card,lang)}</div>`:''}
+    ${card?`<div class="rift-reward-preview" aria-live="polite">${cardArt(card)}<strong>${cardName(card,lang)}</strong>${rangeBadge(card,lang)}<small>${cardBody(card,lang)}</small>${sigilList(card,lang)}</div>`:''}
     <div class="rift-routes"><button data-ending="standard">${t('领取奖励，三幕凯旋','Claim rewards and finish Act III')}</button><button data-ending="rift" class="primary">${t('领取奖励，开启第四幕','Claim rewards and open Act IV')}</button></div></section>`;
 }
 export function riftMap(run:RunState,lang:Lang):string {

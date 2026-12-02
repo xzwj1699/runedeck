@@ -1,0 +1,33 @@
+.arena { position:relative }
+.battle-epilogue { position:absolute;inset:0;z-index:9;display:grid;place-items:center;overflow:auto;
+  padding:8px;background:linear-gradient(90deg,#0c17164f,#0e1b1b96,#0d18174f);animation:rd-epilogue-in 180ms ease-out both }
+.epilogue-card { background:linear-gradient(145deg,#152a28ee,#152622e8);border:1px solid #b6a46e;border-radius:5px;
+  text-align:center;color:#f4e4b9;padding:clamp(6px,1.5vw,22px) clamp(15px,3vw,42px);max-width:94%;box-shadow:0 6px 28px #172523a6 }
+.epilogue-card>i { color:#e8c881;font-size:clamp(17px,2vw,31px);line-height:1 }
+.epilogue-card h2 { font:600 clamp(24px,3.4vw,46px)/1.08 Georgia,'Songti SC',serif;color:#f8e9c4;margin:2px 0 6px }
+.epilogue-card p { font-size:clamp(11px,1.1vw,14px);margin:4px 0 8px;color:#decfa7;line-height:1.4 }
+.epilogue-card .epilogue-highlights { color:#b4ddd6;max-width:36ch;margin-inline:auto }
+.epilogue-card button {min-height:36px}
+[data-battle-result=defeat] .epilogue-card {border-color:#b99087;background:linear-gradient(140deg,#302023ed,#211a1ce8)}
+.enemy-playback,.turn-report { position:relative;margin:5px 0 8px;padding:7px 10px;font-size:12px;color:var(--ink,#e6dcc9);
+  border:1px solid #a88c696b;border-radius:4px;background:var(--panel,#273631) }
+.enemy-playback { position:absolute;inset:4px 8px auto;z-index:5;height:40px;margin:0;padding:3px 8px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;background:#253029ef }
+.enemy-playback [role=status] { min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  overflow:hidden;line-height:16px }
+.enemy-playback button {white-space:nowrap;padding:4px 10px}
+.turn-report ol {margin:5px 0 0;padding-inline-start:18px}
+.turn-report summary {cursor:pointer}
+.tile[data-beat-source],.enemy-row[data-beat-actor]{outline:2px solid #f4b06e;outline-offset:-2px}
+.tile[data-beat-target]{box-shadow:inset 0 0 0 2px #efbb775c}
+.tile[data-beat-friendly]{outline:2px dashed #ffae7a;outline-offset:-4px}
+.enemy-beam{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;z-index:4;overflow:visible}
+.enemy-beam line{stroke:#ffe1a4;stroke-width:2;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 2px #d37543);animation:rd-beam 230ms ease-out both}
+[data-impact-continuation]{position:absolute;bottom:8px;right:8px;z-index:8}
+/* A lethal sweep stays visible throughout its first beat while the continue control is available. */
+.arena:has([data-impact-continuation]) .enemy-beam line{animation:rd-last-beam 620ms ease-out both}
+@keyframes rd-last-beam{0%{opacity:.2}15%,45%{opacity:1}100%{opacity:.25}}
+@keyframes rd-beam{0%{opacity:.15}25%{opacity:1}100%{opacity:.12}}
+@keyframes rd-epilogue-in{from{opacity:0}to{opacity:1}}
+.reduce-motion .battle-epilogue{animation-duration:100ms}
+@media(prefers-reduced-motion:reduce){.battle-epilogue{animation-duration:100ms}}

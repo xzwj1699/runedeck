@@ -34,12 +34,16 @@ Open the address printed by Vite. Choose **New expedition**, or enter a numeric 
 | `C` | 浏览腰带，方向键选槽，`Enter` 瞄准，再确认使用 | Browse belt slots, aim with Enter, then confirm |
 | `F1` / `F2` / `F3` | 直接瞄准对应符石。Mac 功能键被系统占用时可用 `C` | Aim a charm directly. Use `C` on Macs with system function keys |
 | `0` / `-` | 「深谋广握」下选第十、十一张手牌 | Select hand slots ten and eleven with Deep Hand |
-| `E` | 结束回合，执行敌方预告 | End the turn and resolve enemy intents |
+| `E` | 结束回合，逐个观看敌人行动 | End the turn and watch each enemy act |
 | `U` | 打开或关闭牌堆，可切换牌组、抽牌堆和弃牌堆 | Open or close the deck inspector and choose a pile |
 
 未选牌时，用 `Tab` 聚焦棋盘，再按方向键逐格查看地形与敌方威胁。触屏上先点手牌，轻点目标格查看预览，再点同一格确认。With no card selected, tab to the board and use the arrows to inspect tiles and threats. On touchscreens, select a card, tap a tile to preview it, then tap the same tile to commit.
 
 **试一手 / Try a push.** 输入种子 `9`，选择阵纹剑士，进入第一场战斗。按 `2` 选「裂地猛推」，再按 `D` 免费步移到 C2。盾甲蛮兵将从 D2 移到 E2，经过尖刺并撞墙，共损失 13 点生命。按 `Enter` 结算。Choose seed `9`, start as the Vanguard, enter the first room, press `2` to select Tremor Shove, then `D` to step into range at C2. The preview shows the Shield Brute moving from D2 to E2 and losing 13 HP to the hit, spikes and wall. Press `Enter` to play it.
+
+**结束一场战斗 / Ending a battle.** 按 `E` 后，棋盘会依次标出每名敌人的移动、攻击与误伤。按 `Enter`、`Space` 或点棋盘可以跳过。最后一击落定后，胜利或陨落浮层会列出用了几回合、最高连击和本场触发的破防或反应。再次确认即可领取战利品或查看结算。终局棋盘在演出开始前就已存档。设置中的「减少动态效果」可直接显示结果。
+
+Press `E` to watch each enemy move or attack. Press `Enter`, `Space`, or tap the board to skip. After the final hit, the board shows turns played, peak combo and any boss breaks or elemental reactions. Confirm to claim spoils or view the result. You can refresh during the final hit and resume at this prompt. Reduced motion shows the outcome immediately.
 
 ## 玩法 · Field guide
 
@@ -48,7 +52,7 @@ Open the address printed by Vite. Choose **New expedition**, or enter a numeric 
 | 英雄 / Heroes | 阵纹剑士擅长推撞与格挡。元素织者通过改变地形触发反应。秘术机关师架设炮台、推送爆裂核心。时序影刃留下残影以复刻攻击或回溯。 | The Vanguard pushes and blocks, the Elementalist primes terrain for reactions, the Artificer deploys turrets and explosive cores, and the Chronoblade repeats attacks or rewinds through afterimages. |
 | 棋盘 / Board | 撞墙基础伤害为 4，单位相撞时双方各受 5 点伤害。冰面或冰缓会让碰撞伤害翻倍。聚焦敌人查看预告，再用位移改变其命中对象。 | Wall impacts deal 4 base damage. A collision between units deals 5 to each. Ice or Chill doubles the impact. Inspect an enemy's intent, then move pieces to change who it hits. |
 | 预览 / Preview | 选牌和目标后，引擎复制当前状态并模拟整次出牌，显示血量、格挡、位移、碰撞、反应与击杀。 | The preview resolves the entire play on a copy of the current state. Check health, block, destination, impacts, reactions and lethal hits before committing. |
-| 熔炉 / Forge | 主牌决定瞄准射程，副牌一般随后结算。两张素材永久合成一张牌，普通牌有两枚印记槽，传奇牌有三枚。 | The base sets the aiming range. The catalyst usually resolves second. Two materials become one permanent hybrid. Standard cards hold two distinct sigils, mythic cards three. |
+| 熔炉 / Forge | 主牌决定瞄准射程，副牌一般随后结算。互换主副可对照最终数值、印记和后续目标。两张素材永久合成一张牌，普通牌有两枚印记槽，传奇牌有三枚。 | The base sets the aiming range. The catalyst usually resolves second. Swap materials to compare the final numbers, sigils and follow-up targets. Two materials become one permanent hybrid. Standard cards hold two distinct sigils, mythic cards three. |
 | 远征 / Expedition | 在战斗、商店、事件、营地和熔炉间选路。四职业各 36 张专属牌，另有 12 张中立牌、72 件遗物、20 种符石与 12 种印记。 | Choose a route through battles, shops, events, camps and forges. The card pool spans 156 base cards across four hero sets and the neutral pool, with 72 relics, 20 charms and 12 sigils. |
 | 挑战 / Challenges | 每日挑战用本地日期决定种子与两项变律，成绩保存在本机。通关第三幕可为该职业解锁下一阶进阶，最高十阶。 | Each local calendar date sets a seed and two daily modifiers. Scores stay in the browser. Clear Act III to unlock the next Ascension for that hero, up to 10. |
 

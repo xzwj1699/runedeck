@@ -1,3 +1,4 @@
+import { continueBattle } from './combatInput';
 import { test,expect } from './fixtures';
 import { activate,submitCombatInput } from './combatInput';
 import { savedRun, restore } from './runHelpers';
@@ -22,6 +23,9 @@ test('大师残局独立续玩、重试与图鉴最佳行动数',async({page},in
     const route=solvePuzzle(id)!;
     if(id==='p01'){
       await submitCombatInput(page,{kind:'end'},touch);
+      await expect(page.locator('[data-battle-result]')).toBeVisible();
+      await page.reload();
+      await continueBattle(page,touch);
       await expect(page.locator('[data-puzzle-result="failed"]')).toBeVisible();
       await activate(page.locator('[data-puzzle-retry]'),touch);
     }
@@ -34,6 +38,7 @@ test('大师残局独立续玩、重试与图鉴最佳行动数',async({page},in
         await expect(page.locator('main')).toHaveAttribute('data-screen','puzzle');
       }
     }
+    await continueBattle(page,touch);
     await expect(page.locator('[data-puzzle-result="won"]')).toBeVisible();
     await activate(page.locator('[data-puzzle-list]'),touch);
   }

@@ -1,5 +1,6 @@
 import { damage, damageScale, push, toward, unitAt } from '../grid';
 import { addStatus, detonatePoison, neighbors, paintTile, visitConduit } from '../elements';
+import { frostRamBonus } from '../cards/pushBonus';
 import { manhattan } from '../cards/range';
 import type { SigilContext } from '../cards/sigils';
 import type { ResonanceId } from '../cards/resonances';
@@ -54,7 +55,7 @@ export function resonantPush(ctx: ResonantContext, unit: Unit, distance: number,
   if (f?.id === 'frost-ram') {
     announce(ctx);
     addStatus(unit, 'chill', f.mythic ? 2 : 1);
-    if (f.mythic) distance++;
+    distance+=frostRamBonus(f.id,f.mythic);
   }
   const start = state.log.length;
   push(state, unit, toward(hero.pos, unit.pos), distance, domino);

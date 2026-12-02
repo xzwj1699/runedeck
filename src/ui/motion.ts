@@ -9,13 +9,13 @@ import './motion.css';
 
 interface Point { x: number; y: number }
 interface Cell extends Point { width: number; height: number }
-type Piece = Pick<Unit, 'id' | 'templateId' | 'kind' | 'pos'>;
+type Piece = Pick<Unit, 'id' | 'templateId' | 'kind' | 'pos' | 'boss'>;
 export interface MotionSnapshot {
   root: HTMLElement;
   units: Piece[];
   source?: Point;
 }
-export type CueKind = 'launch' | 'move' | 'impact' | 'burst' | 'damage' | 'block' | 'phase' | 'afterimage';
+export type CueKind = 'launch' | 'move' | 'impact' | 'burst' | 'damage' | 'block' | 'phase' | 'afterimage' | 'boss-death';
 export interface Cue {
   kind: CueKind;
   pos: Pos;
@@ -41,7 +41,7 @@ export function captureMotion(root: HTMLElement, state: CombatState, handIndex?:
   const hand = handIndex === undefined ? undefined : root.querySelector<HTMLElement>(`[data-card="${handIndex}"]`)?.getBoundingClientRect();
   return {
     root, source: hand && { x: hand.left + hand.width / 2, y: hand.top + hand.height / 2 },
-    units: state.units.filter(u => u.hp > 0).map(({ id, templateId, kind, pos }) => ({ id, templateId, kind, pos: { ...pos } })),
+    units: state.units.filter(u => u.hp > 0).map(({ id, templateId, kind, pos, boss }) => ({ id, templateId, kind, pos: { ...pos }, boss })),
   };
 }
 
@@ -61,6 +61,7 @@ export function motionCues(events: readonly CombatEvent[], units: readonly Piece
     if (e.kind === 'reaction') cues.push({ ...common, kind:'burst' });
     if ((e.kind === 'block' || e.kind === 'damage') && e.amount) cues.push({ ...common, kind:e.kind });
     if (e.kind === 'afterimage') cues.push({...common,kind:'afterimage',from:e.from});
+    if (e.kind === 'death' && units.some(u=>u.id===e.unitId && u.boss)) cues.push({...common,kind:'boss-death'});
     if (e.kind === 'phase') cues.push({ ...common, kind:'phase' });
   }
   return cues;
@@ -139,10 +140,13 @@ function burst(layer: HTMLElement, pos: Point, color: string, delay: number, cou
   }
 }
 
-export function playMotion(snapshot: MotionSnapshot, events: readonly CombatEvent[], lang: Lang, manualReduced: boolean): void {
+export function playMotion(snapshot: MotionSnapshot, events: readonly CombatEvent[], lang: Lang, manualReduced: boolean, mode:'normal'|'beat'|'final'='normal', paintSettled?:()=>void): void {
   cancelMotion();
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
   const cues = motionCues(events,snapshot.units,reduceMotion(manualReduced,media.matches));
+  // The caller retains the arena and grid nodes. Patch their contents before measuring reflowed impact cells
+  // and hiding the actual arriving piece behind its in-flight double.
+  paintSettled?.();
   if (!cues.length) return;
   // The non-modal entrance card can collapse and mobile targeting can reflow the board.
   // Present impacts on the newly rendered cells while retaining the original hand and unit positions.
@@ -150,14 +154,16 @@ export function playMotion(snapshot: MotionSnapshot, events: readonly CombatEven
   if (!layout.cells.size) return;
   const layer = document.createElement('div');
   layer.className = 'motion-layer';
+  layer.setAttribute('data-motion-mode',mode);
   layer.setAttribute('aria-hidden','true');
   layer.inert = true;
   (snapshot.root.closest('dialog') ?? document.body).append(layer);
   const hidden: HTMLElement[] = [];
   const animations: Animation[] = [];
   const arena = snapshot.root.querySelector<HTMLElement>('.arena');
-  const beat = Math.min(58,360 / cues.length);
-  const lead = cues[0].kind === 'launch' ? 132 : 0;
+  const windowMs=mode==='beat'?60:mode==='final'?170:360;
+  const beat = Math.min(58,windowMs / cues.length);
+  const lead = cues[0].kind === 'launch' ? mode==='final'?75:132 : 0;
   const routes = new Map<string,{cues:Cue[];first:number;last:number}>();
   const offsets = new Map<number,number>();
   cues.forEach((cue,i)=>{
@@ -169,6 +175,22 @@ export function playMotion(snapshot: MotionSnapshot, events: readonly CombatEven
       const route = routes.get(cue.id);
       if (route) { route.cues.push(cue); route.last = i; }
       else routes.set(cue.id,{cues:[cue],first:i,last:i});
+      return;
+    }
+    if(cue.kind==='boss-death'){
+      const piece=snapshot.units.find(u=>u.id===cue.id);
+      if(piece){
+        const shards=place(layer,'motion-boss-shards',p);
+        shards.setAttribute('data-boss-shatter',piece.templateId);
+        shards.style.width=Math.min(layout.cells.get(cellIndex(cue.pos))!.width*.75,92)+'px';
+        shards.style.setProperty('--impact-delay',delay+'ms');
+        for(let i=0;i<4;i++){
+          const shard=document.createElement('i');
+          shard.innerHTML=tokenArt(piece.templateId,false);
+          shards.append(shard);
+        }
+      }
+      burst(layer,p,'#ffe5a4',delay,12);
       return;
     }
     if (cue.kind === 'impact') {
@@ -210,7 +232,8 @@ export function playMotion(snapshot: MotionSnapshot, events: readonly CombatEven
     const unit = snapshot.units.find(u => u.id === id);
     if (unit) slide(layer,layout,unit,route.cues,lead+route.first*beat,160+(route.last-route.first)*beat,hidden);
   }
-  const timer = window.setTimeout(cancelMotion,lead+360+720);
+  const lifetime=mode==='beat'?250:mode==='final'?665:lead+360+720;
+  const timer = window.setTimeout(cancelMotion,lifetime);
   cleanup = () => {
     window.clearTimeout(timer);
     media.removeEventListener('change',cancelMotion);

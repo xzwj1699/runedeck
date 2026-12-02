@@ -1,3 +1,4 @@
+import { activeResonance,cardRulesText } from '../src/ui/cardRules';
 import { expect, test, type Locator, type Page } from './fixtures';
 import { firstBranch, restore, savedRun } from './runHelpers';
 import { nextBotAction, applyBotAction } from '../src/engine/ai/bot';
@@ -76,10 +77,10 @@ test('互换主副改变金色共鸣，成品可跨幕升华、刻入第三印�
   const power=fuseCards(root.deck[shove],root.deck[pull],'power');
   const printed=fuseCards(root.deck[shove],root.deck[pull],'discount');
   await expect(page.locator('[data-refinement="power"]')).toHaveAttribute('aria-pressed','true');
-  await expect(work.locator('.forge-values')).toContainText('伤害 '+power.effects[0].amount);
+  await expect(work.locator('.forge-values')).toContainText(cardRulesText(power,'zh'));
   await activate(page.locator('[data-refinement="discount"]'),touch);
   await expect(work.locator('.cost')).toHaveText(String(printed.cost));
-  await expect(work.locator('.forge-values')).toContainText('伤害 '+printed.effects[0].amount);
+  await expect(work.locator('.forge-values')).toContainText(cardRulesText(printed,'zh'));
   await expect(page.locator('[data-forge-result]')).toHaveText(printed.name.zh);
   expect((await savedRun(page)).deck).toEqual(root.deck);
   await activate(page.locator('[data-forge-confirm]'),touch);
@@ -91,7 +92,8 @@ test('互换主副改变金色共鸣，成品可跨幕升华、刻入第三印�
   await activate(page.locator('[data-forge-confirm]'),touch);
   run=await savedRun(page);
   expect(run.deck[index].sigils).toHaveLength(2);
-  await activate(page.locator('[data-leave]'),touch);
+  await expect(page.locator('main')).toHaveAttribute('data-screen','map');
+  await expect(page.locator('[data-room-receipt="imprint"]')).toContainText(printed.name.zh);
   const act2=nextAncientForge(await savedRun(page),2);
   expect(act2.visited.length).toBeGreaterThanOrEqual(13);
   await enterForge(page,act2,true,touch);
@@ -101,7 +103,7 @@ test('互换主副改变金色共鸣，成品可跨幕升华、刻入第三印�
   const mythic=elevateCard(material),recipe=resonanceCatalog[mythic.resonance!];
   await base.selectOption(String(act2.deck.indexOf(material)));
   await expect(page.locator('[data-forge-result]')).toHaveText(mythic.name.zh);
-  await expect(work).toContainText(recipe.mythic.zh);
+  await expect(work).toContainText(activeResonance(mythic)!.zh);
   await expect(work).toContainText('传奇印记槽 · 2/3');
   expect((await savedRun(page)).mythicUsed).toBeFalsy();
   await activate(page.locator('[data-forge-confirm]'),touch);
@@ -138,7 +140,7 @@ test('互换主副改变金色共鸣，成品可跨幕升华、刻入第三印�
   for(const id of collected.sigils) await expect(hall).toContainText(sigils[id].name.zh);
   await activate(page.locator('[data-book-lang]'),touch);
   await expect(hall).toContainText(collected.name.en);
-  await expect(hall).toContainText(recipe.mythic.en);
+  await expect(hall).toContainText(activeResonance(mythic)!.en);
   await activate(page.locator('[data-book-lang]'),touch);
   await activate(page.locator('[data-close]'),touch);
   await activate(page.locator('[data-leave]'),touch);

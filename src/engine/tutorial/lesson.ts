@@ -2,6 +2,7 @@ import { cardCatalog } from '../cards/catalog';
 import { fuseCards } from '../cards/fusion';
 import { copyCard } from '../cards/types';
 import { enemyCatalog,makeEnemy } from '../combat/enemies/catalog';
+import type { TurnObserver } from '../combat/turnSequence';
 import { applyCombatInput,isCombatInput,type CombatInput } from '../combat/input';
 import { validTargets } from '../combat/resolver';
 import { createCombat,type CombatState } from '../combat/state';
@@ -50,7 +51,7 @@ export function retryLesson(lesson:Lesson):Lesson{
   return startLesson(lesson.phase==='walk'?'walk':lesson.phase==='shove'?'shove':'forge');
 }
 
-export function actInLesson(lesson:Lesson,input:LessonInput):boolean {
+export function actInLesson(lesson:Lesson,input:LessonInput,observe?:TurnObserver):boolean {
   if(lesson.phase==='complete') return false;
   if(input.kind==='swap-materials' || input.kind==='fuse-materials'){
     if(lesson.phase!=='forge') return false;
@@ -64,7 +65,7 @@ export function actInLesson(lesson:Lesson,input:LessonInput):boolean {
   }else{
     if(lesson.phase==='forge' || !isCombatInput(input)) return false;
     const state=lesson.battle,from=state.log.length;
-    if(!applyCombatInput(state,input)) return false;
+    if(!applyCombatInput(state,input,observe)) return false;
     const fresh=state.log.slice(from),foe=state.units.find(u=>u.id==='training-raider')!;
     if(lesson.phase==='walk' && input.kind==='step'){
       const index=state.hand.findIndex(c=>c.id==='shove');

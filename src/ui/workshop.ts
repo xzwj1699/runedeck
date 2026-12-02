@@ -125,5 +125,5 @@ export function createWorkshop(root:HTMLElement,lang:()=>Lang,redraw:()=>void) {
     return true;
   }
   return {open(){active=true;model.open();},leave(){active=false;model.leave();},view:()=>workshopView(model.data,selected,species,card,lang()),
-    state:model.state,commit:model.commit,click};
+    state:model.state,pending:model.pending,acknowledge:model.acknowledge,commit:model.commit,click};
 }

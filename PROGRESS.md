@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Current release** · M1–M23 已全部完成。
+- **Current release** · M1–M24 已全部完成。
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -31,6 +31,7 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 21** · 战术符石腰带
 - [x] **Milestone 22** · 自定义远征、残局工坊与微教程
 - [x] **Milestone 23** · 平衡、混沌与双视口发布回归
+- [x] **Milestone 24** · 战斗终结定格、逐怪演绎、熔炉对比与房间收尾
 
 ## Changelog & Metrics
 - *Scaffold initialized*: Vite + TypeScript (dual strict `tsconfig.json` & DOM-free `tsconfig.engine.json`) + Vitest + seeded PRNG baseline.
@@ -308,3 +309,20 @@ M22 提交为 `7472836`。发布基准按四职业、路线、进阶和种子逐
 - 最终依次执行 `npm run typecheck`、`npm test`、`npm run build`、`npm run bench:balance`、`npm run test:e2e`，全部以 0 退出。双重严格 TypeScript 检查覆盖纯 ECMAScript 引擎。99 文件共 1,034 项 Vitest 全部通过，应用、引擎、脚本和测试源文件均短于 400 行。四阶段分别独立提交于 main。
 
 本阶段提交可用 `git log -1 --format=%h --grep='^test: verify release balance, deterministic resets and production Chrome$'` 定位。
+
+### M24 · 战斗终结演出与房间收尾
+
+上一阶段 M23 提交为 `b0f47ce`。本阶段提交可通过 `git log -1 --format=%h --grep='^feat: stage battle endings and clarify forge outcomes$'` 定位。
+
+- **战斗收尾。** 普通、精英、首领、残局、工坊与教程都在战斗输入结算后保存终局。最后一击在原棋盘播放，650 毫秒后出现胜利或陨落结语，显示实际回合、最高单回合连击与日志中的反应及破防。Enter、Space 和点击均可提前继续。生产浏览器在第 649 和 650 毫秒分别检查棋盘身份、首领碎裂与按钮焦点，核对刷新前后的战斗、战利品与存档。
+- **敌方回合。** 无头引擎可选地输出行动前的意图位置与行动后的棋盘。AI、预览与回放继续共用原结算路径。每拍 250 毫秒，射线、误伤和伤害均来自实际行动；可回看本回合记录。减少动态时即时结算。实测从手机页底结束回合会先露出整块棋盘，展开 639 字战报后换怪也保持滚动位置。跨画面过渡为 200 毫秒。
+- **熔炉与房间。** 同射程的裂地猛推与刻锋斩正序先打 6 点穿甲并推 2 格，副段可取得移动后仍合法的目标；换序先打 9 点，再对合法副目标打 4 点并推 3 格。成品牌面、牌组和重新读档均使用精炼后的数值。回图横幅记录卡名、费用／格挡变化、回复前后生命或钥匙数量。远古熔炉仍有合法升华时可以留驻，旧档中已耗尽的熔炉也会返回星图。
+- **牌桌可读性。** 射程外提示只列距离，接敌落点单独显示。桌面与手机各预留 112 和 124 像素，在中英文、长意图与三个读数同时出现时，Chrome 逐行检查文本边界。选牌前后棋盘和手牌的文档坐标均相差 0 像素。
+
+**验收记录。** 双重严格 TypeScript 检查与生产构建通过，所有应用、引擎、脚本及测试源文件均少于 400 行。106 个测试文件共 1,082 项 Vitest 通过，较 M23 净增 48 项。5,000 回合确定性混沌复算的 25,330 个输入全部吻合，包含 895 次回溯。
+
+Google Chrome 147.0.7727.56 的生产版 E2E 在 1440×900 桌面与 390×844 触屏模拟各通过 54 项，合计 108/108，零重试。游戏流程中未发现控制台报错、页面异常、HTTP 错误、外部素材请求或横向布局溢出。新覆盖还包括敌方友伤、提前点击或按键继续、减弱动态、工坊和教程终局刷新、锻造横幅打开牌组并返回原焦点，以及两栏相同配方的零差异高亮。
+
+四职业 400 局 AI 远征全部正常终局。标准路线 A0、A5、A10 分别胜 197/200、38/40、28/40。三钥路线分别胜 40/40、39/40、24/40。1,296 场首领战中有 1,090 场触发反制，首回合击杀为 0，四类循环护栏触发数均为 0。
+
+最终依次执行 `npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e` 和 `npm run bench:balance`，退出码全部为 0。针对 390px 下切换语言再用键盘查看敌方意图的回归，另独立连续复测 5/5 通过。

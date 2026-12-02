@@ -1,3 +1,4 @@
+import { activeResonance,cardRulesText,effectText } from './cardRules';
 import { describe,expect,it } from 'vitest';
 import { cardCatalog } from '../engine/cards/catalog';
 import { elevateCard, fuseCards, imprintCard } from '../engine/cards/fusion';
@@ -32,11 +33,11 @@ describe('forge order and refinements',()=>{
       const [current,other]=reverseHtml.split('data-forge-order="reverse"');
       expect(current).toContain('data-forge-swap');
       expect(current).toContain('data-range="MELEE"');
-      expect(current).toContain(shove.description[lang]);
+      expect(current).toContain(effectText(reverse,reverse.effects[0],lang));
       expect(current).toContain(sigils[reverse.sigils[0]].name[lang]);
       expect(current).toContain(resonanceCatalog['shadow-step'].name[lang]);
       expect(other).toContain('data-range="HERO_ROW"');
-      expect(other).toContain(pull.description[lang]);
+      expect(other).toContain(effectText(original,original.effects[0],lang));
       expect(other).toContain(sigils[original.sigils[0]].name[lang]);
       expect(other).toContain(resonanceCatalog['hook-execution'].name[lang]);
       expect(reverseHtml).toContain('data-forge-result>'+reverse.name[lang]+'</strong>');
@@ -49,7 +50,7 @@ describe('forge order and refinements',()=>{
     const html=roomView(run,'en',choice);
     expect(html).toContain('data-refinement="'+refinement+'" aria-pressed="true"');
     expect(html).toContain('<span class="cost">'+result.cost+'</span>');
-    expect(html).toContain('Base effects · Damage '+result.effects[0].amount);
+    expect(html).toContain(cardRulesText(result,'en'));
     expect(run.deck).toHaveLength(2);
     expect(forgeFuse(run,0,1,refinement)).toBe(true);
     expect(run.deck).toEqual([result]);
@@ -69,7 +70,7 @@ describe('mythic elevation and the local recipe journal',()=>{
       expect(choice.mode).toBe('mythic');
       const html=roomView(run,'zh',choice),output=elevateCard(card);
       expect(html).toContain(output.name.zh);
-      expect(html).toContain(resonanceCatalog['hook-execution'].mythic.zh);
+      expect(html).toContain(activeResonance(output)!.zh);
       expect(html).toContain('传奇印记槽 · 1/3');
       expect(run.mythicUsed).toBeFalsy();
     }

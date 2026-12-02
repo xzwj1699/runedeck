@@ -1,6 +1,6 @@
 import type { Card } from '../engine/cards/types';
 import { cardRange, meleeReach, rangeDescription, rangeNames } from '../engine/cards/range';
-import { freeStepCost, freeStepTargets, type FreeStepPreview } from '../engine/combat/freeStep';
+import { freeStepCost, freeStepTargets, type FreeStepPreview,type StepReach } from '../engine/combat/freeStep';
 import { getHero, type CombatState } from '../engine/combat/state';
 import { tileNames } from '../engine/elements';
 import { samePos, step, WIDTH } from '../engine/grid';
@@ -56,4 +56,14 @@ export function outOfRangeText(state:CombatState,pos:Pos,lang:Lang):string {
   const hero=getHero(state);
   const distance=Math.abs(hero.pos.x-pos.x)+Math.abs(hero.pos.y-pos.y);
   return tr(lang)('超出射程（当前距离 '+distance+'）','Out of range (current distance '+distance+')');
+}
+
+export function approachReadout(options:readonly StepReach[],aim:{kind:'step'|'cast'|'outside';pos:Pos}|undefined,lang:Lang):string {
+  const routes=options.flatMap(({step,targets})=>{
+    if(aim?.kind==='step' && !samePos(step,aim.pos)) return [];
+    const hits=aim?.kind==='outside'?targets.filter(p=>samePos(p,aim.pos)):targets;
+    return hits.length?[coord(step)+' → '+hits.map(coord).join(', ')]:[];
+  });
+  if(!routes.length) return '';
+  return tr(lang)('步移格 → 可命中目标','Step → reachable foe')+' · '+routes.join(' / ');
 }

@@ -1,3 +1,4 @@
+import { continueBattle } from './combatInput';
 import { test,expect } from './fixtures';
 import { activate,submitCombatInput } from './combatInput';
 import { defaultWorkshop,verifyWorkshop,workshopBudgets } from '../src/engine/puzzles/workshop';
@@ -44,6 +45,9 @@ test('RP1 后台深搜可取消，恢复旧稿后重新验题，刷新续解五�
   await page.reload();
   await expect(page.locator('[data-cell="4"] [data-unit="hero"]')).toBeVisible();
   for(const input of solution.actions.slice(1)) await submitCombatInput(page,input,touch);
+  await expect(page.locator('[data-battle-result]')).toBeVisible();
+  await page.reload();
+  await continueBattle(page,touch);
   const end=page.locator('[data-ws-result="won"]');
   await expect(end).toContainText('本次行动 5');
   await expect(end).toContainText('最短解 5');

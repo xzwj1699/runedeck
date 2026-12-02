@@ -1,3 +1,4 @@
+import { continueBattle } from './combatInput';
 import { expect, test, type Locator, type Page } from './fixtures';
 import { restore, savedRun } from './runHelpers';
 import { walkRift } from '../test-support/riftWalk';
@@ -31,6 +32,7 @@ async function winDuel(page:Page,touch:boolean) {
   let plays=0, lastTurn=0, finisherPreview=false;
   for (let i=0;i<150;i++) {
     const run = await savedRun(page), c=run.combat;
+    if(c && c.outcome!=='active'){expect(c.outcome).toBe('victory');await continueBattle(page,touch);continue;}
     if (!c) {
       expect([run.phase,run.act,run.visited.length]).toEqual(['victory',4,37]);
       expect(lastTurn).toBeGreaterThanOrEqual(3);
@@ -45,6 +47,7 @@ async function winDuel(page:Page,touch:boolean) {
       expect(action.guarded).toBe(false);
       if (touch) await page.locator('[data-end]').tap();
       else await page.keyboard.press('e');
+      await expect(page.locator('[data-enemy-sequence]')).toHaveCount(0);
       plays=0;
     } else if (action.kind==='step') {
       const at=getHero(c).pos;

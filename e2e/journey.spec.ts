@@ -1,3 +1,4 @@
+import { continueBattle } from './combatInput';
 import type { Page } from 'playwright/test';
 import { test, expect } from './fixtures';
 import { firstBranch, restore, savedRun } from './runHelpers';
@@ -235,6 +236,7 @@ test('a keyboard finisher defeats the Act III boss, records a victory and unlock
   await expect(page.locator('.aim-readout')).toContainText('斩杀');
   await expect(page.locator('.tile.aim')).toHaveAttribute('data-cell',String(action.pos.x+action.pos.y*5));
   await page.keyboard.press('Enter');
+  await continueBattle(page,false);
   await expect(page.locator('main')).toHaveAttribute('data-screen','reward');
   await page.locator('[data-reward="skip"]').focus();
   await page.keyboard.press('Enter');

@@ -1,5 +1,6 @@
 import { modeRecords } from './puzzleView';
-import { resonanceHall } from './resonanceView';
+import { sigilList } from './handView';
+import { cardBody,resonanceHall } from './resonanceView';
 import { cardCatalog } from '../engine/cards/catalog';
 import { rangeBadge } from './spatialView';
 import { achievements } from '../engine/meta/achievements';
@@ -26,7 +27,7 @@ function encyclopedia(profile:Profile,lang:Lang,query:string,category:CodexCateg
     <div data-codex-results><small class="codex-count" role="status">${entries.length} ${t('项','entries')} · ${entries.filter(e=>seen.has(e.key)).length} ${t('已发现','discovered')}</small>
     <div class="codex-entries">${entries.length ? entries.map(e=>{
       const card=e.category==='card'?cardCatalog.get(e.id):undefined;
-      return `<details ${card?'data-school="'+card.hero+'" ':''}data-entry="${escape(e.key)}"><summary><span class="discovery-dot ${seen.has(e.key)?'seen':''}" aria-hidden="true"></span><strong>${escape(e.name[lang])}</strong>${card ? rangeBadge(card,lang) : ''}<small>${names[e.category][lang]} · ${seen.has(e.key)?t('已发现','Discovered'):t('未发现','Undiscovered')}</small></summary><p>${escape(e.description[lang])}</p></details>`;}).join('') : `<p>${t('没有匹配的条目。','No matching entries.')}</p>`}</div></div>`;
+      return `<details ${card?'data-school="'+card.hero+'" ':''}data-entry="${escape(e.key)}"><summary><span class="discovery-dot ${seen.has(e.key)?'seen':''}" aria-hidden="true"></span><strong>${escape(e.name[lang])}</strong>${card ? rangeBadge(card,lang) : ''}<small>${names[e.category][lang]} · ${seen.has(e.key)?t('已发现','Discovered'):t('未发现','Undiscovered')}</small></summary><p>${card?cardBody(card,lang)+sigilList(card,lang):escape(e.description[lang])}</p></details>`;}).join('') : `<p>${t('没有匹配的条目。','No matching entries.')}</p>`}</div></div>`;
 }
 function achievementWall(profile:Profile,lang:Lang):string {
   const t=tr(lang);

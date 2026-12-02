@@ -38,6 +38,7 @@ async function confirm(page:Page,pos:Pos,touch:boolean) {
 async function finishTurn(page:Page,touch:boolean) {
   if(touch) await page.locator('[data-end]').tap();
   else await page.keyboard.press('e');
+  await expect(page.locator('[data-enemy-sequence]')).toHaveCount(0);
 }
 
 async function inspectLaw(page:Page,example:BossExample,touch:boolean) {

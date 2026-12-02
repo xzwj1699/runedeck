@@ -1,4 +1,4 @@
-# MILESTONES.md — 《弈界牌阵 / RuneDeck》执行路线图（M1 → M23）
+# MILESTONES.md — 《弈界牌阵 / RuneDeck》执行路线图（M1 → M24）
 
 Execute milestones strictly in order. Every milestone must keep the browser app playable, pass all checks (`npm run typecheck && npm test && npm run build`), update `PROGRESS.md`, and land as a clean independent git commit on `main`.
 
@@ -203,3 +203,7 @@ AI 能步移接敌、绕后、寻找共鸣及升华机会。用 150 局 A0 和�
 ## Milestone 23 — 发布回归
 
 四职业 400 局含符石基准、5,000 回合含重置与符石的确定性重放、生产 Chrome 双视口全流程，更新双语玩法指南。
+
+## Milestone 24 — 战斗终结、敌方行动与房间收尾
+
+终局保留棋盘播放最后一击，存档支持刷新与单次领奖。按真实引擎顺序逐怪展示行动，可跳过并遵循减少动态设置。熔炉标出互换前后的实际差异，成品正文显示最终数值。营地和熔炉用尽服务后返回星图并显示操作结果。验收覆盖键盘和 390px 触屏、终局恢复、回合跳过，以及三行战斗提示完整显示且选牌零抖动。

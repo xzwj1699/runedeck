@@ -38,8 +38,9 @@ function forge(lesson:Lesson,lang:Lang):string {
     <button class="primary" data-tutorial-fuse>${t('融合并试牌','Fuse and try it')}</button></section>`;
 }
 
-export function tutorialView(lesson:Lesson,lang:Lang):string {
-  const t=tr(lang),n=lessonNumber(lesson.phase),phase=lesson.phase,state=lesson.battle;
+export function tutorialView(lesson:Lesson,lang:Lang,holding=false):string {
+  const t=tr(lang),phase=holding && lesson.phase==='forge'?'shove':holding && lesson.phase==='complete'?'fusion':lesson.phase,state=lesson.battle;
+  const n=lessonNumber(phase);
   const title=phase==='walk'?t('走进射程','Step into range'):phase==='shove'?t('把敌人推过尖刺','Push across the spikes'):
     phase==='forge'?t('把冰与火铸成一张牌','Forge frost and fire'):phase==='fusion'?t('用融合牌触发融化','Trigger Melt with your fusion'):t('三步练习完成','Tutorial complete');
   const context=t('实战教程','Field tutorial')+' · '+n+' / 3';
@@ -55,7 +56,7 @@ export function tutorialView(lesson:Lesson,lang:Lang):string {
   const tools=`<section class="tutorial-guide"><p role="status">${prompt}</p>${actions}</section>`;
   const playable=phase==='walk' || phase==='shove' || phase==='fusion';
   let content:string;
-  if(playable && state.outcome==='active'){
+  if(playable && (state.outcome==='active' || holding)){
     const card=cardCatalog.get('shove')!,index=state.hand.findIndex(c=>c.id===card.id);
     const guide=phase==='walk' || phase==='shove'?{range:rangeTiles(state,getHero(state),card),approach:stepsToReach(state,index).map(o=>o.step)}:undefined;
     content=battleView(state,1,lang,false,{title,context,tools,guide});

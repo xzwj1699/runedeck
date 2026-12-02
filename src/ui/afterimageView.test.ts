@@ -51,7 +51,7 @@ describe('Chronoblade interface',()=>{
       expect(codexView(createProfile(),lang,'codex','refracting-hourglass','relic')).toContain('data-entry="relic:refracting-hourglass"');
       const fused=fuseCards(card('rewind-guard'),card('inscribe-moment'));
       const labels=fusedValues(fused,lang);
-      expect(labels).toContain(lang==='zh'?'留影':'Place afterimage');
+      expect(labels).toContain(lang==='zh'?'留影':'place an afterimage');
       expect(labels).toContain(lang==='zh'?'回溯':'Rewind');
     }
   });

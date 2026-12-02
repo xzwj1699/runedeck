@@ -43,7 +43,7 @@ export function workshopView(s:WorkshopState,selected:number,newSpecies:string,c
     const a=s.attempt,result=puzzleResult(a),count=a.actions.length;
     const tools=`<section class="puzzle-tools"><p>${t('在第一回合击败所有敌人。','Defeat every enemy in the first turn.')} <b>${count} ${t('次行动','actions')}</b></p>
       <div class="ws-buttons"><button data-ws-edit>${t('返回编辑','Back to editor')}</button><button data-ws-play>${t('重新试玩','Retry')}</button>${list}</div></section>`;
-    if(result==='active') return battleView(a.state,1,lang,false,{context:t('残局工坊 · 试玩','Puzzle workshop · Playtest'),title:d.name,tools});
+    if(result==='active' || a.awaitingResult) return battleView(a.state,1,lang,false,{context:t('残局工坊 · 试玩','Puzzle workshop · Playtest'),title:d.name,tools});
     return `<div class="encounter-head"><h1>${escape(d.name)}</h1></div><section class="panel puzzle-outcome" data-ws-result="${result}" role="status"><h2>${result==='won'?t('残局已解','Puzzle solved'):t('挑战失败','Attempt ended')}</h2>
       <p>${t('本次行动','Actions taken')} ${count} · ${t('最短解','Shortest solution')} ${s.result?.status==='solved'?s.result.actions.length:'—'}</p></section>${tools}
       <fieldset class="puzzle-final-board" disabled><legend>${t('终局棋盘','Final position')}</legend>${boardView(a.state,lang)}</fieldset>`;

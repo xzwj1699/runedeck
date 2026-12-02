@@ -25,7 +25,7 @@ export const sigils: Record<SigilId, Sigil> = {
   VOLT: sigil('感电', 'Volt', '令目标格导电，向连通的导电格传导 3 点电击。', 'Electrify the tile and conduct a 3-damage shock through its network.'),
   FORCE: sigil('重推', 'Force', '击退距离 +1；无击退时向外推 1 格。', 'Add 1 push tile, or push 1 away if this card has no push.'),
   LEECH: sigil('汲血', 'Leech', '本牌击杀非召唤敌人时恢复 3 生命，每次出牌限一次。', 'Heal 3 HP if this play kills an original encounter enemy.'),
-  INNATE: sigil('固有', 'Innate', '优先进入开场手牌，手牌上限为 9。', 'Draw into the opening hand first, up to the hand limit of 9.'),
+  INNATE: sigil('固有', 'Innate', '优先进入开场手牌，遵守当前手牌上限。', 'Draw into the opening hand first, up to the current hand limit.'),
 };
 
 export const sigilIds = Object.keys(sigils) as SigilId[];

@@ -1,3 +1,4 @@
+import type { TurnObserver } from '../engine/combat/turnSequence';
 import {type CombatInput} from '../engine/combat/input';
 import { commitPuzzle,puzzleResult,type PuzzleAttempt } from '../engine/puzzles/session';
 import type { SearchResult } from '../engine/puzzles/search';
@@ -17,10 +18,10 @@ export function workshopModel(ports:WorkshopPorts) {
   let cancel:(()=>void)|undefined,revision=0;
   function stop(){revision++;cancel?.();cancel=undefined;}
   function save() {
-    try{ports.write(JSON.stringify({version:1,design:data.design,verified:data.result?.status==='solved',depth:verifiedDepth,actions:data.attempt?.actions}));}
+    try{ports.write(JSON.stringify({version:1,design:data.design,verified:data.result?.status==='solved',depth:verifiedDepth,actions:data.attempt?.actions,awaitingResult:data.attempt?.awaitingResult}));}
     catch {data.message='save';}
   }
-  function check(candidate:WorkshopDesign,importing=false,actions?:unknown,depth=0) {
+  function check(candidate:WorkshopDesign,importing=false,actions?:unknown,depth=0,awaitingResult=false) {
     stop();const token=revision;
     retry=undefined;data.depth=depth;data.status='checking';data.message=undefined;
     ports.updated();
@@ -40,6 +41,7 @@ export function workshopModel(ports:WorkshopPorts) {
       data.design=candidate;data.result=result;data.status=result.status;
       if(result.status==='solved' && (importing || actions!==undefined)) {
         data.attempt=restoreWorkshopAttempt(candidate,importing?[]:actions);
+        if(data.attempt && awaitingResult && puzzleResult(data.attempt)!=='active') data.attempt.awaitingResult=true;
         if(!data.attempt) data.message='attempt';
       }
       save();ports.updated();
@@ -56,7 +58,7 @@ export function workshopModel(ports:WorkshopPorts) {
         data.design=row.design;
         if('verified' in row && row.verified===true && validWorkshop(row.design)) {
           const depth='depth' in row && typeof row.depth==='number' && Number.isInteger(row.depth) && workshopBudgets[row.depth]?row.depth:0;
-          check(data.design,false,'actions' in row?row.actions:undefined,depth);return;
+          check(data.design,false,'actions' in row?row.actions:undefined,depth,'awaitingResult' in row && row.awaitingResult===true);return;
         }
       }
     } catch {data.message='save';}
@@ -92,10 +94,12 @@ export function workshopModel(ports:WorkshopPorts) {
     data.attempt=restoreWorkshopAttempt(data.design,[]);save();ports.updated();
   }
   function editMode(){data.attempt=undefined;save();ports.updated();}
-  function commit(input:CombatInput):boolean {
-    if(!data.attempt || !commitPuzzle(data.attempt,input)) return false;
+  function commit(input:CombatInput,observe?:TurnObserver):boolean {
+    if(!data.attempt || !commitPuzzle(data.attempt,input,observe)) return false;
     save();return true;
   }
   const state=()=>data.attempt && puzzleResult(data.attempt)==='active'?data.attempt.state:undefined;
-  return {data,open,edit,verify,deepen,cancelCheck,importCode,exportCode,play,editMode,commit,state,leave:stop};
+  const pending=()=>data.attempt?.awaitingResult?data.attempt.state:undefined;
+  function acknowledge(){if(data.attempt) delete data.attempt.awaitingResult;save();}
+  return {data,pending,acknowledge,open,edit,verify,deepen,cancelCheck,importCode,exportCode,play,editMode,commit,state,leave:stop};
 }

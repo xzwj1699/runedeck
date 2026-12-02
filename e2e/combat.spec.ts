@@ -142,7 +142,7 @@ test('选牌后从灰色射程外敌人走到青色落点，再按预览命中',
   await expect(approach).toHaveAccessibleName(/先步移到此格即可命中 D2/);
   if(touch){
     await enemy.tap();
-    await expect(page.locator('.aim-readout')).toContainText('先步移到此格即可命中 C2');
+    await expect(page.locator('.approach-hint')).toContainText('C2 → D2');
     await approach.tap();
     await expect(page.locator('.aim-readout')).toContainText('步移 B2→C2');
     await expect(page.locator('.touch-aim-hint')).toContainText('再点同格确认步移');

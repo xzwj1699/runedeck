@@ -1,6 +1,6 @@
 import { expect,it } from 'vitest';
 import { puzzles } from '../engine/puzzles/catalog';
-import { commitPuzzle,startPuzzle } from '../engine/puzzles/session';
+import { commitPuzzle,readPuzzle,startPuzzle,writePuzzle } from '../engine/puzzles/session';
 import { solvePuzzle } from '../engine/puzzles/solver';
 import { createProfile,recordPuzzleWin } from '../engine/meta/profile';
 import { createRun,enterRoom,enterTower,retireTower } from '../engine/run/runState';
@@ -43,6 +43,9 @@ it('keeps the real hand, board, step controls, objective, hints and action count
 it('allows retry after a real failure and shows the next level and local best only on success',()=>{
   const failed=startPuzzle('p01'),profile=createProfile();
   expect(commitPuzzle(failed,{kind:'end'})).toBe(true);
+  expect(readPuzzle(writePuzzle(failed))?.awaitingResult).toBe(true);
+  expect(puzzleRoom(failed,profile,'en')).toContain('class="grid"');
+  delete failed.awaitingResult;
   const failure=puzzleRoom(failed,profile,'en');
   expect(failure).toContain('data-puzzle-result="failed"');
   expect(failure).toContain('data-puzzle-retry');
@@ -50,6 +53,9 @@ it('allows retry after a real failure and shows the next level and local best on
   const won=startPuzzle('p01'),solution=solvePuzzle('p01')!;
   for(const action of solution) expect(commitPuzzle(won,action)).toBe(true);
   expect(recordPuzzleWin(profile,won)).toBe(true);
+  expect(readPuzzle(writePuzzle(won))?.awaitingResult).toBe(true);
+  delete won.awaitingResult;
+  expect(readPuzzle(writePuzzle(won))?.awaitingResult).toBeUndefined();
   const success=puzzleRoom(won,profile,'en');
   expect(success).toContain('data-puzzle-result="won"');
   expect(success).toContain('data-puzzle-next="p02"');

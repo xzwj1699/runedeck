@@ -1,3 +1,4 @@
+import type { TurnObserver } from './turnSequence';
 import { discardCharm,useCharm } from '../charms/actions';
 import { isCharmId,type CharmId } from '../charms/catalog';
 import { resetTurn } from './turnReset';
@@ -31,9 +32,9 @@ export function isCombatInput(value:unknown):value is CombatInput {
 }
 
 /** A command identifies both the slot and the expected card. Reordered or stale hands cannot misplay. */
-export function applyCombatInput(state:CombatState, input:CombatInput):boolean {
+export function applyCombatInput(state:CombatState, input:CombatInput, observeTurn?:TurnObserver):boolean {
   if (state.outcome!=='active') return false;
-  if (input.kind==='end') { endTurn(state); return true; }
+  if (input.kind==='end') { endTurn(state,undefined,observeTurn); return true; }
   if (input.kind==='reset') return resetTurn(state);
   if (input.kind==='charm') return state.belt?.[input.slot]===input.charmId && useCharm(state,input.slot,input.pos);
   if (input.kind==='discard-charm') return discardCharm(state,input.slot,input.charmId);

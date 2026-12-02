@@ -104,6 +104,9 @@ textarea {width:100%;margin:10px 0;resize:vertical;overflow-wrap:anywhere}
 .forge-compare>div {padding:9px;min-width:0;overflow-wrap:anywhere}
 .forge-compare>div+div {border-left:1px solid var(--line);background:#20261f}
 .forge-compare h4 {margin:0 0 5px;color:var(--gold);font-size:12px}
+.forge-order-note {margin:3px 0;color:var(--faint);font-size:12px}
+.forge-compare [data-different] {border-inline-start:2px solid #ad9766;padding-inline-start:6px;color:#f0d99d}
+.forge-compare [data-forge-tactic] {margin:7px 0 0;padding-top:6px;border-top:1px solid var(--line);font-size:12px;line-height:1.55}
 .forge-compare strong {font-size:12px}
 .forge-compare dl,.recipe-facts {margin:6px 0 0;font-size:12px;line-height:1.6}
 .forge-compare dt,.recipe-facts dt {color:var(--faint)}

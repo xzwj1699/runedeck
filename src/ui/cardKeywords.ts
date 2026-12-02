@@ -1,3 +1,4 @@
+import { activeResonance } from './cardRules';
 import { meleeReach,rangeDescription } from '../engine/cards/range';
 import { resonanceCatalog } from '../engine/cards/resonances';
 import { sigils } from '../engine/cards/sigils';
@@ -42,7 +43,7 @@ export function cardKeywords(card:Card,lang:Lang,relics:readonly string[]=[],pre
   }
   if(card.resonance){
     const rule=resonanceCatalog[card.resonance];
-    add('resonance:'+rule.id,rule.name[lang],rule.description[lang]+(card.mythic?' '+rule.mythic[lang]:''));
+    add('resonance:'+rule.id,rule.name[lang],activeResonance(card)![lang]);
     if(rule.id==='frost-ram') statuses.add('chill');
     if(rule.id==='venom-flare') statuses.add('poison');
     if(rule.id==='ember-impact') tiles.add('FIRE');

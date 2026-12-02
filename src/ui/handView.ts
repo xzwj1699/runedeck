@@ -1,7 +1,8 @@
 import type { Card, CardType } from '../engine/cards/types';
 import { sigils } from '../engine/cards/sigils';
 import { escape, tr, type Lang } from './i18n';
-import { resonanceTerm } from './resonanceView';
+import { sigilHint } from './cardRules';
+import { cardBody,resonanceTerm } from './resonanceView';
 import { rangeBadge } from './spatialView';
 import { cardArt } from './cardArt';
 import './cardArt.css';
@@ -14,7 +15,7 @@ export function sigilList(card: Card, lang: Lang, describe = false): string {
   if (!card.sigils.length) return '';
   return `<span class="sigil-list">${card.sigils.map(id => {
     const def = sigils[id];
-    return `<span title="${escape(def.description[lang])}">✧ ${escape(def.name[lang])}${describe ? ' · ' + escape(def.description[lang]) : ''}</span>`;
+    return `<span title="${escape(def.description[lang])}">✧ ${describe?escape(def.name[lang])+' · '+escape(def.description[lang]):escape(sigilHint(id,lang))}</span>`;
   }).join('')}</span>`;
 }
 export function printedCost(card: Card): string {
@@ -28,6 +29,6 @@ export const handHotkeys=['1','2','3','4','5','6','7','8','9','0','-'];
 export function handView(cards: readonly Card[], energy: number, lang: Lang, costFor: (card: Card) => number = card => card.cost, relics:readonly string[]=[]): string {
   return cards.map((card, i) => `<button type="button" data-card="${i}" data-school="${card.hero}" aria-pressed="false" class="card ${card.type} ${card.rarity}${card.mythic?' mythic':''}" ${energy < costFor(card) ? 'data-unaffordable aria-description="'+tr(lang)('能量不足，可查看关键词。','Insufficient Energy. Select to inspect keywords.')+'"' : ''}>
     <span class="card-top"><b class="cost">${card.xCost ? 'X·' + costFor(card) : costFor(card)}</b><span>${types[card.type][lang]}</span><kbd>${handHotkeys[i]}</kbd></span>
-    ${cardArt(card)}<strong>${cardName(card,lang)}</strong>${rangeBadge(card,lang,relics)}${resonanceTerm(card,lang,true)}<small>${escape(card.description[lang])}</small>${sigilList(card,lang)}
+    ${cardArt(card)}<strong>${cardName(card,lang)}</strong>${rangeBadge(card,lang,relics)}${resonanceTerm(card,lang,true)}<small>${cardBody(card,lang)}</small>${sigilList(card,lang)}
   </button>`).join('');
 }
