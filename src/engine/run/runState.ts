@@ -15,6 +15,7 @@ export type { RiftKey } from './mapGen';
 
 export type Phase = 'map' | 'combat' | 'reward' | 'event' | 'shop' | 'campfire' | 'forge' | 'treasure' | 'victory' | 'defeat';
 export interface Reward { gold: number; cards: Card[]; relic?: string }
+export interface TowerProgress { cycle:number; rooms:number; retired?:boolean }
 export interface RunState {
   version: 1;
   journalId?: number;
@@ -40,6 +41,7 @@ export interface RunState {
   forgeUsed?: { fusion: boolean; imprint: boolean };
   mythicUsed?: boolean;
   keys?: RiftKey[];
+  tower?: TowerProgress;
 }
 
 export interface ChallengeOptions { ascension?: number; daily?: string }
@@ -79,13 +81,15 @@ function startBattle(run: RunState, row: number, rank: EncounterRank, rng: PRNG)
     pos: { x: 1, y: 1 }, hp: run.hp, maxHp: run.maxHp, block: 0 };
   const encounter = createEncounter(rng, run.act, row, rank);
   const rules = difficulty(run.ascension);
+  const tower=towerPressure(run.tower?.cycle??0);
   for (const enemy of encounter.enemies) {
     // Later halls contain sturdier patrols alongside the player's growing deck.
     const chapterScale = enemy.boss ? 1 : 1 + (run.act - 1) * .35;
-    const scale = chapterScale * rules.hpScale * (rank === 'elite' ? rules.eliteHp : enemy.boss ? rules.bossHp : 1);
+    const scale = chapterScale * rules.hpScale * (rank === 'elite' ? rules.eliteHp : enemy.boss ? rules.bossHp : 1) *
+      (1 + tower.hpPercent/100);
     enemy.maxHp = Math.ceil(enemy.maxHp * Math.round(scale * 10_000) / 10_000);
     enemy.hp = enemy.maxHp;
-    const strength = rules.strength + (enemy.boss ? rules.bossStrength : (run.act - 1) * 2);
+    const strength = rules.strength + (enemy.boss ? rules.bossStrength : (run.act - 1) * 2) + tower.strength;
     if (strength) enemy.strength = strength;
   }
   if (hasMutator(run.daily, 'conduit')) encounter.tiles.fill('SHOCK');
@@ -103,6 +107,7 @@ export function enterRoom(run: RunState, id: string): boolean {
   const rng = new PRNG(run.rng);
   run.nodeId = node.id;
   run.visited.push(node.id);
+  if(run.tower) run.tower.rooms++;
   if (node.type === 'battle' || node.type === 'elite' || node.type === 'boss') startBattle(run, node.row, node.type, rng);
   else {
     run.phase = node.type;
@@ -147,7 +152,7 @@ function collectReward(run: RunState, reward: Reward): void {
 }
 
 export function canClaimKey(run: RunState, key: RiftKey): boolean {
-  if (run.act > 3 || run.keys?.includes(key)) return false;
+  if (run.tower || run.act > 3 || run.keys?.includes(key)) return false;
   if (key === 'gold') return run.phase === 'campfire';
   if (key === 'blue') return run.phase === 'treasure' && !!run.reward?.relic;
   return key === 'red' && run.phase === 'reward' && !!run.reward &&
@@ -163,7 +168,7 @@ export function claimKey(run: RunState, key: RiftKey): boolean {
 }
 
 export function canEnterRift(run: RunState): boolean {
-  return run.act === 3 && run.phase === 'reward' && !!run.reward &&
+  return !run.tower && run.act === 3 && run.phase === 'reward' && !!run.reward &&
     run.map.some(node => node.id === run.nodeId && node.type === 'boss') &&
     riftKeys.every(key => run.keys?.includes(key));
 }
@@ -176,14 +181,51 @@ export function takeReward(run: RunState, index: number | null, openRift = false
   collectReward(run, reward);
   run.phase = 'map';
   if (run.map.find(node => node.id === run.nodeId)?.type === 'boss') {
-    if (run.act >= 3 && !openRift) run.phase = 'victory';
-    else {
-      run.act++;
-      run.map = generateMap(run.seed, run.act);
-      run.nodeId = null;
-      run.hp = Math.min(run.maxHp, run.hp + Math.ceil(run.maxHp * difficulty(run.ascension).actHeal));
-    }
+    if (run.tower && run.act===3) {
+      run.tower.cycle++;
+      startChapter(run,1);
+    } else if (run.act >= 3 && !openRift) run.phase = 'victory';
+    else startChapter(run,run.act+1);
   }
+  return true;
+}
+
+function startChapter(run:RunState,act:number):void {
+  run.act=act;
+  run.map=generateMap(run.seed,act,run.tower?.cycle);
+  run.nodeId=null;
+  run.phase='map';
+  run.hp=Math.min(run.maxHp,run.hp+Math.ceil(run.maxHp*difficulty(run.ascension).actHeal));
+}
+
+export function towerFloor(run:RunState):number {
+  return run.tower ? (run.tower.cycle-1)*3+run.act : 0;
+}
+
+/** Percent bonus to encounter HP, after chapter and base Ascension scaling. */
+export function towerPressure(cycle:number):{hpPercent:number;strength:number} {
+  return {hpPercent:30*cycle,strength:2*cycle};
+}
+
+export function canEnterTower(run:RunState):boolean {
+  return !run.tower && run.phase==='victory' && (run.act===3 || run.act===4) && run.hp>0;
+}
+
+export function enterTower(run:RunState):boolean {
+  if(!canEnterTower(run)) return false;
+  run.tower={cycle:1,rooms:0};
+  startChapter(run,1);
+  return true;
+}
+
+export function canRetireTower(run:RunState):boolean {
+  return !!run.tower && run.phase==='map';
+}
+
+export function retireTower(run:RunState):boolean {
+  if(!run.tower || !canRetireTower(run)) return false;
+  run.tower.retired=true;
+  run.phase='victory';
   return true;
 }
 

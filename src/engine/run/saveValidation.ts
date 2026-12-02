@@ -127,6 +127,22 @@ function shop(value: unknown): boolean {
       (offer.kind === 'imprint' && option(offer.sigil, sigilIds)) || offer.kind === 'remove'));
 }
 
+function towerProgress(value:Record<string,unknown>,nodes:Record<string,unknown>[],visited:unknown[],act:number):boolean {
+  const entries=visited.filter(string).filter(id=>/^t\d+-a/.test(id));
+  const tower=value.tower;
+  if(tower===undefined) return !entries.length && nodes.every(n=>!/^t\d+-a/.test(String(n.id)));
+  if(!record(tower) || !integer(tower.cycle) || tower.cycle<1 || !integer(tower.rooms) || act>3 ||
+      !optionalBoolean(tower.retired) || (tower.retired===true)!==(value.phase==='victory')) return false;
+  const prefix='t'+tower.cycle+'-a'+act+'r';
+  if(!nodes.every(n=>n.id===prefix+n.row+'l'+n.lane)) return false;
+  const previousRooms=((tower.cycle-1)*3+act-1)*12;
+  const current=nodes.find(n=>n.id===value.nodeId);
+  const row=current?.row;
+  const thisAct=typeof row==='number'?row+1:0;
+  return tower.rooms===entries.length && tower.rooms===previousRooms+thisAct && new Set(entries).size===entries.length &&
+    (!current || entries.at(-1)===current.id);
+}
+
 export function isRunState(value: unknown): value is RunState {
   if (!record(value) || value.version !== 1 ||
       (value.journalId !== undefined && (!integer(value.journalId) || value.journalId < 1)) || !between(value.ascension, 0, 10) || !option(value.hero, heroes) || !between(value.act, 1, 4) ||
@@ -149,6 +165,7 @@ export function isRunState(value: unknown): value is RunState {
       (value.reward !== undefined && !reward(value.reward)) ||
       (value.shop !== undefined && !shop(value.shop))) return false;
   const nodes = value.map.filter(record);
+  if (!towerProgress(value,nodes,value.visited,value.act)) return false;
   if (value.act === 4 && (nodes.length !== 1 || nodes[0].id !== 'a4r0l1' || nodes[0].type !== 'boss' ||
     nodes[0].row !== 0 || nodes[0].lane !== 1 || !Array.isArray(nodes[0].next) || nodes[0].next.length !== 0)) return false;
   const ids = new Set(nodes.map(node => node.id));

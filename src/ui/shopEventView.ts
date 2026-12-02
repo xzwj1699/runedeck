@@ -1,3 +1,4 @@
+import { towerEntry,towerEnding } from './towerView';
 import { keyChoice, riftGate } from './riftView';
 import { difficulty } from '../engine/run/challenges';
 import { rangeBadge, rangeLabel } from './spatialView';
@@ -23,10 +24,11 @@ export function roomView(run: RunState,lang: Lang,choice: ForgeChoice, riftRewar
   const t = tr(lang), leave = `<button data-leave>${t('返回星图','Return to map')} ${icon('map')}</button>`;
   const n = run.map.find(node => node.id === run.nodeId);
   const trueEnding=run.phase==='victory' && run.act===4;
-  const title = trueEnding ? t('真结局 · 裂隙归寂','True ending · Riftfall') : run.phase === 'forge' ? roomLabel('forge',run.act,lang) : run.phase === 'reward' ? t('战利品','Battle rewards') : run.phase === 'victory' ? t('三幕凯旋','Expedition complete') : run.phase === 'defeat' ? t('远征落幕','Expedition ended') : n ? roomLabel(n.type,run.act,lang) : '';
+  const towerFinished=run.tower && (run.phase==='victory' || run.phase==='defeat');
+  const title = towerFinished ? (run.tower?.retired?t('星塔退隐','Tower retirement'):t('攀塔落幕','Tower run ended')) : trueEnding ? t('真结局 · 裂隙归寂','True ending · Riftfall') : run.phase === 'forge' ? roomLabel('forge',run.act,lang) : run.phase === 'reward' ? t('战利品','Battle rewards') : run.phase === 'victory' ? t('三幕凯旋','Expedition complete') : run.phase === 'defeat' ? t('远征落幕','Expedition ended') : n ? roomLabel(n.type,run.act,lang) : '';
   let body = '';
   if (run.phase === 'victory' || run.phase === 'defeat') {
-    body = `${trueEnding?`<p class="ending-seal">✦ ${t('三把秘钥已完成使命。裂隙主宰败退，你的图鉴已留下「裂隙归寂」徽章。','The Rift Sovereign has fallen. The Riftfall badge now marks your codex.')}</p>`:''}<p>${t('抵达第','Reached Act ')}${run.act}${t('幕','')} · ${t('已踏足','Rooms visited')} ${run.visited.length}</p><button data-home class="primary">${t('返回主界面','Main menu')}</button>`;
+    body = `${trueEnding?`<p class="ending-seal">✦ ${t('三把秘钥已完成使命。裂隙主宰败退，你的图鉴已留下「裂隙归寂」徽章。','The Rift Sovereign has fallen. The Riftfall badge now marks your codex.')}</p>`:''}<p>${towerFinished?towerEnding(run,lang):t('抵达第','Reached Act ')+run.act+t('幕','')+' · '+t('已踏足','Rooms visited')+' '+run.visited.length}</p>${towerEntry(run,lang)}<button data-home class="primary">${t('返回主界面','Main menu')}</button>`;
   } else if (run.phase === 'event') {
     const e = run.eventId && eventCatalog.get(run.eventId);
     if (e) body = `<h2>${escape(e.name[lang])}</h2><p>${escape(e.story[lang])}</p><div class="room-options">${e.choices.map((c,i)=>`<button data-event="${i}" ${canChooseEvent(run,e.id,i)?'':'disabled'}><strong>${escape(c.label[lang])}</strong><small>${escape(c.description[lang])}</small></button>`).join('')}</div>`;

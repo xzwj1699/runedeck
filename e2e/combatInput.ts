@@ -1,0 +1,37 @@
+import { expect, type Locator, type Page } from './fixtures';
+import type { CombatInput } from '../src/engine/combat/input';
+
+export async function activate(control:Locator,touch:boolean):Promise<void> {
+  if(touch) await control.tap();
+  else {await control.focus();await control.press('Enter');}
+}
+
+/** Use the normal number, target and confirmation controls. Touch always previews before committing. */
+export async function submitCombatInput(page:Page,input:CombatInput,touch:boolean):Promise<void> {
+  if(input.kind==='end') {
+    if(touch) await page.locator('[data-end]').tap();
+    else await page.keyboard.press('e');
+    return;
+  }
+  const cell=page.locator('[data-cell="'+(input.pos.y*5+input.pos.x)+'"]');
+  if(input.kind==='step') {
+    const current=Number(await page.locator('[data-cell]:has([data-unit="hero"])').getAttribute('data-cell'));
+    const direction=new Map([[1,['d','right']],[-1,['a','left']],[5,['s','down']],[-5,['w','up']] ])
+      .get(input.pos.y*5+input.pos.x-current);
+    if(!direction) throw new Error('Step must move one cell');
+    if(touch) {
+      const control=page.locator('[data-step-direction="'+direction[1]+'"]');
+      await control.tap();await control.tap();
+    } else await page.keyboard.press(direction[0]);
+    return;
+  }
+  if(touch) {
+    await page.locator('[data-card="'+input.index+'"]').tap();
+    await cell.tap(); await cell.tap();
+  } else {
+    await page.keyboard.press(String(input.index+1));
+    for(let n=0;n<15 && !(await cell.getAttribute('class'))?.split(' ').includes('aim');n++) await page.keyboard.press('ArrowRight');
+    await expect(cell).toHaveClass(/\baim\b/);
+    await page.keyboard.press('Enter');
+  }
+}

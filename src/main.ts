@@ -3,6 +3,12 @@ import './ui/expedition.css';
 import './ui/motion.css';
 import './ui/boss.css';
 import './ui/afterimage.css';
+import './ui/modes.css';
+import { puzzles } from './engine/puzzles/catalog';
+import { commitPuzzle,puzzleResult,readPuzzle,startPuzzle,writePuzzle,type PuzzleAttempt } from './engine/puzzles/session';
+import { applyCombatInput } from './engine/combat/input';
+import { puzzleLibrary,puzzleRoom } from './ui/puzzleView';
+import { towerStatus } from './ui/towerView';
 import { clearBossFeedback, translateBossFeedback } from './ui/bossFeedback';
 import { bindBossLaws } from './ui/bossView';
 import { cancelMotion } from './ui/motion';
@@ -10,13 +16,13 @@ import { createPresentation } from './ui/presentation';
 import { settingsView } from './ui/settingsView';
 import { localCalendarDay, createJournal } from './ui/journal';
 import { codexCategories, codexTabs, codexView, type CodexTab } from './ui/codexView';
-import { beginAttempt } from './engine/meta/profile';
+import { beginAttempt,recordPuzzleWin } from './engine/meta/profile';
 import { dailyChallenge } from './engine/run/challenges';
 import { heroes } from './engine/heroes';
 import type { HeroId } from './engine/cards/types';
 import { heroView } from './ui/heroView';
 import { sigilIds } from './engine/cards/sigils';
-import { createRun, enterRoom, finishBattle, takeReward, claimKey, resolveEvent, rest, upgrade, forgeFuse, forgeImprint, forgeElevate, leaveRoom, type RunState } from './engine/run/runState';
+import { createRun, enterRoom, enterTower, retireTower, finishBattle, takeReward, claimKey, resolveEvent, rest, upgrade, forgeFuse, forgeImprint, forgeElevate, leaveRoom, type RunState } from './engine/run/runState';
 import { deserializeRun, importRun, serializeRun, shareRun } from './engine/run/serialization';
 import { purchase } from './engine/run/shop';
 import { createBattleControls } from './ui/battleControls';
@@ -41,6 +47,9 @@ let category: NonNullable<Parameters<typeof codexView>[4]> = 'all';
 let chosenLevel = 0;
 let dailyDate: string | undefined;
 const saveKey = 'runedeck.run.v1';
+const puzzleKey = 'runedeck.puzzle.v1';
+let puzzle: PuzzleAttempt|undefined;
+let puzzlePage:'puzzles'|'puzzle'|undefined;
 let lang: Lang = 'zh';
 let saved: RunState | undefined;
 let run: RunState | undefined;
@@ -48,7 +57,11 @@ let introCombat:RunState['combat'];
 let storageFailed = false;
 try {
   saved = deserializeRun(localStorage.getItem(saveKey) ?? '');
-  if (sessionStorage.getItem('runedeck.screen') === 'run') run = saved;
+  puzzle=readPuzzle(localStorage.getItem(puzzleKey)??'');
+  const screen=sessionStorage.getItem('runedeck.screen');
+  if (screen === 'run') run = saved;
+  if (screen === 'puzzles' || screen === 'puzzle') puzzlePage=screen==='puzzle' && puzzle?'puzzle':'puzzles';
+  if (puzzle && recordPuzzleWin(journal.profile,puzzle)) journal.save();
   lang = localStorage.getItem('runedeck.language') === 'en' ? 'en' : 'zh';
 } catch { storageFailed = true; }
 let choosingHero = false;
@@ -59,22 +72,33 @@ let riftReward:number|null=null;
 type Panel = 'draw' | 'discard' | 'deck' | 'share' | 'settings' | 'codex';
 let panel: Panel | null = null;
 
+const activePuzzle=()=>puzzlePage==='puzzle' && puzzle && puzzleResult(puzzle)==='active' ? puzzle : undefined;
+const activeCombat=()=>activePuzzle()?.state ?? (run?.phase==='combat'?run.combat:undefined);
 const battle=createBattleControls(root,{
-  state:()=>run?.phase==='combat'?run.combat:undefined,lang:()=>lang,inPanel:()=>!!panel,
+  state:activeCombat,lang:()=>lang,inPanel:()=>!!panel,
+  commit:input=>{
+    const attempt=activePuzzle();
+    return attempt ? commitPuzzle(attempt,input) : !!run?.combat && applyCombatInput(run.combat,input);
+  },
   afterAction:()=>{introCombat=undefined;afterAction(true);},presentation,
 });
 function save(): void {
-  if (!run) return;
-  saved = run;
+  if (!puzzlePage && !run) return;
   try {
-    localStorage.setItem(saveKey, serializeRun(run));
+    if(puzzlePage){
+      if(puzzle) localStorage.setItem(puzzleKey,writePuzzle(puzzle));
+    }else if(run){
+      saved=run;
+      localStorage.setItem(saveKey,serializeRun(run));
+    }
     journal.save();
-    sessionStorage.setItem('runedeck.screen','run');
+    sessionStorage.setItem('runedeck.screen',puzzlePage??'run');
     storageFailed = false;
   } catch { storageFailed = true; }
 }
 function afterAction(keepAim=false): void {
   if(!keepAim) battle.clear();
+  if(puzzlePage==='puzzle' && puzzle) recordPuzzleWin(journal.profile,puzzle);
   if (run) {
     journal.observe(run, lang);
     if (run.phase === 'combat' && run.combat?.outcome !== 'active') {
@@ -84,24 +108,40 @@ function afterAction(keepAim=false): void {
   }
   riftReward=null;
   save(); render();
+  if(puzzlePage==='puzzle' && puzzle && puzzleResult(puzzle)!=='active') root.querySelector<HTMLElement>('[data-puzzle-next],[data-puzzle-retry]')?.focus();
+}
+function openPuzzle(id?:string,fresh=false):void {
+  run=undefined; choosingHero=false; panel=null; introCombat=undefined;
+  battle.clear(); cancelMotion(); clearBossFeedback();
+  if(id && puzzles.some(p=>p.id===id)){
+    if(fresh || puzzle?.id!==id || puzzleResult(puzzle)!=='active') puzzle=startPuzzle(id);
+    puzzlePage='puzzle';
+  }else puzzlePage='puzzles';
+  save(); render();
+  if(puzzlePage==='puzzles') (root.querySelector<HTMLElement>('[data-puzzle-resume]')??root.querySelector<HTMLElement>('[data-puzzle]'))?.focus();
+  else root.querySelector<HTMLElement>('.puzzle-tools summary')?.focus();
 }
 function overlay(): string {
   if (!panel) return '';
   if (panel === 'codex') return codexView(journal.profile,lang,libraryTab,query,category);
   if (panel === 'settings') return settingsView(presentation.prefs,lang);
   if (panel === 'share') return shareView(run ? shareRun(run) : '',lang);
-  if (!run) return '';
+  const combat=activeCombat();
+  if (!combat && !run) return '';
   const t = tr(lang);
   const groups = {draw:t('抽牌堆','Draw pile'),discard:t('弃牌堆','Discard pile'),deck:t('整副牌组','Full deck')};
-  const cards = panel === 'deck' ? run.deck : panel === 'draw' ? run.combat?.drawPile ?? [] : run.combat?.discardPile ?? [];
-  return `<dialog class="pile-dialog" aria-labelledby="pile-title"><div class="section-head"><h2 id="pile-title">${icon('deck')}${t('牌组','Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${run.phase==='combat' ? `<div class="tabs">${Object.entries(groups).map(([id,label])=>`<button data-pile="${id}" aria-pressed="${id===panel}">${label}</button>`).join('')}</div>` : ''}${panel === 'draw' || panel === 'discard' ? '<p class="pile-rule">' + t('每张牌每回合最多从弃牌堆回洗一次。','Each physical card can reshuffle from discard once per turn.') + '</p>' : ''}<div class="pile-list">${cards.map(c=>`<div class="${c.mythic?'mythic-panel':''}"><strong>${cardName(c,lang)}</strong><small>${rangeBadge(c,lang,run?.relics)} ${escape(c.description[lang])}${resonanceTerm(c,lang,true)}${fusedValues(c,lang)}${sigilList(c,lang,true)}</small><b>${printedCost(c)}</b></div>`).join('') || t('暂无卡牌','No cards')}</div></dialog>`;
+  const cards = panel === 'deck' ? run?.deck??(combat?[...combat.hand,...combat.drawPile,...combat.discardPile]:[]) : panel === 'draw' ? combat?.drawPile??[] : combat?.discardPile??[];
+  return `<dialog class="pile-dialog" aria-labelledby="pile-title"><div class="section-head"><h2 id="pile-title">${icon('deck')}${t('牌组','Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${combat ? `<div class="tabs">${Object.entries(groups).map(([id,label])=>`<button data-pile="${id}" aria-pressed="${id===panel}">${label}</button>`).join('')}</div>` : ''}${panel === 'draw' || panel === 'discard' ? '<p class="pile-rule">' + t('每张牌每回合最多从弃牌堆回洗一次。','Each physical card can reshuffle from discard once per turn.') + '</p>' : ''}<div class="pile-list">${cards.map(c=>`<div class="${c.mythic?'mythic-panel':''}"><strong>${cardName(c,lang)}</strong><small>${rangeBadge(c,lang,run?.relics)} ${escape(c.description[lang])}${resonanceTerm(c,lang,true)}${fusedValues(c,lang)}${sigilList(c,lang,true)}</small><b>${printedCost(c)}</b></div>`).join('') || t('暂无卡牌','No cards')}</div></dialog>`;
 }
 function render(): void {
   presentation.scene(run);
+  const oldHint=root.querySelector<HTMLDetailsElement>('[data-puzzle-hint]');
+  const hintOpen=oldHint?.open && oldHint.dataset.puzzleHint===puzzle?.id;
   const t = tr(lang);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   let body: string;
-  if (!run) body = choosingHero
+  if(puzzlePage) body=puzzlePage==='puzzle' && puzzle?puzzleRoom(puzzle,journal.profile,lang):puzzleLibrary(journal.profile,puzzle,lang);
+  else if (!run) body = choosingHero
     ? heroView(chosenHero,lang,{ ascension:chosenLevel, unlocked:journal.profile.ascension[chosenHero],
       daily: dailyDate ? dailyChallenge(dailyDate) : undefined })
     : titleView(lang,!!saved,dailyChallenge(localCalendarDay()));
@@ -112,8 +152,10 @@ function render(): void {
     body = roomView(run,lang,forge,riftReward);
   }
   root.innerHTML = `<header class="mast"><div class="mast-inner"><button class="brand home-brand" data-home aria-label="${t('弈界牌阵 · 主界面','RuneDeck · Main menu')}">${icon('brand')}<span>弈界牌阵<small>RUNEDECK</small></span></button>
-    <div class="header-actions"><button data-open-codex>${t('图鉴','Codex')}</button><button data-settings>${t('设置','Settings')}</button>${run ? `<button data-share>${t('分享','Share')}</button><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
-    <main class="shell" data-screen="${run?.phase ?? (choosingHero ? 'heroes' : 'title')}">${run ? runBar(run,lang) : ''}${body}${storageFailed ? `<p role="status">${t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
+    <div class="header-actions"><button data-open-codex>${t('图鉴','Codex')}</button><button data-settings>${t('设置','Settings')}</button>${run ? `<button data-share>${t('分享','Share')}</button>`:''}${run || activePuzzle() ? `<button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
+    <main class="shell" data-screen="${puzzlePage ?? run?.phase ?? (choosingHero ? 'heroes' : 'title')}">${run ? runBar(run,lang)+towerStatus(run,lang) : ''}${body}${storageFailed ? `<p role="status">${puzzlePage?t('本地存储不可用，本次残局仅保留在当前页面。','Storage is unavailable. This puzzle will last for the current page session.'):t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
+  const hint=root.querySelector<HTMLDetailsElement>('[data-puzzle-hint]');
+  if(hint && hintOpen) hint.open=true;
   const seedInput = root.querySelector<HTMLInputElement>('[data-seed]');
   if (seedInput) seedInput.value = chosenSeed;
   battle.sync();
@@ -192,10 +234,15 @@ root.addEventListener('click',e=>{
     render(); root.querySelector<HTMLElement>(panel==='codex'?'[data-book-lang]':'[data-lang]')?.focus(); return;
   }
   if ('home' in d || 'backTitle' in d) {
-    clearBossFeedback(); choosingHero=false;run=undefined; introCombat=undefined; battle.clear(); panel=null;
+    clearBossFeedback(); puzzlePage=undefined; choosingHero=false;run=undefined; introCombat=undefined; battle.clear(); panel=null;
     try { sessionStorage.setItem('runedeck.screen','menu'); } catch { storageFailed=true; }
     render(); return;
   }
+  if ('puzzles' in d || 'puzzleList' in d) {openPuzzle();return;}
+  if (d.puzzle) {openPuzzle(d.puzzle);return;}
+  if (d.puzzleNext && puzzlePage==='puzzle') {openPuzzle(d.puzzleNext,true);return;}
+  if (puzzle && 'puzzleResume' in d) {openPuzzle(puzzle.id);return;}
+  if (puzzle && puzzlePage==='puzzle' && 'puzzleRetry' in d) {openPuzzle(puzzle.id,true);return;}
   if ('new' in d || 'daily' in d) {
     dailyDate='daily' in d ? localCalendarDay() : undefined;
     chosenLevel=0;
@@ -221,8 +268,8 @@ root.addEventListener('click',e=>{
     return;
   }
   if ('close' in d) { closePanel(); return; }
-  if (!run) return;
   if (d.pile==='draw'||d.pile==='discard'||d.pile==='deck') { panel=d.pile; render(); return; }
+  if(!run) {if(activePuzzle()) battle.activate(button,e.detail);return;}
   if (d.forgeMode==='fuse'||d.forgeMode==='imprint'||d.forgeMode==='mythic') {
     forge.mode=d.forgeMode; render(); root.querySelector<HTMLElement>(`[data-forge-mode="${d.forgeMode}"]`)?.focus(); return;
   }
@@ -233,7 +280,9 @@ root.addEventListener('click',e=>{
     forge.refinement=d.refinement; render(); root.querySelector<HTMLElement>(`[data-refinement="${d.refinement}"]`)?.focus(); return;
   }
   let changed=false;
-  if (d.node) { changed=enterRoom(run,d.node); forge=defaultChoice(); }
+  if ('towerEnter' in d) changed=enterTower(run);
+  else if ('towerRetire' in d) changed=retireTower(run);
+  else if (d.node) { changed=enterRoom(run,d.node); forge=defaultChoice(); }
   else if (d.key==='red' || d.key==='blue' || d.key==='gold') changed=claimKey(run,d.key);
   else if (d.ending==='rift' || d.ending==='standard') changed=takeReward(run,riftReward,d.ending==='rift');
   else if (d.reward!==undefined) changed=takeReward(run,d.reward==='skip'?null:Number(d.reward));
@@ -256,7 +305,7 @@ window.addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
   if(panel && key==='escape'){e.preventDefault();closePanel();return;}
   if(e.target instanceof Element && e.target.matches('input,textarea,select')) return;
-  if(key==='u' && run && (!panel || panel==='deck'||panel==='draw'||panel==='discard')){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
+  if(key==='u' && (run || activePuzzle()) && (!panel || panel==='deck'||panel==='draw'||panel==='discard')){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
   battle.keyboard(e);
 });
 render();

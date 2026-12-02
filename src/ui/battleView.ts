@@ -10,14 +10,14 @@ import { escape, tr, type Lang } from './i18n';
 import { icon, tokenArt } from './runes';
 import { actName } from './mapView';
 
-export function battleView(state: CombatState, act: number, lang: Lang, showIntro=false): string {
+export function battleView(state: CombatState, act: number, lang: Lang, showIntro=false, heading?:{title:string;context:string;tools:string}): string {
   const t = tr(lang), hero = getHero(state);
   const boss = state.units.find(u => u.boss && u.hp>0);
   const elite = state.units.some(u => u.affix && u.hp>0);
   const label = boss ? t('首领战','Boss battle') : elite ? t('精英战','Elite encounter') : t('遭遇战','Encounter');
-  return `<div class="encounter-head"><div><p class="act-line"><span></span>${t('第','Act ')}${act}${t('幕','')} &nbsp; / &nbsp; ${label}</p><h1>${boss ? escape(boss.name[lang]) : actName(act,lang)}</h1></div>
+  return `<div class="encounter-head"><div><p class="act-line"><span></span>${heading ? escape(heading.context) : t('第','Act ')+act+t('幕','')+' &nbsp; / &nbsp; '+label}</p><h1>${heading ? escape(heading.title) : boss ? escape(boss.name[lang]) : actName(act,lang)}</h1></div>
       <div class="turn"><i></i>${t('回合','Turn')} <b>${String(state.turn).padStart(2,'0')}</b></div></div>
-    ${boss && showIntro ? bossIntro(state,boss,lang) : ''}
+    ${heading?.tools??''}${boss && showIntro ? bossIntro(state,boss,lang) : ''}
     <div class="battle-layout"><div class="battle"><div class="board-heading"><h2>${icon('map')}${t('战术棋盘','Tactical board')}</h2><small><i class="dot ally"></i>${t('我方','Allies')}<i class="dot hostile"></i>${t('敌方','Enemies')}</small></div>
       ${boss ? bossLawView(state,boss,lang) : ''}${afterimagePanel(state,lang)}${boardView(state,lang)}${stepControlView(state,lang)}<div class="aim-bar">${icon('target')}<div><span class="aim-readout" role="status"></span><small class="approach-hint" hidden></small><small class="touch-aim-hint" hidden></small></div></div><div class="threat-readout" role="status" hidden></div></div>
       <aside><section class="panel hero-panel"><div class="hero-title"><span class="hero-portrait">${tokenArt(hero.templateId,true)}</span><div><small>${t('当前英雄','Active hero')}</small><h2>${escape(hero.name[lang])}</h2></div></div>

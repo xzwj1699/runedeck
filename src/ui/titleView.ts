@@ -18,7 +18,7 @@ export function titleView(lang: Lang, hasSave: boolean,daily?:Daily): string {
   return `<section class="title-stage"><div class="title-story"><p class="act-line"><span></span>${t('战术构筑 · 三幕远征','Tactical deckbuilder · Three acts')}</p><h1>${t('弈界牌阵','RuneDeck')}</h1><p>${t('在十五格石阵中借位、击退与连锁元素。穿过三幕星图，在熔炉中铸造自己的手牌。','Maneuver across a fifteen-tile board, redirect enemies, and chain the elements. Forge a deck through three branching acts.')}</p>
     <div class="title-actions">${hasSave ? `<button class="primary" data-continue>${t('继续远征','Continue run')} ${icon('arrow')}</button>` : ''}<button class="${hasSave ? '' : 'primary'}" data-new>${t('开始新远征','New expedition')} ${icon('arrow')}</button></div>
     <label class="seed-field">${t('远征种子','Run seed')}<input data-seed inputmode="numeric" type="number" min="0" max="4294967295" placeholder="${t('随机','Random')}"></label>
-    <button class="link-action" data-share>${t('导入远征分享码','Import a run code')}</button></div><div class="title-picture">${galleryArt()}</div></section>${daily ? `<section class="panel daily-entry">${dailyView(daily,lang)}<button data-daily>${t('开始每日挑战','Play daily challenge')} ${icon('arrow')}</button></section>` : ''}`;
+    <div class="title-extra"><button data-puzzles>${icon('target')}${t('大师残局','Master puzzles')}</button><button class="link-action" data-share>${t('导入远征分享码','Import a run code')}</button></div></div><div class="title-picture">${galleryArt()}</div></section>${daily ? `<section class="panel daily-entry">${dailyView(daily,lang)}<button data-daily>${t('开始每日挑战','Play daily challenge')} ${icon('arrow')}</button></section>` : ''}`;
 }
 export function shareView(code: string, lang: Lang): string {
   const t = tr(lang);

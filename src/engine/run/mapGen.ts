@@ -43,13 +43,14 @@ const layout: RoomType[][] = [
 ];
 
 /** The center start fans into four lanes. Each lane retains its own backbone to the boss. */
-export function generateMap(seed: number, act: number): MapNode[] {
+export function generateMap(seed: number, act: number, towerCycle=0): MapNode[] {
   if (act === 4) return [{ id: 'a4r0l1', row: 0, lane: 1, type: 'boss', next: [] }];
-  const rng = new PRNG(seed ^ Math.imul(act, 0x9e3779b1));
+  const rng = new PRNG(seed ^ Math.imul(act, 0x9e3779b1) ^ Math.imul(towerCycle,0x85ebca6b));
+  const prefix=towerCycle ? 't'+towerCycle+'-' : '';
   const rows = layout.map((types, row) => rng.shuffle([...types]).map((type, i): MapNode => {
     const lane = types.length === 1 ? 1 : i;
     const patrol = act >= 2 && row === 6 && type === 'event';
-    return { id: `a${act}r${row}l${lane}`, row, lane, type: patrol ? 'elite' : type, next: [] };
+    return { id: `${prefix}a${act}r${row}l${lane}`, row, lane, type: patrol ? 'elite' : type, next: [] };
   }));
   for (let row = 0; row < rows.length - 1; row++) {
     const next = rows[row + 1];

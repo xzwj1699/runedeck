@@ -1,11 +1,12 @@
+import { applyCombatInput,type CombatInput } from '../engine/combat/input';
 import { rewindUnavailable } from './afterimageView';
 import { presentBossFeedback } from './bossFeedback';
 import { resonanceCatalog } from '../engine/cards/resonances';
 import type { Card } from '../engine/cards/types';
 import { cardRange, legalCardTargets, rangeTiles } from '../engine/cards/range';
-import { freeStep, freeStepTargets, previewFreeStep, stepsToReach } from '../engine/combat/freeStep';
+import { freeStepTargets, previewFreeStep, stepsToReach } from '../engine/combat/freeStep';
 import { previewCardPlay } from '../engine/combat/preview';
-import { cardEnergyCost, endTurn, playCard, validTargets } from '../engine/combat/resolver';
+import { cardEnergyCost, validTargets } from '../engine/combat/resolver';
 import { getHero, type CombatState } from '../engine/combat/state';
 import { samePos, step, WIDTH } from '../engine/grid';
 import type { Direction, Pos } from '../engine/types';
@@ -39,6 +40,7 @@ interface Host {
   lang:()=>Lang;
   inPanel:()=>boolean;
   afterAction:()=>void;
+  commit?:(input:CombatInput)=>boolean;
   presentation:ReturnType<typeof createPresentation>;
 }
 
@@ -155,8 +157,12 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     if(!state || host.inPanel()) return;
     const index=selected,chosen:Card|undefined=state.hand[index],logStart=state.log.length;
     const snapshot=host.presentation.reduced()?undefined:captureMotion(root,state,kind==='cast'?index:undefined);
-    if(kind==='end') endTurn(state);
-    else if(!p || !(kind==='cast'?playCard(state,index,p):freeStep(state,p))) return;
+    let input:CombatInput;
+    if(kind==='end') input={kind:'end'};
+    else if(kind==='step' && p) input={kind:'step',pos:p};
+    else if(kind==='cast' && p && chosen) input={kind:'play',index,cardId:chosen.id,pos:p};
+    else return;
+    if(!(host.commit ? host.commit(input) : applyCombatInput(state,input))) return;
     const events=state.log.slice(logStart);
     clear();
     if(kind==='step' && chosen && state.outcome==='active'){
@@ -219,7 +225,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   function keyboard(e:KeyboardEvent):void {
     const state=host.state(),key=e.key.toLowerCase();
     if(!state || host.inPanel()) return;
-    if(e.target instanceof Element && e.target.closest('[data-law-trigger],[data-afterimage-panel] summary') && ['enter',' ','tab','escape'].includes(key)) return;
+    if(e.target instanceof Element && e.target.closest('[data-law-trigger],[data-afterimage-panel] summary,[data-puzzle-tools]') && ['enter',' ','tab','escape'].includes(key)) return;
     if(key==='m' && plan?.steps.length){
       e.preventDefault();
       const i=aim?.kind==='step'?plan.steps.findIndex(p=>samePos(p,aim!.pos)):-1;
@@ -238,7 +244,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     }else if(/^[1-9]$/.test(key)){
       e.preventDefault();
       const index=Number(key)-1;
-      if(e.target instanceof Element && e.target.closest('[data-law-trigger],[data-afterimage-panel] summary')) root.querySelector<HTMLElement>(`[data-card="${index}"]`)?.focus();
+      if(e.target instanceof Element && e.target.closest('[data-law-trigger],[data-afterimage-panel] summary,[data-puzzle-tools]')) root.querySelector<HTMLElement>(`[data-card="${index}"]`)?.focus();
       select(index);
     }
     else if(key==='e'){e.preventDefault();apply('end');}
