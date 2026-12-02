@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Current release** · M1–M26 已全部完成。
+- **Current release** · M1–M27 已全部完成。
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -34,6 +34,8 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 24** · 战斗终结定格、逐怪演绎、熔炉对比与房间收尾
 - [x] **Milestone 25** · MacBook 单屏战斗、房间置顶与星图居中
 - [x] **Milestone 26** · 终局存档、快速重开与房间操作预览
+
+- [x] **Milestone 27** · 敌人族系立绘、战术纹章与职业图鉴
 
 ## Changelog & Metrics
 - *Scaffold initialized*: Vite + TypeScript (dual strict `tsconfig.json` & DOM-free `tsconfig.engine.json`) + Vitest + seeded PRNG baseline.
@@ -373,3 +375,11 @@ Google Chrome 147.0.7727.56 的生产版 E2E 在 1440×900 桌面与 390×844 �
 四职业 AI 远征 400/400 局正常终结。A0、A5、A10 标准路线分别胜 197/200、38/40、28/40，三钥路线分别胜 40/40、39/40、24/40。1,296 场首领战中 1,090 场触发反制，首回合击杀与四类循环护栏触发数均为 0。
 
 最终依次执行 `npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e` 和 `npm run bench:balance`，退出码全部为 0。
+
+### M27 · 敌人族系立绘、战术纹章与职业图鉴
+
+- 三幕 30 种普通敌人、9 种精英、7 位首领以及 5 种可召唤的对手或机关，逐个比对 SVG 外轮廓路径，共 51 种不同几何。棋盘、敌情栏和图鉴使用同一立绘。用三幕真实精英房分别核对重甲、荆刺与易爆的王冠徽标、双语词缀读数和触控选牌预览。
+- 卡面从实际结算步骤解析 18 类动作，区分五种造物、地形及同行和十字范围。融合的主、副图案随顺序变化，升华后保留。五档边框另以轮廓与角饰区别，起始牌使用普通框。四职业分别展示两个来自真实起始牌组的核心纹章，以及职业胜场和已解锁进阶。
+- 图鉴复用 156 张卡图、46 幅敌人立绘与 20 枚符石刻纹，另有 72 件逐件绘制的遗物与 21 枚成就奖章。检索计数覆盖全库 325 项，首批绘制 24 项。生产 Chrome 在四倍 CPU 降速下实测，输入搜索约 8–11 ms，清空约 12–17 ms；展开第二批条目后往返切换中英文，条目、已加载数量及内嵌滚动位置均保留。
+
+**独立验收。** 双配置类型检查、118 文件 1,223 项 Vitest（新增 72 项）、生产构建及 Chrome 147 四视口 E2E 220/220 全部退出 0。1280×720 与 1440×820 各 32 项，1440×900 与 390×844 各 78 项，零重试和浏览器错误。5,000 回合逐项重放 25,330 个输入，含 895 次回溯。400 局 AI 全部终结，标准 A0/A5/A10 胜 197/200、38/40、28/40，三钥路线胜 40/40、39/40、24/40；1,296 场首领战中 1,090 场破局、首回合击杀 0、四类护栏均 0。源码审查 390 个文本源文件，最长 369 行。提交标题为「feat: engrave the enemy families and tactical card gallery」。

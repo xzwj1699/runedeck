@@ -12,6 +12,8 @@ export { statusText } from './statusRules';
 import { escape, tr, type Lang } from './i18n';
 import { terrainHelp } from './terrainHelp';
 import { icon, tokenArt } from './runes';
+import { eliteBadge } from './eliteBadge';
+import './eliteBadge.css';
 
 import { coord, inspectIntent, intentBadge, rankBadge } from './intentView';
 export { coord } from './intentView';
@@ -37,7 +39,7 @@ export function boardView(state: CombatState, lang: Lang, act=1,guide?:RangeGuid
     const terrainName = tileNames[terrain][lang];
     const label = coord(pos) + ' ' + terrainName + ' ' + mark + ' ' + (unit ? unit.name[lang] + (unit.polarity?' '+polarityName(unit.polarity,lang):'') + ' ' + t('生命 ','HP ') + unit.hp + '/' + unit.maxHp + ' ' + t('格挡 ','Block ') + unit.block + ' ' + (unit.kind !== 'hero' ? inspectIntent(state,unit,lang).summary : '') + ' ' + statusText(unit,lang) : t('空地', 'Empty'));
     return `<button type="button" class="tile ${unit?.kind ?? ''}" data-cell="${index}" ${shadow?'data-afterimage-cell="'+shadow.number+'"':''} ${attrs} ${inReach?'data-tutorial-range':''} ${approach?'data-tutorial-approach':''} ${mark || unit?.polarity ? 'data-square-law="'+escape([mark,unit?.polarity ? polarityName(unit.polarity,lang):''].filter(Boolean).join(' · '))+'"':''} ${unit && unit.kind !== 'hero' ? `data-inspect="${escape(unit.id)}"` : ''} data-terrain="${terrain}" aria-label="${escape(label+guideLabel)}" title="${escape(label+guideLabel)} · ${escape(terrainHelp[terrain][lang])}">
-      ${shadow?.markup??''}${glyphs ? '<span class="boss-cell-symbol" aria-hidden="true">'+glyphs+'</span>' : ''}<span class="coordinate">${coord(pos)}${mark ? ' ✧' : ''}</span>
+      ${shadow?.markup??''}${glyphs ? '<span class="boss-cell-symbol" aria-hidden="true">'+glyphs+'</span>' : ''}<span class="coordinate">${coord(pos)}${mark ? ' ✧' : ''}${unit ? eliteBadge(unit,lang) : ''}</span>
       ${unit ? `<span class="piece" data-unit="${escape(unit.id)}" data-hp="${unit.hp}" ${unit.polarity?'data-polarity="'+unit.polarity+'"':''}>${tokenArt(unit.templateId, unit.kind === 'hero')}${unitVitals(unit,lang)}</span>` : shadow?'':'<span class="etch">✧</span>'}
       ${unit?.kind === 'construct' ? `<span class="construct-charge">ϟ ${unit.charge ?? 0}</span>` : ''}
       ${unit ? statusMarks(unit,lang) : ''}

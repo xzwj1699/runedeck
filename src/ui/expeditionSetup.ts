@@ -1,3 +1,4 @@
+import type { Profile } from '../engine/meta/profile';
 import { heroes } from '../engine/heroes';
 import type { HeroId } from '../engine/cards/types';
 import { dailyChallenge } from '../engine/run/challenges';
@@ -11,7 +12,8 @@ export function freshSeed(previous?:number):number {
   return seed===previous?(seed+1)>>>0:seed;
 }
 
-export function createExpeditionSetup(root:HTMLElement,levels:Record<HeroId,number>,redraw:()=>void,start:(run:RunState)=>void) {
+export function createExpeditionSetup(root:HTMLElement,career:Pick<Profile,'history'|'ascension'>,redraw:()=>void,start:(run:RunState)=>void) {
+  const levels=career.ascension;
   let choosing=false,hero:HeroId='vanguard',level=0,seed='',daily:string|undefined;
   function focusHero(preventScroll:boolean) {
     root.querySelector<HTMLElement>(`[data-hero="${hero}"]`)?.focus({preventScroll});
@@ -44,5 +46,5 @@ export function createExpeditionSetup(root:HTMLElement,levels:Record<HeroId,numb
     return false;
   }
   return {click,close(){choosing=false;},choosing:()=>choosing,seed:()=>seed,
-    view:(lang:Lang)=>heroView(hero,lang,{ascension:level,unlocked:levels[hero],daily:daily?dailyChallenge(daily):undefined})};
+    view:(lang:Lang)=>heroView(hero,lang,{ascension:level,unlocked:levels[hero],daily:daily?dailyChallenge(daily):undefined},career)};
 }

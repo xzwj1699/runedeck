@@ -1,4 +1,4 @@
-import { bossFigures } from './bossArt';
+import { enemyCarvings } from './portraits/enemies';
 
 const icons = {
   brand: '<path d="m12 1 9 10-9 12L3 11Z M7 11l5-6 5 6-5 7Z M12 5v13M3 11h18"/>',
@@ -36,9 +36,19 @@ const figures = {
   brute: '<path fill="#56464a" d="m9 56 5-22 13-8 19-2 14 12 6 19-17-1-10 6-11-4Z"/><path fill="#99806c" d="m25 15-7-7 2 15 5 3 3 9 17-1 7-12 2-16-9 10-8-6Z"/><path fill="#594845" d="m23 23 16-6 12 4-9 8-1 7-10-3Z"/><path fill="#ffca7a" d="m28 23 10-1-1 3-8 1Z"/><path fill="#b8a386" d="m12 35 12-7 13 6-1 15-10 10-12-7Z"/><path fill="#685447" d="m16 37 9-5 8 4-1 11-7 7-8-6Z"/><path fill="#ceac7f" d="m23 37 3 1v12l-3-2Z"/>',
   archer: '<path fill="#665254" d="m12 56 7-16 11-12 13 1 11 14 7 13-15-2-11 6-9-5Z"/><path fill="#93777a" d="m23 27 7-15 10-6 8 13 3 11-12 8-11-3Z"/><path fill="#392f39" d="m27 27 8-9 10 3-3 10-7 2Z"/><path fill="#f6c390" d="m29 25 10-2-2 3-7 1Z"/><path fill="none" stroke="#d2ad83" stroke-width="2.5" d="M57 17q16 20-2 36l-8-17Z"/><path stroke="#b5a18b" stroke-width="2.5" d="m38 35 26-1"/><path fill="#d5c9b3" d="m64 31 4 3-5 3Z"/>',
 };
-const heroFigures:Record<string,keyof typeof figures|undefined>={elementalist:'elementalist',artificer:'artificer',chronoblade:'chronoblade'};
-export function tokenArt(id: string, hero: boolean): string {
-  const special: Record<string,keyof typeof figures> = { 'monolith-warden':'monolith', 'twin-crucible':'twin', 'astral-grandmaster':'astral', 'rock-pillar':'pillar','sigil-mirror':'mirror','star-mirror':'mirror','element-core':'core', 'glimmer-turret':'turret','turret':'turret','frost-beacon':'beacon','shock-coil':'coil','explosive-core':'core','shield-pillar':'shield' };
-  const shape = hero ? heroFigures[id] ?? 'hero' : special[id] ?? (/brute|guard|shield/i.test(id) ? 'brute' : /archer|bow|snip/i.test(id) ? 'archer' : 'raider');
-  return '<svg class="token" viewBox="0 0 72 64" aria-hidden="true"><ellipse cx="37" cy="55" rx="27" ry="5" fill="#100f13" opacity=".6"/>' + ((!hero && bossFigures[id]) || figures[shape]) + '</svg>';
+const familiar=new Map<string,keyof typeof figures>([
+  ['raider','raider'],['brute','brute'],['archer','archer'],['monolith-warden','monolith'],
+  ['twin-crucible','twin'],['astral-grandmaster','astral'],['rock-pillar','pillar'],['sigil-mirror','mirror'],
+  ['glimmer-turret','turret'],['turret','turret'],['frost-beacon','beacon'],['shock-coil','coil'],
+  ['explosive-core','core'],['shield-pillar','shield'],
+]);
+const heroes=new Map<string,keyof typeof figures>([
+  ['vanguard','hero'],['elementalist','elementalist'],['artificer','artificer'],['chronoblade','chronoblade'],
+]);
+
+export function tokenArt(id:string,hero:boolean):string {
+  const shape=(hero?heroes:familiar).get(id);
+  const carving=shape ? figures[shape] : hero ? undefined : enemyCarvings.get(id);
+  const unknown='<path fill="#8a8592" d="m36 8 17 23-17 23-17-23Z"/><path fill="#43414c" d="m36 17 10 14-10 15-10-15Z"/>';
+  return '<svg class="token" viewBox="0 0 72 64" aria-hidden="true" data-portrait="'+(carving?id:'unknown')+'"><ellipse cx="37" cy="55" rx="27" ry="5" fill="#100f13" opacity=".6"/>'+(carving??unknown)+'</svg>';
 }

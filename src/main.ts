@@ -22,7 +22,7 @@ import { cancelMotion } from './ui/motion';
 import { createPresentation } from './ui/presentation';
 import { settingsView } from './ui/settingsView';
 import { localCalendarDay, createJournal } from './ui/journal';
-import { codexCategories, codexTabs, codexView, type CodexTab } from './ui/codexView';
+import { createJournalBrowser } from './ui/journalBrowser';
 import { beginAttempt,recordPuzzleWin } from './engine/meta/profile';
 import { dailyChallenge } from './engine/run/challenges';
 import { createExpeditionSetup,freshSeed } from './ui/expeditionSetup';
@@ -54,11 +54,9 @@ const root = document.querySelector<HTMLDivElement>('#app')!;
 bindBossLaws(root);
 const presentation = createPresentation();
 const journal = createJournal();
-let libraryTab: CodexTab = 'codex';
-let query = '';
-let category: NonNullable<Parameters<typeof codexView>[4]> = 'all';
+const journalBrowser=createJournalBrowser(root,journal.profile,()=>lang);
 const slots=createRunSlots(()=>localStorage);
-const heroSetup=createExpeditionSetup(root,journal.profile.ascension,render,startExpedition);
+const heroSetup=createExpeditionSetup(root,journal.profile,render,startExpedition);
 const puzzleKey = 'runedeck.puzzle.v1';
 let puzzle: PuzzleAttempt|undefined;
 let puzzlePage:'puzzles'|'puzzle'|undefined;
@@ -183,7 +181,7 @@ function openPuzzle(id?:string,fresh=false):void {
 function overlay(): string {
   if (!panel) return '';
   if (panel === 'replay') return replayPlayer.markup();
-  if (panel === 'codex') return codexView(journal.profile,lang,libraryTab,query,category);
+  if (panel === 'codex') return journalBrowser.view();
   if (panel === 'settings') return settingsView(presentation.prefs,lang);
   if (panel === 'share') return shareView(run ? shareRun(run) : '',lang);
   return pileDialog(panel,lang,run,activeCombat());
@@ -225,6 +223,7 @@ function render(): void {
   if(arrived) main.querySelector<HTMLElement>('[data-retry-seed]')?.focus({preventScroll:true});
   else viewport.restore(main,offsets);
   root.querySelector('dialog')?.showModal();
+  if(panel==='codex') journalBrowser.mount();
 }
 function closePanel(): void {
   if(panel==='replay') {replayPlayer.pause();cancelMotion();}
@@ -237,21 +236,10 @@ function serviceIndex(id: string): number {
   return field ? Number(field.value) : -1;
 }
 root.addEventListener('input', event => {
-  if (panel === 'codex' && event.target instanceof HTMLInputElement && 'codexSearch' in event.target.dataset) {
-    query = event.target.value;
-    const template = document.createElement('template');
-    template.innerHTML = codexView(journal.profile,lang,libraryTab,query,category);
-    const results = template.content.querySelector('[data-codex-results]');
-    if (results) root.querySelector('[data-codex-results]')?.replaceWith(results);
-  }
   if (panel === 'settings' && event.target instanceof HTMLInputElement) presentation.change(event.target);
 });
 root.addEventListener('change',e=>{
   const select=e.target;
-  if (select instanceof HTMLSelectElement && 'codexCategory' in select.dataset) {
-    category = codexCategories.find(id => id === select.value) ?? 'all';
-    render(); root.querySelector<HTMLElement>('[data-codex-category]')?.focus(); return;
-  }
   if (!(select instanceof HTMLSelectElement) || !run) return;
   if('riftCard' in select.dataset){
     riftReward=select.value==='skip'?null:Number(select.value);
@@ -276,9 +264,8 @@ root.addEventListener('click',e=>{
   if ('replays' in d) { cancelMotion();replayPlayer.open();panel='replay';render();return; }
   if (panel==='replay' && !('close' in d) && !('bookLang' in d)) {replayPlayer.click(button);return;}
   if ('openCodex' in d) { panel='codex'; render(); return; }
-  const tab = codexTabs.find(id => id === d.codexTab);
-  if (tab) {
-    libraryTab=tab; render(); root.querySelector<HTMLElement>(`[data-codex-tab="${libraryTab}"]`)?.focus(); return;
+  if (journalBrowser.select(d.codexTab)) {
+    render(); root.querySelector<HTMLElement>(`[data-codex-tab="${d.codexTab}"]`)?.focus(); return;
   }
   if ('settings' in d) { cancelMotion(); panel='settings'; render(); return; }
   if ('lang' in d || 'bookLang' in d) {

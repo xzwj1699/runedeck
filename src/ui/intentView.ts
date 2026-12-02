@@ -31,8 +31,9 @@ export function inspectIntent(state: CombatState,unit: Unit,lang: Lang): {tiles:
     return {tiles:[],summary:[unit.name[lang],coord(unit.pos),unit.hp+'/'+unit.maxHp+' HP',charge,constructCatalog[construct].description[lang]].join(' · ')};
   }
   const tiles = intentTiles(state,unit);
-  const parts = [unit.name[lang],rankText(unit,lang),unit.intent?.name[lang] ?? '',intentDescription(state,unit)[lang]];
+  const parts = [unit.name[lang],rankText(unit,lang)];
   if (unit.affix) parts.push(affixes[unit.affix].description[lang]);
+  parts.push(unit.intent?.name[lang] ?? '',intentDescription(state,unit)[lang]);
   if (tiles.length) parts.push(tr(lang)('影响格 ','Tiles ') + tiles.map(coord).join(', '));
   return { tiles:tiles.map(p=>p.y*WIDTH+p.x), summary:parts.filter(Boolean).join(' · ') };
 }

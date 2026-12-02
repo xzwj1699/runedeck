@@ -45,7 +45,7 @@ describe('boss introductions and persistent rule badges',()=>{
 
   it('gives each encounter a distinct procedural silhouette and renders both the mirror and furnace core as objects',()=>{
     expect(new Set(bossDefs.map(b=>tokenArt(b.id,false))).size).toBe(7);
-    expect(tokenArt('star-mirror',false)).toBe(tokenArt('sigil-mirror',false));
+    expect(tokenArt('star-mirror',false)).not.toBe(tokenArt('sigil-mirror',false));
     expect(tokenArt('element-core',false)).not.toBe(tokenArt('raider',false));
   });
 });

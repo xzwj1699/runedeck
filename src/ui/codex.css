@@ -42,3 +42,45 @@
 .journal-tools [data-book-lang] {font:11px system-ui;padding:4px 6px}
 .rift-badge {display:inline-flex;align-items:center;gap:7px;margin:8px 0 0;padding:4px 8px;border:1px solid #8b794d;background:#343124;border-radius:3px;font-size:12px}
 .rift-badge small {color:#d5c79d}
+/* Etched specimens sit beside their labels so a folded row still shows the actual item. */
+.pile-dialog.codex-dialog {width:min(850px,94vw);max-width:94vw;max-height:89dvh;padding:clamp(12px,2.5vw,24px)}
+.codex-filters {grid-template-columns:minmax(8em,2fr) repeat(2,minmax(7em,1fr))}
+.codex-filters[data-collection=awards] {grid-template-columns:2fr 1fr}
+.codex-filters input,.codex-filters select {min-width:0;width:100%;height:34px}
+.codex-gallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6px;padding:3px 4px 4px}
+.codex-gallery details {padding:0;min-width:0;border:1px solid #555744;border-radius:4px;background:#292e27}
+.codex-gallery details[open] {border-color:#9c8964;background:#30342a}
+.codex-gallery summary {gap:9px;padding:6px 8px;min-height:63px;line-height:1.3;list-style:none}
+.codex-gallery summary::-webkit-details-marker {display:none}
+.codex-gallery summary:focus-visible {outline:2px solid var(--gold);outline-offset:1px;border-radius:3px}
+.codex-print {display:grid;place-items:center;flex:none;width:73px;height:48px;color:#cebc8c;background:#20261f;border:1px solid #5a5845;border-radius:3px;overflow:hidden}
+.codex-print svg {display:block;margin:0;width:42px;height:42px;filter:none}
+.codex-print .card-art {width:100%;height:100%}
+.codex-print .token {width:54px;height:48px}
+.codex-print .icon {width:29px;height:29px}
+.codex-print .impact-art :is(.impact-hit,.impact-fragments) {animation:none}
+.codex-caption {display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
+.codex-caption strong {font:600 14px/1.22 system-ui;color:#e4dfcb}
+.codex-gallery summary small {display:flex;align-items:center;gap:5px;margin:0;line-height:1.2}
+.codex-gallery .discovery-dot {width:6px;height:6px}
+.codex-card-meta {display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:10px;line-height:1.3}
+.codex-card-meta .range-badge {margin:0;font-size:10px}
+.codex-cost {color:#dfc38b}
+.codex-chevron {margin-left:auto;color:#c9ba95;line-height:1;flex:none}
+.codex-gallery details[open] .codex-chevron {transform:rotate(180deg)}
+.codex-gallery details>p {padding:8px 11px;margin:0;border-top:1px solid #515441;font-size:13px;overflow-wrap:anywhere}
+.collection-empty {grid-column:1/-1}
+.award-grid .achievement-art {width:42px;height:48px;flex:none}
+.award-grid article {padding:12px 10px}
+.award-grid h3 {margin:0 0 2px}
+.award-grid small {color:#c4c6b5}
+.award-grid .unlocked small {color:#e6c78e}
+@media(max-width:640px){
+  .codex-filters {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+  .codex-filters[data-collection=entries]>label:first-child {grid-column:1/-1}
+  .codex-filters[data-collection=awards] {grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}
+  .codex-gallery {grid-template-columns:minmax(0,1fr);gap:5px}
+  .codex-gallery,.award-grid {max-height:45dvh}
+}
+[data-codex-more] {display:block;margin:8px auto 0;padding:6px 12px}
+[data-codex-more][hidden],.collection-empty[hidden] {display:none}

@@ -227,7 +227,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     const button=target.closest<HTMLElement>('[data-step-direction]');
     const enemy=target.closest<HTMLElement>('[data-inspect]')?.dataset.inspect;
     const oldInspection=inspected;
-    inspected=selected<0 || target.closest('.enemy-row') ? enemy : undefined;
+    inspected=selected<0 || target.closest('.enemy-row') || cell?.querySelector('[data-elite-badge]') ? enemy : undefined;
     let next:Aim|undefined;
     if(button) next=tileAim(plan,step(getHero(state).pos,button.dataset.stepDirection as Direction),true);
     else if(cell) {

@@ -53,6 +53,9 @@ test('互换主副改变金色共鸣，成品可跨幕升华、刻入第三印�
   await base.selectOption(String(pull));
   await catalyst.selectOption(String(shove));
   await expect(term).toHaveText('✦ 共鸣 · 锁喉处决');
+  const foil=work.locator('[data-card-frame="fused"]');
+  await expect(foil.locator('[data-tactic="PULL"][data-tactic-role="primary"]')).toBeVisible();
+  await expect(foil.locator('[data-tactic="PUSH"][data-tactic-role="secondary"]')).toBeVisible();
   await expect(work.locator('[data-range]')).toHaveText('同行首敌');
   const current=page.locator('[data-forge-order="current"]'),reverse=page.locator('[data-forge-order="reverse"]');
   await expect(current).toContainText('回钩索 → 裂地猛推');
@@ -70,6 +73,8 @@ test('互换主副改变金色共鸣，成品可跨幕升华、刻入第三印�
     await expect(swap).toBeFocused();
   }
   await expect(base).toHaveValue(String(shove));
+  await expect(foil.locator('[data-tactic="PUSH"][data-tactic-role="primary"]')).toBeVisible();
+  await expect(foil.locator('[data-tactic="PULL"][data-tactic-role="secondary"]')).toBeVisible();
   await expect(catalyst).toHaveValue(String(pull));
   await expect(term).toHaveText('✦ 共鸣 · 幻影折跃');
   await expect(term).toHaveCSS('color','rgb(242, 211, 139)');
@@ -131,6 +136,9 @@ test('互换主副改变金色共鸣，成品可跨幕升华、刻入第三印�
   const hall=page.locator(`[data-hall-card="${mythic.id}"]`);
   await expect(hall).toHaveCount(1);
   await expect(hall.locator('.mythic-art')).toBeVisible();
+  await expect(hall.locator('[data-card-frame="mythic"] [data-frame-engraving="mythic"]')).toBeVisible();
+  await expect(hall.locator('[data-tactic="PUSH"][data-tactic-role="primary"]')).toBeVisible();
+  await expect(hall.locator('[data-tactic="PULL"][data-tactic-role="secondary"]')).toBeVisible();
   await fitsViewport(hall,page);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await expect(hall.locator('.mythic-art')).toHaveCSS('animation-name','mythic-ink');
