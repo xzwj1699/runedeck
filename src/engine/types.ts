@@ -14,8 +14,12 @@ export type Tile = 'NORMAL' | 'FIRE' | 'FROST' | 'SHOCK' | 'POISON' | 'SPIKE' | 
 export type Status = 'burn' | 'chill' | 'poison' | 'vulnerable';
 export type Reaction = 'MELT' | 'SUPERCONDUCT' | 'DETONATE' | 'OVERLOAD' | 'SHATTER';
 
+export type Affix = 'armored' | 'barbed' | 'volatile';
+
 export interface Intent {
-  kind: 'line' | 'guard';
+  kind: 'line' | 'guard' | 'push' | 'charge' | 'paint' | 'buff' | 'summon' |
+    'sweep' | 'flood' | 'shift' | 'mirror' | 'pillar' | 'area';
+  tile?: Tile;
   direction: Direction;
   amount: number;
   range: number;
@@ -32,12 +36,16 @@ export interface Unit {
   maxHp: number;
   block: number;
   boss?: boolean;
+  phase?: number;
+  affix?: Affix;
+  strength?: number;
+  ownerId?: string;
   status?: Partial<Record<Status, number>>;
   intent?: Intent;
 }
 
 export interface CombatEvent {
-  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw' | 'reaction' | 'tile' | 'status' | 'summon' | 'relic';
+  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw' | 'reaction' | 'tile' | 'status' | 'summon' | 'relic' | 'phase' | 'affix' | 'vanish';
   unitId?: string;
   targetId?: string;
   amount?: number;

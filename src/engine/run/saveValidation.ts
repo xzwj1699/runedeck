@@ -1,5 +1,6 @@
 import { allCards } from '../cards/catalog';
 import { sigilIds } from '../cards/sigils';
+import { affixes, intentKinds } from '../combat/enemies/intentGeometry';
 import { inBounds } from '../board';
 import { tileNames } from '../terrain';
 import { relicCatalog } from '../relics/catalog';
@@ -39,14 +40,20 @@ function unit(value: unknown): boolean {
   if (!record(value) || !string(value.id) || !string(value.templateId) || !localized(value.name) || !position(value.pos)) return false;
   const intent = value.intent;
   return option(value.kind, ['hero', 'enemy', 'construct']) && integer(value.maxHp) && between(value.hp, 0, value.maxHp) &&
-    integer(value.block) && (value.status === undefined || (record(value.status) && Object.values(value.status).every(integer))) &&
-    (intent === undefined || (record(intent) && string(intent.kind) && localized(intent.name) && integer(intent.amount) &&
+    integer(value.block) && (value.boss === undefined || typeof value.boss === 'boolean') &&
+    (value.phase === undefined || between(value.phase, 1, 2)) &&
+    (value.affix === undefined || option(value.affix, Object.keys(affixes))) &&
+    (value.ownerId === undefined || string(value.ownerId)) &&
+    (value.strength === undefined || integer(value.strength)) &&
+    (value.status === undefined || (record(value.status) && Object.values(value.status).every(integer))) &&
+    (intent === undefined || (record(intent) && option(intent.kind, intentKinds) &&
+      (intent.tile === undefined || option(intent.tile, tiles)) && localized(intent.name) && integer(intent.amount) &&
       integer(intent.range) && option(intent.direction, ['left', 'right', 'up', 'down'])));
 }
 
 function combat(value: unknown): boolean {
   if (!record(value) || !list(value.units, unit) || value.units.filter(u => record(u) && u.kind === 'hero').length !== 1) return false;
-  return list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
+  return (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
     integer(value.energy) && integer(value.maxEnergy) && integer(value.rng) &&
     option(value.outcome, ['active', 'victory', 'defeat']) && [value.hand, value.drawPile, value.discardPile].every(p => list(p, card)) &&
     list(value.log, e => record(e) && string(e.kind) && (e.to === undefined || position(e.to)) &&

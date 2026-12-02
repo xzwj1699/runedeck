@@ -1,0 +1,74 @@
+import { expect, it } from 'vitest';
+import { tileAt } from '../../elements';
+import { inBounds } from '../../grid';
+import { PRNG } from '../../prng';
+import { createRun, enterRoom } from '../../run/runState';
+import { deserializeRun, serializeRun } from '../../run/serialization';
+import { createCombat } from '../state';
+import { endTurn, playCard, validTargets } from '../resolver';
+import { enemyCatalog, enemyPool } from './catalog';
+import { createEncounter } from './encounters';
+
+it('deals every registered encounter through reachable chapter pools', () => {
+  const seen = new Set<string>();
+  for (let act = 1; act <= 3; act++) {
+    for (let seed = 1; seed < 90; seed++) {
+      for (const rank of ['battle', 'elite', 'boss'] as const) {
+        const sample = () => createEncounter(new PRNG(seed), act, 6, rank);
+        const encounter = sample();
+        expect(sample()).toEqual(encounter);
+        expect(encounter.tiles).toHaveLength(15);
+        const positions = new Set();
+        for (const unit of encounter.enemies) {
+          const def = enemyCatalog.get(unit.templateId)!;
+          expect(def.act).toBe(act);
+          expect(inBounds(unit.pos)).toBe(true);
+          expect(tileAt({ ...encounter, units: encounter.enemies, log: [] }, unit.pos)).not.toBe('CHASM');
+          positions.add(unit.pos.x + unit.pos.y * 5);
+          seen.add(def.id);
+        }
+        expect(positions.size).toBe(encounter.enemies.length);
+      }
+    }
+    for (const rank of ['normal','elite','boss'] as const) {
+      for (const def of enemyPool(act, rank)) expect(seen.has(def.id)).toBe(true);
+    }
+  }
+});
+
+it('enters and restores each stage boss with its own template and live telegraph', () => {
+  for (let act = 1; act <= 3; act++) {
+    const run = createRun(167);
+    run.act = act;
+    const entrance = run.map[0];
+    entrance.type = 'boss';
+    expect(enterRoom(run, entrance.id)).toBe(true);
+    const boss = run.combat!.units.find(unit => unit.boss)!;
+    expect(boss.templateId).toBe(enemyPool(act, 'boss')[0].id);
+    expect(boss.intent).toBeDefined();
+    expect(deserializeRun(serializeRun(run))).toEqual(run);
+  }
+});
+
+it('keeps legacy starter encounters playable after an RD1 restore', () => {
+  const run = createRun(90);
+  enterRoom(run, run.map[0].id);
+  run.combat = createCombat(90, { relics: run.relics });
+  const saved = deserializeRun(serializeRun(run))!;
+  const combat = saved.combat!;
+  expect(playCard(combat, 0, validTargets(combat, 0)[0])).toBe(true);
+  endTurn(combat);
+  expect(combat.turn).toBe(2);
+  expect(combat.units.filter(unit => unit.kind === 'enemy').every(unit => unit.intent)).toBe(true);
+});
+
+it('rejects unknown intent or affix identifiers before displaying a shared battle', () => {
+  const run = createRun(11);
+  enterRoom(run, run.map[0].id);
+  const battle = run.combat!;
+  const foe = battle.units[1];
+  for (const invalid of [{ affix: 'unknown' }, { phase: 8 }, { intent: { ...foe.intent, kind: 'unknown' } }]) {
+    const units = [battle.units[0], { ...foe, ...invalid }];
+    expect(deserializeRun(JSON.stringify({ ...run, combat: { ...battle, units } }))).toBeUndefined();
+  }
+});

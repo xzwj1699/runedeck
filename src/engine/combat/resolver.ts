@@ -1,9 +1,11 @@
+import { executeIntent, resolveAffixes } from './enemies/intents';
+export { executeIntent } from './enemies/intents';
 import { processRelicEvents, triggerRelics, fireStarterTurrets } from '../relics/hooks';
 import { adaptCatalyst } from '../cards/fusion';
 import { dealCardAttack, runSigils, type SigilContext } from '../cards/sigils';
 import type { Card, EffectStep, TargetRule } from '../cards/types';
 import { attackAmount, blockAmount, moveSurcharge, paintTile, turnEndTerrain, turnStartTerrain } from '../elements';
-import { damage, firstInLine, HEIGHT, inBounds, moveUnit, pull, push, samePos, swap, toward, unitAt, WIDTH } from '../grid';
+import { damage, HEIGHT, inBounds, moveUnit, pull, push, samePos, swap, toward, unitAt, WIDTH } from '../grid';
 import type { Pos, Unit } from '../types';
 import { drawCards, getHero, refreshOutcome, startTurn, type CombatState } from './state';
 
@@ -95,28 +97,15 @@ export function playCard(state: CombatState, handIndex: number, pos: Pos): boole
     state.echoTurn = state.turn;
     resolveEffects({ ...context, scale: 0.6 }, logStart);
   }
+  if (card.sigils[0]) state.lastSigil = card.sigils[0];
+  else delete state.lastSigil;
+  resolveAffixes(state, logStart, true);
   runSigils(context, 'afterPlay', logStart);
   processRelicEvents(state, logStart);
   triggerRelics(state, 'onCardPlay', { card });
   state.discardPile.push(card);
   refreshOutcome(state);
   return true;
-}
-
-export function executeIntent(state: CombatState, enemy: Unit): void {
-  const intent = enemy.intent;
-  if (!intent || !enemy.hp) return;
-  state.log.push({ kind: 'intent', unitId: enemy.id, detail: intent.kind, amount: intent.amount });
-  if (intent.kind === 'guard') {
-    enemy.block += intent.amount;
-    state.log.push({ kind: 'block', unitId: enemy.id, amount: intent.amount });
-    return;
-  }
-  const target = firstInLine(state, enemy.pos, intent.direction, intent.range);
-  if (target) {
-    const lost = damage(state, target, attackAmount(state, enemy, intent.amount));
-    if (lost && target.kind === 'hero' && target.hp > 0 && state.counter) damage(state, enemy, state.counter);
-  }
 }
 
 export function endTurn(state: CombatState): void {
@@ -130,6 +119,7 @@ export function endTurn(state: CombatState): void {
     if (card.endTurnPenalty?.energy) state.energyPenalty = (state.energyPenalty ?? 0) + card.endTurnPenalty.energy;
   }
   turnEndTerrain(state, hero);
+  resolveAffixes(state, start);
   processRelicEvents(state, start);
   refreshOutcome(state);
   if (state.outcome !== 'active') return;
@@ -143,6 +133,7 @@ export function endTurn(state: CombatState): void {
     turnStartTerrain(state, enemy);
     executeIntent(state, enemy);
     if (enemy.hp > 0) turnEndTerrain(state, enemy);
+    resolveAffixes(state, enemyStart);
     processRelicEvents(state, enemyStart);
     refreshOutcome(state);
     if (state.outcome !== 'active') return;

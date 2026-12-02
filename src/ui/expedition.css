@@ -51,3 +51,8 @@ textarea {width:100%;margin:10px 0;resize:vertical;overflow-wrap:anywhere}
  .chart {padding:12px}.chart-track {height:278px}.room-content {padding:3px}.run-bar {gap:10px}
  .header-actions {gap:3px}.header-actions button {padding:5px 6px;font-size:11px}.header-actions kbd {display:none}
 }
+.enemy-row {display:flex;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #363a32;border-radius:0}
+.enemy-row[aria-pressed=true] {color:#ffe2b9}
+.enemy-row .rank-badge {display:inline-block;color:#edc48c;border:1px solid #70614b;border-radius:3px;padding:0 3px}
+.tile.threatened {outline:2px dashed #f0ac76;outline-offset:-4px}
+.threat-readout {font-size:12px;padding:8px 16px;line-height:1.6;color:#efd6b0;border-top:1px solid #66523f;background:#312d24}

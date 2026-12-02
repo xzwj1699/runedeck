@@ -1,9 +1,8 @@
 import { fuseDeck, imprintDeck } from '../cards/fusion';
 import { copyCard, type Card, type HeroId, type SigilId } from '../cards/types';
 import { starterDeck } from '../cards/vanguard';
-import { galleryTiles } from '../combat/gallery';
+import { createEncounter, type EncounterRank } from '../combat/enemies/encounters';
 import { createCombat, getHero, type CombatState } from '../combat/state';
-import { makeStarterEnemies } from '../combat/starterEnemies';
 import { PRNG } from '../prng';
 import { relicPool, starterRelics } from '../relics/catalog';
 import type { Unit } from '../types';
@@ -57,21 +56,11 @@ function roomRelic(rng: PRNG, run: RunState, tier: 'boss' | 'rare' | 'common'): 
   return pool.length ? rng.pick(pool).id : undefined;
 }
 
-function startBattle(run: RunState, node: MapNode, rng: PRNG): void {
+function startBattle(run: RunState, row: number, rank: EncounterRank, rng: PRNG): void {
   const hero: Unit = { id: 'hero', kind: 'hero', templateId: run.hero, name: { zh: '阵纹剑士', en: 'Vanguard' },
     pos: { x: 1, y: 1 }, hp: run.hp, maxHp: run.maxHp, block: 0 };
-  const count = node.type === 'battle' ? 1 + Number(node.row >= 4) : 3;
-  const enemies = rng.shuffle(makeStarterEnemies()).slice(0, count);
-  for (const enemy of enemies) {
-    enemy.maxHp += (run.act - 1) * 3;
-    enemy.hp = enemy.maxHp;
-  }
-  if (node.type === 'boss') {
-    enemies[0].boss = true;
-    enemies[0].maxHp += 20 * run.act;
-    enemies[0].hp = enemies[0].maxHp;
-  }
-  run.combat = createCombat(rng.nextU32(), { hero, deck: run.deck, enemies, tiles: galleryTiles, relics: run.relics });
+  const encounter = createEncounter(rng, run.act, row, rank);
+  run.combat = createCombat(rng.nextU32(), { ...encounter, hero, deck: run.deck, relics: run.relics });
   run.phase = 'combat';
 }
 
@@ -81,7 +70,7 @@ export function enterRoom(run: RunState, id: string): boolean {
   const rng = new PRNG(run.rng);
   run.nodeId = node.id;
   run.visited.push(node.id);
-  if (node.type === 'battle' || node.type === 'elite' || node.type === 'boss') startBattle(run, node, rng);
+  if (node.type === 'battle' || node.type === 'elite' || node.type === 'boss') startBattle(run, node.row, node.type, rng);
   else {
     run.phase = node.type;
     if (node.type === 'event') run.eventId = rng.pick(events).id;

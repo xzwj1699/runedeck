@@ -1,11 +1,13 @@
 import { processRelicEvents, triggerRelics } from '../relics/hooks';
 import { starterDeck } from '../cards/vanguard';
-import type { Card } from '../cards/types';
+import type { Card, SigilId } from '../cards/types';
 import { PRNG } from '../prng';
 import { turnStartTerrain } from '../elements';
 import { WIDTH, HEIGHT } from '../grid';
 import type { BoardState, Tile, Unit } from '../types';
-import { makeStarterEnemies, prepareIntent } from './starterEnemies';
+import { makeStarterEnemies } from './starterEnemies';
+import { prepareEnemyIntent } from './enemies/catalog';
+import { prepareMinion } from './enemies/intents';
 
 export const HAND_CAP = 9;
 export const TURN_DRAW = 5;
@@ -19,6 +21,7 @@ export interface CombatState extends BoardState {
   energy: number;
   maxEnergy: number;
   echoTurn?: number;
+  lastSigil?: SigilId;
   counter?: number;
   energyPenalty?: number;
   outcome: 'active' | 'victory' | 'defeat';
@@ -73,7 +76,21 @@ export function drawCards(state: CombatState, count: number): number {
 }
 
 export function refreshOutcome(state: CombatState): void {
-  if (getHero(state).hp <= 0) state.outcome = 'defeat';
+  const hero = getHero(state);
+  for (const unit of state.units) {
+    if (!unit.hp) continue;
+    if (unit.ownerId && (unit.templateId === 'rock-pillar' || unit.templateId === 'sigil-mirror') &&
+      !state.units.some(owner => owner.id === unit.ownerId && owner.hp > 0)) {
+      unit.hp = 0;
+      state.log.push({ kind: 'vanish', unitId: unit.id, detail: 'owner-defeated' });
+    }
+    if (unit.boss && (unit.phase ?? 1) === 1 && unit.hp * 2 <= unit.maxHp) {
+      unit.phase = 2;
+      state.log.push({ kind: 'phase', unitId: unit.id, amount: 2, to: { ...unit.pos } });
+      prepareEnemyIntent(unit, hero, Math.max(1, state.turn));
+    }
+  }
+  if (hero.hp <= 0) state.outcome = 'defeat';
   else if (!state.units.some(unit => unit.kind === 'enemy' && unit.hp > 0)) state.outcome = 'victory';
 }
 
@@ -89,7 +106,7 @@ export function startTurn(state: CombatState): void {
   refreshOutcome(state);
   if (state.outcome !== 'active') return;
   for (const unit of state.units) {
-    if (unit.kind === 'enemy' && unit.hp > 0) prepareIntent(unit, hero, state.turn);
+    if (unit.kind === 'enemy' && unit.hp > 0 && !prepareMinion(unit, hero)) prepareEnemyIntent(unit, hero, state.turn);
   }
   const innateCount = state.turn === 1 ? state.drawPile.filter(card => card.sigils.includes('INNATE')).length : 0;
   drawCards(state, Math.max(TURN_DRAW, innateCount));

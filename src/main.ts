@@ -13,6 +13,7 @@ import { coord } from './ui/boardView';
 import { defaultChoice, legalChoice } from './ui/forgeView';
 import { cardName, sigilList } from './ui/handView';
 import { escape, tr, type Lang } from './ui/i18n';
+import { nextBoardFocus, paintIntent } from './ui/intentView';
 import { mapView, runBar } from './ui/mapView';
 import { paintPreview, previewView } from './ui/previewView';
 import { icon } from './ui/runes';
@@ -31,6 +32,7 @@ try {
   lang = localStorage.getItem('runedeck.language') === 'en' ? 'en' : 'zh';
 } catch { storageFailed = true; }
 let forge = defaultChoice();
+let inspected: string | undefined;
 let selected = -1;
 let targets: Pos[] = [];
 let targetIndex = 0;
@@ -61,6 +63,8 @@ function selectCard(index: number): void {
   if (!state || index === selected || panel || run?.phase !== 'combat') return;
   const legal = validTargets(state,index);
   if (!legal.length) return;
+  inspected = undefined;
+  paintIntent(root,state,inspected,lang);
   selected = index; targets = legal; targetIndex = 0;
   renderSelection();
 }
@@ -74,6 +78,7 @@ function save(): void {
   } catch { storageFailed = true; }
 }
 function afterAction(): void {
+  inspected = undefined;
   clearSelection();
   if (run?.phase === 'combat' && run.combat?.outcome !== 'active') finishBattle(run);
   save(); render();
@@ -112,6 +117,7 @@ function render(): void {
     <div class="header-actions">${run ? `<button data-share>${t('分享','Share')}</button><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
     <main class="shell" data-screen="${run?.phase ?? 'title'}">${run ? runBar(run,lang) : ''}${body}${storageFailed ? `<p role="status">${t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
   renderSelection();
+  if (run?.combat) paintIntent(root,run.combat,inspected,lang);
   root.querySelector('dialog')?.showModal();
   if (run?.phase === 'map') {
     const node = root.querySelector<HTMLElement>('[data-node]:not(:disabled)');
@@ -196,6 +202,12 @@ function aimFromElement(target: EventTarget|null): void {
   if (!(target instanceof Element) || panel) return;
   const card=target.closest<HTMLElement>('[data-card]');
   if (card) { selectCard(Number(card.dataset.card)); return; }
+  const threat=target.closest<HTMLElement>('[data-inspect]');
+  const enemyId=threat?.dataset.inspect;
+  if (run?.combat && (selected<0 || threat?.classList.contains('enemy-row')) && inspected!==enemyId) {
+    inspected=enemyId;
+    paintIntent(root,run.combat,inspected,lang);
+  }
   const cell=target.closest<HTMLElement>('[data-cell]');
   if (!cell) return;
   const i=targets.findIndex(p=>p.x+WIDTH*p.y===Number(cell.dataset.cell));
@@ -210,6 +222,12 @@ window.addEventListener('keydown',e=>{
   if(e.target instanceof Element && e.target.matches('input,textarea,select')) return;
   if(key==='u' && run && panel!=='share'){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
   if(panel || run?.phase!=='combat') return;
+  if(selected<0 && key.startsWith('arrow') && e.target instanceof HTMLElement && e.target.dataset.cell!==undefined){
+    e.preventDefault();
+    const next=nextBoardFocus(Number(e.target.dataset.cell),key);
+    root.querySelector<HTMLElement>(`[data-cell="${next}"]`)?.focus();
+    return;
+  }
   if(/^[1-9]$/.test(key)){e.preventDefault();selectCard(Number(key)-1);}
   else if(key==='e'){e.preventDefault();finishTurn();}
   else if(key==='escape'){clearSelection();renderSelection();}
