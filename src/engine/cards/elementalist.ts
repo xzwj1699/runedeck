@@ -65,7 +65,7 @@ export const elementalistCards = [
   spell('crown-fire','焚冠','Crown Fire','rare',2,'attack','ANY_ENEMY',[paint('FIRE','cross'),hit(9)]),
   spell('furnace-lace','熔炉花边','Furnace Lace','rare',2,'attack','ANY_ENEMY',[paint('POISON','cross'),paint('FIRE'),push(2)]),
   spell('void-eye','空梭眼','Eye of the Void','rare',2,'skill','EMPTY_TILE',[paint('CHASM'),draw(1)]),
-  spell('silver-braid','银缕回纹','Silver Braid','rare',1,'attack','ANY_ENEMY',[hit(6),paint('FROST')],['ECHO']),
+  spell('silver-braid','银缕回纹','Silver Braid','rare',2,'attack','ANY_ENEMY',[hit(6),paint('FROST')],['ECHO']),
   spell('weavers-rest','停梭','The Weaver Rests','rare',2,'skill','SELF',[guard(12),energy(1),draw(1)]),
   { ...spell('glass-tide','琉璃潮','Glass Tide','rare',0,'attack','ROW',[
     { effect: { kind:'ROW_DAMAGE', amount:5, perEnergy:true }, words:{ zh:'花光能量，每点对该行敌人造成 5 点伤害', en:'spend all energy to deal 5 damage per energy to the enemy row' } },

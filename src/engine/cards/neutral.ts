@@ -9,7 +9,7 @@ export const neutralCards = [...terrainRunes, ...inscribe('neutral', [
   ['scribe', '抄录', 'Transcribe', 0, 'skill', 'SELF', 'common',
     '抽 1 张牌。', 'Draw 1 card.', e('DRAW', 1)],
   ['waystone', '路标石', 'Waystone', 1, 'skill', 'ANY_TILE', 'uncommon',
-    '把一个格子刻为增幅符阵。', 'Inscribe an Amplifier tile.', {kind:'SET_TILE', amount:0, tile:'RUNE_AMP'}],
+    '把一个格子刻为增幅符阵，抽 1 张牌。', 'Inscribe an Amplifier tile and draw 1 card.', {kind:'SET_TILE', amount:0, tile:'RUNE_AMP'}, e('DRAW', 1)],
   ['scorch', '灼伤', 'Scorch', 1, 'status', 'SELF', 'common',
     '花费能量处理灼伤。留在手中结束回合时失去 2 生命。', 'Spend energy to dress the burn. Lose 2 HP if held at turn end.', e('DRAW', 0)],
   ['icebind', '冰缚', 'Icebound', 1, 'status', 'SELF', 'common',

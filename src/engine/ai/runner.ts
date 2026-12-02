@@ -1,0 +1,153 @@
+import { allCards } from '../cards/catalog';
+import type { HeroId } from '../cards/types';
+import { validTargets } from '../combat/resolver';
+import { heroes } from '../heroes';
+import { PRNG } from '../prng';
+import { createRun, type RunState } from '../run/runState';
+import { rewardPool } from '../run/shop';
+import { applyBotAction, nextBotAction } from './bot';
+
+export interface CardStats { rewardOffers:number; shopOffers:number; rewardPicks:number; purchases:number; handChecks:number; legalChecks:number; plays:number }
+export type CardLedger = Record<string,CardStats>;
+const emptyCard = ():CardStats=>({rewardOffers:0,shopOffers:0,rewardPicks:0,purchases:0,handChecks:0,legalChecks:0,plays:0});
+const counter = (cards:CardLedger,id:string):CardStats => cards[id] ??= emptyCard();
+
+export interface RunReport {
+  hero:HeroId; seed:number; outcome:'victory'|'defeat'|'guard'; act:number; rooms:number;
+  turns:number; battles:number; bossWins:number; bossFights:number; bossTurns:number; bossOpeningKills:number; actions:number; guardedEnds:number; maxBattleTurns:number; maxTurnPlays:number;
+  fusions:number; imprints:number; relicPurchases:number; collisions:number; reactions:number;
+  lastFoes:string[]; defeatedAt?:string; failure?:string; cards:CardLedger;
+}
+export interface RunLimits { maxActions:number; maxBattleTurns:number; maxRoomActions?:number }
+export const defaultLimits:RunLimits = {maxActions:5000,maxBattleTurns:100,maxRoomActions:600};
+export function pairedSeeds(count=50):number[] {
+  if (!Number.isSafeInteger(count) || count<1) throw new RangeError('Expected a positive seed count');
+  const rng=new PRNG(0x51a7c0de);
+  return Array.from({length:count},()=>rng.nextU32());
+}
+
+function inspectHand(run:RunState,cards:CardLedger):void {
+  const combat=run.combat;
+  if (!combat || combat.outcome!=='active') return;
+  for (const [index,card] of combat.hand.entries()) {
+    const stat=counter(cards,card.id);
+    stat.handChecks++;
+    if (validTargets(combat,index).length) stat.legalChecks++;
+  }
+}
+export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimits):RunReport {
+  const run=createRun(seed,hero);
+  const report:RunReport={
+    hero,seed,outcome:'guard',act:1,rooms:0,turns:0,battles:0,bossWins:0,bossFights:0,bossTurns:0,bossOpeningKills:0,actions:0,guardedEnds:0,
+    maxBattleTurns:0,maxTurnPlays:0,fusions:0,imprints:0,relicPurchases:0,collisions:0,reactions:0,lastFoes:[],cards:{},
+  };
+  let playsThisTurn=0;
+  let roomActions=0;
+  while (run.phase!=='victory' && run.phase!=='defeat') {
+    const combat=run.combat;
+    if(report.actions>=limits.maxActions || (combat && combat.turn>limits.maxBattleTurns)){
+      report.failure=report.actions>=limits.maxActions?'run action limit':'combat turn limit';
+      break;
+    }
+    if (roomActions>=(limits.maxRoomActions ?? 600)) { report.failure='room action limit'; break; }
+    inspectHand(run,report.cards);
+    const action=nextBotAction(run,playsThisTurn);
+    const played=action.kind==='play' ? combat?.hand[action.index]?.id : undefined;
+    const offer=action.kind==='buy' ? run.shop?.offers.find(o=>o.id===action.id) : undefined;
+    const reward=action.kind==='reward' && action.index!==null ? run.reward?.cards[action.index] : undefined;
+    const bossBattle=action.kind==='finish' && combat && run.map.some(n=>n.id===run.nodeId && n.type==='boss');
+    if(action.kind==='reward') for(const c of run.reward?.cards ?? []) counter(report.cards,c.id).rewardOffers++;
+    const lostAt=action.kind==='finish' && combat?.outcome==='defeat' ? report.lastFoes.join('+') : action.kind==='event' ? run.eventId : undefined;
+    const logStart=combat?.log.length??0;
+    if(action.kind==='done' || !applyBotAction(run,action)){report.failure='illegal '+action.kind+' at '+run.phase;break;}
+    if(lostAt) report.defeatedAt=lostAt;
+    report.actions++;
+    roomActions=action.kind==='enter'?0:roomActions+1;
+    if(played) {counter(report.cards,played).plays++;playsThisTurn++;report.maxTurnPlays=Math.max(report.maxTurnPlays,playsThisTurn);}
+    if(reward) counter(report.cards,reward.id).rewardPicks++;
+    if(offer?.card) counter(report.cards,offer.card.id).purchases++;
+    if(offer?.kind==='relic') report.relicPurchases++;
+    if(action.kind==='fuse') report.fusions++;
+    if(action.kind==='imprint' || offer?.kind==='imprint') report.imprints++;
+    if (bossBattle && combat) {
+      report.bossFights++;
+      report.bossTurns+=combat.turn;
+      if (combat.outcome==='victory') {
+        report.bossWins++;
+        if(combat.turn===1) report.bossOpeningKills++;
+      }
+    }
+    if(action.kind==='enter' && run.phase==='shop'){
+      for(const o of run.shop?.offers??[]) if(o.card) counter(report.cards,o.card.id).shopOffers++;
+    }
+    if(action.kind==='enter' && run.combat){
+      report.battles++;report.turns++;playsThisTurn=0;
+      report.lastFoes=run.combat.units.filter(u=>u.kind==='enemy').map(u=>u.templateId);
+    }
+    if(action.kind==='end'){
+      playsThisTurn=0;
+      if(action.guarded) report.guardedEnds++;
+      if(combat?.outcome==='active') report.turns++;
+    }
+    if(combat){
+      report.maxBattleTurns=Math.max(report.maxBattleTurns,combat.turn);
+      for(let i=logStart;i<combat.log.length;i++){
+        if(combat.log[i].kind==='collision') report.collisions++;
+        if(combat.log[i].kind==='reaction') report.reactions++;
+      }
+    }
+  }
+  if(run.phase==='victory' || run.phase==='defeat') report.outcome=run.phase;
+  report.act=run.act;report.rooms=run.visited.length;
+  return report;
+}
+
+export function mergeCards(reports:readonly RunReport[]):CardLedger {
+  const cards:CardLedger={};
+  for(const run of reports) for(const [id,stat] of Object.entries(run.cards)){
+    const total=counter(cards,id);
+    for(const key of Object.keys(stat) as (keyof CardStats)[]) total[key]+=stat[key];
+  }
+  return cards;
+}
+export function deadCardAudit(cards:CardLedger) {
+  const eligible=new Set(heroes.flatMap(hero=>rewardPool(hero.id).map(c=>c.id)));
+  const catalogIds=allCards.map(c=>c.id);
+  const neverOffered:string[]=[], offeredNeverPicked:string[]=[], neverInHand:string[]=[], observedNeverLegal:string[]=[], legalNeverPlayed:string[]=[];
+  for(const id of catalogIds){
+    const c=cards[id]??emptyCard();
+    if(eligible.has(id) && !c.rewardOffers && !c.shopOffers) neverOffered.push(id);
+    if(c.rewardOffers+c.shopOffers>0 && !c.rewardPicks && !c.purchases) offeredNeverPicked.push(id);
+    if(!c.handChecks) neverInHand.push(id);
+    else if(!c.legalChecks) observedNeverLegal.push(id);
+    else if(!c.plays) legalNeverPlayed.push(id);
+  }
+  return {neverOffered,offeredNeverPicked,neverInHand,observedNeverLegal,legalNeverPlayed};
+}
+export function summarizeRuns(runs:readonly RunReport[]) {
+  return heroes.map(({id:hero})=>{
+    const sample=runs.filter(r=>r.hero===hero);
+    const victories=sample.filter(r=>r.outcome==='victory');
+    const guards=sample.filter(r=>r.outcome==='guard').length;
+    const turns=sample.reduce((n,r)=>n+r.turns,0);
+    const bossFights=sample.reduce((n,r)=>n+r.bossFights,0);
+    const bossTurns=sample.reduce((n,r)=>n+r.bossTurns,0);
+    const defeatsByFoe:Record<string,number>={};
+    for(const r of sample) if(r.outcome==='defeat') {
+      const foes=r.defeatedAt??r.lastFoes.join('+');
+      defeatsByFoe[foes]=(defeatsByFoe[foes]??0)+1;
+    }
+    return {
+      hero,runs:sample.length,wins:victories.length,defeats:sample.length-victories.length-guards,guards,
+      winRate:sample.length?victories.length/sample.length:0,
+      averageAct:sample.length?sample.reduce((n,r)=>n+r.act,0)/sample.length:0,turns,
+      roomsEntered:sample.reduce((n,r)=>n+r.rooms,0),battles:sample.reduce((n,r)=>n+r.battles,0),
+      bossFights,bossTurns,bossOpeningKills:sample.reduce((n,r)=>n+r.bossOpeningKills,0),
+      averageBossTurns:bossFights?bossTurns/bossFights:0,
+      firstWinningSeed:victories[0]?.seed??null,defeatsByFoe,
+    };
+  });
+}
+export function runBatch(seeds:readonly number[]=pairedSeeds()):RunReport[] {
+  return heroes.flatMap(h=>seeds.map(seed=>simulateRun(seed,h.id)));
+}

@@ -26,6 +26,8 @@ export interface Card {
   type: CardType;
   cost: number;
   xCost?: boolean;
+  /** Set on the combat copy when it leaves the discard pile. */
+  recycledTurn?: number;
   targeting: TargetRule;
   effects: EffectStep[];
   sigils: SigilId[];

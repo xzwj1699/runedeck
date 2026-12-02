@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: Milestone 9
+- **Next Milestone**: Milestone 10
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -15,7 +15,7 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 6**: 第二职业「元素织者」与第三职业「秘术机关师」（总计 110+ 张牌）
 - [x] **Milestone 7**: 视觉演出升级、程序化卡牌纹章与 Web Audio 音效/配乐
 - [x] **Milestone 8**: 每日挑战、进阶难度（Ascension 1–10）、全图鉴与 20 项成就
-- [ ] **Milestone 9**: 蒙特卡洛 AI 牌手自动平衡压测与边界大审计
+- [x] **Milestone 9**: 蒙特卡洛 AI 牌手自动平衡压测与边界大审计
 - [ ] **Milestone 10**: 全量生产版 Chrome Playwright E2E 回归与双语 README
 
 ## Changelog & Metrics
@@ -49,6 +49,27 @@ Update this file at the end of every milestone with completed items, test counts
 
 双类型检查、380 项 Vitest、生产构建通过。120 张程序化卡面、13 种合成音效、三幕及首领两阶段配乐。音效 12 声部、配乐 8 声部封顶。Chrome 147 验证出牌动画实际产生，系统减少动态效果后立即清除；两路音量/静音及手动动态设置可跨刷新保留，390px 战斗视口无横向溢出。
 
-### M8
+### M8 · `b8512e0`
 
 双类型检查、406 项 Vitest、生产构建通过。239 条双语图鉴、20 项成就、8 种每日变律和每职业 10 阶进阶均有验证。Chrome 147 用英文 Echo 找到中文「回响」；以本地 20261202 进入每日挑战，刷新后保持双变律，结算所得 165 分进入当日榜单。
+
+### M9
+
+双类型检查、421 项 Vitest、生产构建、`npm run bench:balance` 全部通过。50 个固定配对种子 × 3 职业，从新建 A0 远征到胜负界面，全程只调用正常游戏动作。可用 `npm run bench:balance -- --json` 导出每局统计。
+
+| A0 AI 指标 | 调整前 | 调整后 |
+| --- | ---: | ---: |
+| 剑士／织者／机关师胜场（各 50 局） | 50／50／50 | 50／50／50 |
+| 三职业平均抵达幕 | 各 3.00 | 各 3.00 |
+| 首领首回合击杀 | 265 / 450 | 11 / 450 |
+| 平均首领战回合 | 1.42 | 2.79 |
+| 真正执行过二阶段意图的首领战 | 135 / 450 | 354 / 450 |
+| 银缕回纹被选次数／提供次数 | 59 / 86 | 23 / 80 |
+| 并盾被选次数／提供次数 | 0 / 57 | 9 / 82 |
+| 路标石被选次数／提供次数 | 0 / 209 | 4 / 191 |
+
+调整三位首领的耐久与攻击、第一幕敌人脚下的地形分布和以上三张牌。复现了「抄录＋回能融合」单回合打出 1,000 张、累积 503 能量仍可继续的问题。限制每张实体牌每回合至多从弃牌堆回洗一次后，同一组合四次出牌停在 5 能量。首领生成的石柱及其他召唤物仍正常承伤和死亡，终止了反复从中获取赏金或治疗的路径。
+
+调整后 1,758 场战斗、2,889 回合、586 次融合、731 次遗物购买；出牌、战斗、房间和整局上限均触发 0 次。本机带决策 2,712 回合/秒，独立引擎基准 258,308 回合/秒。所有符合奖励池条件的卡均曾出现；16 张曾提供但未被策略挑选，已入手且从未有合法目标的卡为 0。该样本是知晓公开预告的策略在 A0 的成绩。
+
+混沌测试独立重建并逐回合比较完整状态与日志，5,000 回合、12,646 次合法出牌、613 次融合牌出牌、2,075 次召唤，覆盖全部印记及反应。单次行动最多 35 个事件，无越界、重叠占位、非有限数值或重放分歧。Chrome 147 实测恢复调平后的首领战并核对落柱预告。

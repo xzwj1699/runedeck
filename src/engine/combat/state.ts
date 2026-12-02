@@ -63,9 +63,13 @@ export function drawCards(state: CombatState, count: number): number {
   while (drawn < count && state.hand.length < HAND_CAP) {
     if (!state.drawPile.length) {
       if (!state.discardPile.length) break;
+      // A physical card can re-enter the draw pile once per turn. This closes free
+      // draw/energy cycles while allowing duplicate deck copies and ordinary reshuffles.
+      const recyclable = state.discardPile.filter(card => card.recycledTurn !== state.turn);
+      if (!recyclable.length) break;
+      state.discardPile = state.discardPile.filter(card => card.recycledTurn === state.turn);
       const rng = new PRNG(state.rng);
-      state.drawPile = rng.shuffle(state.discardPile);
-      state.discardPile = [];
+      state.drawPile = rng.shuffle(recyclable.map(card => ({ ...card, recycledTurn: state.turn })));
       state.rng = rng.getState();
     }
     const card = state.drawPile.pop();

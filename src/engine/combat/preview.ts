@@ -38,7 +38,8 @@ function sameStatus(before: Unit, after: Unit): boolean {
     statuses.every(status => (before.status?.[status] ?? 0) === (after.status?.[status] ?? 0));
 }
 
-export function previewCardPlay(state: CombatState, handIndex: number, pos: Pos): ActionPreview | undefined {
+export function previewCardPlay(state: CombatState, handIndex: number, pos: Pos,
+  afterPreview?: (simulated: CombatState) => void): ActionPreview | undefined {
   const simulated = cloneCombat(state);
   if (!playCard(simulated, handIndex, pos)) return;
   const units: UnitDelta[] = [];
@@ -60,10 +61,12 @@ export function previewCardPlay(state: CombatState, handIndex: number, pos: Pos)
     const after = simulated.tiles[i];
     if (before !== after) tiles.push({ pos: { x: i % WIDTH, y: Math.floor(i / WIDTH) }, before, after });
   }
-  return {
+  const forecast: ActionPreview = {
     summons: simulated.units.slice(state.units.length).map(u => ({ id: u.id, name: u.name, pos: { ...u.pos }, hp: u.hp })),
     units, tiles, events: simulated.log.slice(state.log.length),
     energyDelta: simulated.energy - state.energy, blockDelta: getHero(simulated).block - getHero(state).block,
     goldDelta: (simulated.bonusGold ?? 0) - (state.bonusGold ?? 0),
   };
+  afterPreview?.(simulated);
+  return forecast;
 }

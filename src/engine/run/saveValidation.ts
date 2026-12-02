@@ -27,7 +27,7 @@ const tiles = Object.keys(tileNames);
 
 function card(value: unknown): boolean {
   if (!record(value) || !string(value.id) || !localized(value.name) || !localized(value.description)) return false;
-  return option(value.hero, [...heroes, 'neutral']) && between(value.cost, 0, 3) && (value.xCost === undefined || typeof value.xCost === 'boolean') && option(value.targeting, rules) &&
+  return (value.recycledTurn === undefined || integer(value.recycledTurn)) && option(value.hero, [...heroes, 'neutral']) && between(value.cost, 0, 3) && (value.xCost === undefined || typeof value.xCost === 'boolean') && option(value.targeting, rules) &&
     option(value.rarity, ['starter', 'common', 'uncommon', 'rare', 'fused']) &&
     option(value.type, ['attack', 'skill', 'construct', 'power', 'status', 'curse']) && typeof value.upgraded === 'boolean' &&
     list(value.sigils, id => option(id, sigilIds)) && value.sigils.length <= 2 &&

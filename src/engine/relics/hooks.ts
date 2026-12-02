@@ -2,7 +2,7 @@ import type { Card } from '../cards/types';
 import { drawCards, getHero, type CombatState } from '../combat/state';
 import { addStatus, neighbors } from '../elements';
 import { summonConstruct } from '../combat/constructs';
-import { inBounds, step, unitAt } from '../grid';
+import { inBounds, isRewardedDeath, step, unitAt } from '../grid';
 import type { CombatEvent, Unit } from '../types';
 import { relicCatalog, type Relic, type RelicHook, type RelicReward } from './catalog';
 
@@ -84,7 +84,7 @@ export function processRelicEvents(state: CombatState, start: number): void {
     const event = state.log[i];
     if (event.kind === 'collision') triggerRelics(state, 'onCollision', { event });
     if (event.kind === 'reaction') triggerRelics(state, 'onReaction', { event });
-    if (event.kind === 'death' && state.units.some(unit => unit.id === event.unitId && unit.kind === 'enemy')) {
+    if (isRewardedDeath(state, event)) {
       triggerRelics(state, 'onKill', { event });
     }
     if (event.kind === 'summon' && state.units.some(unit => unit.id === event.unitId && unit.kind === 'construct')) {

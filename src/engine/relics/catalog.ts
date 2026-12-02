@@ -27,7 +27,7 @@ const triggers: Record<RelicHook, Text> = {
   onCardPlay: { zh: '打出卡牌后', en: 'After playing a card' },
   onCollision: { zh: '碰撞后', en: 'After a collision' },
   onReaction: { zh: '元素反应后', en: 'After a reaction' },
-  onKill: { zh: '敌人阵亡后', en: 'After an enemy dies' },
+  onKill: { zh: '非召唤敌人阵亡后', en: 'After an original encounter enemy dies' },
   onConstructSummon: { zh: '友方机关入场后', en: 'After summoning an allied construct' },
   onTurnEnd: { zh: '结束回合时', en: 'At turn end' },
 };

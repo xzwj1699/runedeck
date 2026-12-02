@@ -1,4 +1,4 @@
-import { damage, HEIGHT, inBounds, samePos, step, unitAt, WIDTH } from './board';
+import { awardsKill, damage, HEIGHT, inBounds, samePos, step, unitAt, WIDTH } from './board';
 import type { BoardState, Direction, Pos, Status, Text, Tile, Unit } from './types';
 
 export const tileNames: Record<Tile, Text> = {
@@ -64,7 +64,7 @@ function burn(state: BoardState, unit: Unit): void {
 function fall(state: BoardState, unit: Unit, from: Pos): void {
   if (unit.kind !== 'hero' && !unit.boss) {
     damage(state, unit, unit.hp, true);
-    if (unit.kind === 'enemy') state.bonusGold = (state.bonusGold ?? 0) + 5;
+    if (awardsKill(unit)) state.bonusGold = (state.bonusGold ?? 0) + 5;
     return;
   }
 

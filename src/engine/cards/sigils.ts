@@ -1,5 +1,5 @@
 import { addStatus, paintTile } from '../elements';
-import { damage, push, samePos, toward, unitAt } from '../grid';
+import { damage, isRewardedDeath, push, samePos, toward, unitAt } from '../grid';
 import type { Pos, Text, Unit } from '../types';
 import { drawCards, type CombatState } from '../combat/state';
 import type { Card, SigilId } from './types';
@@ -24,7 +24,7 @@ export const sigils: Record<SigilId, Sigil> = {
   CHILL: sigil('霜寒', 'Chill', '冻结目标格，对格内单位施加 1 层冰缓。', 'Freeze the target tile and apply 1 Chill.'),
   VOLT: sigil('感电', 'Volt', '令目标格导电，向连通的导电格传导 3 点电击。', 'Electrify the tile and conduct a 3-damage shock through its network.'),
   FORCE: sigil('重推', 'Force', '击退距离 +1；无击退时向外推 1 格。', 'Add 1 push tile, or push 1 away if this card has no push.'),
-  LEECH: sigil('汲血', 'Leech', '本牌击杀单位时恢复 3 生命，每次出牌限一次。', 'Heal 3 HP if this play kills a unit.'),
+  LEECH: sigil('汲血', 'Leech', '本牌击杀非召唤敌人时恢复 3 生命，每次出牌限一次。', 'Heal 3 HP if this play kills an original encounter enemy.'),
   INNATE: sigil('固有', 'Innate', '优先进入开场手牌，手牌上限为 9。', 'Draw into the opening hand first, up to the hand limit of 9.'),
 };
 
@@ -79,7 +79,7 @@ const afterPlay: Partial<Record<SigilId, SigilHook>> = {
     if (state.log.slice(start).some(event => event.kind === 'collision' || event.kind === 'reaction')) state.energy++;
   },
   LEECH({ state, hero }, start) {
-    if (hero.hp > 0 && state.log.slice(start).some(event => event.kind === 'death' && event.unitId !== hero.id)) {
+    if (hero.hp > 0 && state.log.slice(start).some(event => isRewardedDeath(state, event))) {
       hero.hp = Math.min(hero.maxHp, hero.hp + 3);
     }
   },

@@ -136,7 +136,8 @@ describe('cumulative ascension and saves', () => {
     for (const level of [8, 9, 10]) {
       const r = at(level, 'boss'), foe = r.combat!.units[1];
       expect(foe.strength).toBe(level === 10 ? 3 : 1);
-      expect(foe.maxHp).toBe(level === 10 ? 61 : 49);
+      const base = at(0, 'boss').combat!.units[1].maxHp;
+      expect(foe.maxHp).toBe(Math.ceil(base * 1.1 * (level === 10 ? 1.25 : 1)));
       getHero(r.combat!).hp = 1;
       clearBattle(r); takeReward(r, null);
       expect([r.act, r.hp]).toEqual([2, 1 + Math.ceil(r.maxHp * (level >= 9 ? .125 : .25))]);

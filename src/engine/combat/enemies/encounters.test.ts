@@ -72,3 +72,14 @@ it('rejects unknown intent or affix identifiers before displaying a shared battl
     expect(deserializeRun(JSON.stringify({ ...run, combat: { ...battle, units } }))).toBeUndefined();
   }
 });
+
+it('varies the first foe’s elemental footing across seeded first-act encounters', () => {
+  const openings = new Set<string>();
+  for (let seed = 1; seed <= 200; seed++) {
+    const run = createRun(seed, 'elementalist');
+    enterRoom(run, run.map[0].id);
+    const battle = run.combat!;
+    openings.add(tileAt(battle, battle.units[1].pos));
+  }
+  expect(openings).toEqual(new Set(['SHOCK', 'FROST', 'NORMAL']));
+});

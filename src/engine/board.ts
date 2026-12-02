@@ -1,4 +1,4 @@
-import type { BoardState, Direction, Pos, Unit } from './types';
+import type { BoardState, CombatEvent, Direction, Pos, Unit } from './types';
 
 export const WIDTH = 5;
 export const HEIGHT = 3;
@@ -25,6 +25,15 @@ export function samePos(a: Pos, b: Pos): boolean {
 
 export function unitAt(state: BoardState, pos: Pos): Unit | undefined {
   return state.units.find(unit => unit.hp > 0 && samePos(pos, unit.pos));
+}
+
+/** Only original encounter enemies award loot and kill triggers. Summoned bodies can be replaced indefinitely. */
+export function awardsKill(unit: Unit): boolean {
+  return unit.kind === 'enemy' && unit.ownerId === undefined;
+}
+
+export function isRewardedDeath(state: BoardState, event: CombatEvent): boolean {
+  return event.kind === 'death' && state.units.some(unit => unit.id === event.unitId && awardsKill(unit));
 }
 
 /** Resolve ties along the horizontal axis to keep diagonal pushes predictable. */

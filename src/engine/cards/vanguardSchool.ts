@@ -27,7 +27,7 @@ export const vanguardSchool = inscribe('vanguard', [
   ['avalanche', '覆岳', 'Avalanche', 3, 'attack', 'ROW', 'rare',
     '对一行敌人造成 18 点伤害，抽 1 张牌。', 'Deal 18 damage to an enemy row and draw 1 card.', e('ROW_DAMAGE', 18), e('DRAW', 1)],
   ['shield-line', '并盾', 'Joined Shields', 1, 'skill', 'SELF', 'common',
-    '获得 5 点格挡，抽 1 张牌。', 'Gain 5 Block and draw 1 card.', e('BLOCK', 5), e('DRAW', 1)],
+    '获得 8 点格挡，抽 1 张牌。', 'Gain 8 Block and draw 1 card.', e('BLOCK', 8), e('DRAW', 1)],
   ['stone-oath', '岩誓', 'Stone Oath', 2, 'power', 'SELF', 'rare',
     '获得 12 点格挡；至下回合开始，受敌方直接攻击损血时反击 12 点。', 'Gain 12 Block. Until next turn, retaliate for 12 when an enemy attack costs you HP.', e('BLOCK', 12), e('COUNTER', 12)],
   ['pinwheel', '旋刃', 'Pinwheel', 1, 'attack', 'ANY_ENEMY', 'common',
