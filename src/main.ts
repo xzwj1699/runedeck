@@ -1,17 +1,138 @@
 import './style.css';
-import { PRNG } from './engine/prng';
+import { createCombat, getHero } from './engine/combat/state';
+import { endTurn, playCard, validTargets } from './engine/combat/resolver';
+import { WIDTH } from './engine/grid';
+import type { Pos } from './engine/types';
+import { boardView, coord, enemiesView } from './ui/boardView';
+import { handView } from './ui/handView';
+import { escape, tr, type Lang } from './ui/i18n';
+import { icon, tokenArt } from './ui/runes';
 
-const root = document.getElementById('app');
-if (root) {
-  const rng = new PRNG(2026);
-  const sample = rng.nextInt(10000);
-  root.innerHTML = `
-    <main class="boot-shell">
-      <section class="boot-card">
-        <h1>弈界牌阵 · RuneDeck</h1>
-        <p>基线脚手架已就绪（确定性种子校验：${sample}）。</p>
-        <p>请交给 Codex 按 AGENTS.md、SPEC.md 与 MILESTONES.md 开始实现 Milestone 1。</p>
-      </section>
-    </main>
-  `;
+const root = document.querySelector<HTMLDivElement>('#app')!;
+let state = createCombat(2026);
+let lang: Lang = 'zh';
+let selected = -1;
+let targets: Pos[] = [];
+let targetIndex = 0;
+let pile: 'draw' | 'discard' | 'deck' | null = null;
+
+function clearSelection(): void {
+  selected = -1;
+  targetIndex = 0;
+  targets = [];
 }
+function renderSelection(): void {
+  const current = targets[targetIndex];
+  root.querySelectorAll<HTMLElement>('[data-card]').forEach(el => {
+    el.setAttribute('aria-pressed', String(Number(el.dataset.card) === selected));
+  });
+  root.querySelectorAll<HTMLElement>('[data-cell]').forEach(el => {
+    const index = Number(el.dataset.cell);
+    el.classList.toggle('legal', targets.some(p => p.x + WIDTH * p.y === index));
+    el.classList.toggle('aim', !!current && current.x + WIDTH * current.y === index);
+  });
+  const hint = root.querySelector('.aim-readout');
+  const t = tr(lang);
+  if (hint) hint.textContent = current ? state.hand[selected].name[lang] + ' → ' + coord(current) + ' · ' + t('回车或点击目标出牌', 'Enter or click target to play') : t('选择手牌以瞄准目标', 'Choose a card to aim');
+}
+function selectCard(index: number): void {
+  if (index === selected || pile || state.outcome !== 'active') return;
+  const legal = validTargets(state, index);
+  if (!legal.length) return;
+  selected = index;
+  targets = legal;
+  targetIndex = 0;
+  renderSelection();
+}
+function resolve(): void {
+  if (targets[targetIndex] && playCard(state, selected, targets[targetIndex])) {
+    clearSelection();
+    render();
+  }
+}
+function finishTurn(): void {
+  if (state.outcome !== 'active') return;
+  clearSelection();
+  endTurn(state);
+  render();
+}
+
+function overlay(): string {
+  if (!pile) return '';
+  const t = tr(lang);
+  const groups = { draw: t('抽牌堆','Draw pile'), discard: t('弃牌堆','Discard pile'), deck: t('整副牌组','Full deck') };
+  const cards = pile === 'draw' ? state.drawPile : pile === 'discard' ? state.discardPile : [...state.hand, ...state.drawPile, ...state.discardPile];
+  return `<dialog class="pile-dialog"><div class="section-head"><h2>${icon('deck')}${t('牌组', 'Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div><div class="tabs">${Object.entries(groups).map(([id,label]) => `<button data-pile="${id}" aria-pressed="${id === pile}">${label}</button>`).join('')}</div><div class="pile-list">${cards.map(c => `<div><strong>${escape(c.name[lang])}</strong><small>${escape(c.description[lang])}</small><b>${c.cost}</b></div>`).join('') || t('暂无卡牌', 'No cards')}</div></dialog>`;
+}
+function render(): void {
+  const t = tr(lang), hero = getHero(state);
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  root.innerHTML = `<header class="mast"><div class="mast-inner"><div class="brand">${icon('brand')}<div>弈界牌阵<small>RUNEDECK</small></div></div>
+    <div class="header-actions"><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button><button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
+    <main class="shell"><div class="encounter-head"><div><p class="act-line"><span></span>${t('第一幕','ACT I')} &nbsp; / &nbsp; ${t('遭遇战','Encounter')}</p><h1>${t('碎石回廊','The Shattered Gallery')}</h1></div>
+      <div class="turn"><i></i>${t('回合','Turn')} <b>${String(state.turn).padStart(2,'0')}</b></div></div>
+    <div class="battle-layout"><div class="battle"><div class="board-heading"><h2>${icon('map')}${t('战术棋盘','Tactical board')}</h2><small><i class="dot ally"></i>${t('我方','Allies')}<i class="dot hostile"></i>${t('敌方','Enemies')}</small></div>
+      ${boardView(state,lang)}<div class="aim-bar">${icon('target')}<span class="aim-readout" role="status"></span></div></div>
+      <aside><section class="panel hero-panel"><div class="hero-title"><span class="hero-portrait">${tokenArt(hero.templateId,true)}</span><div><small>${t('当前英雄','Active hero')}</small><h2>${escape(hero.name[lang])}</h2></div></div>
+        <div class="stat">${icon('heart')}${t('生命','Health')}<b>${hero.hp} / ${hero.maxHp}</b></div><div class="hp-track"><i style="width:${Math.max(0,hero.hp/hero.maxHp)*100}%"></i></div>
+        <div class="stat">${icon('shield')}${t('格挡','Block')}<b>${hero.block}</b></div>
+        <div class="stat energy">${icon('spark')}${t('能量','Energy')}<b>${state.energy} / ${state.maxEnergy}</b></div></section>${enemiesView(state,lang)}</aside></div>
+    <section class="hand"><div class="section-head"><h2>${icon('deck')}${t('手牌','Hand')} <small>${state.hand.length}</small></h2><div class="piles"><button data-pile="draw">${t('抽牌堆','Draw')} <b>${state.drawPile.length}</b></button><button data-pile="discard">${t('弃牌堆','Discard')} <b>${state.discardPile.length}</b></button></div></div>
+      <div class="hand-cards">${handView(state.hand,state.energy,lang)}</div></section>
+    <footer><div class="hotkeys"><kbd>1–9</kbd> ${t('选牌','Select')} <kbd>← →</kbd> ${t('选目标','Aim')} <kbd>↵</kbd> ${t('出牌','Play')} <kbd>Esc</kbd> ${t('取消','Cancel')}</div>
+    ${state.outcome === 'active' ? `<button class="primary" data-end>${t('结束回合','End turn')} <kbd>E</kbd> ${icon('arrow')}</button>` : `<div class="result" role="status"><b>${state.outcome === 'victory' ? t('战斗胜利','Victory') : t('战斗失败','Defeat')}</b> <button class="primary" data-restart>${t('再次挑战','Play again')}</button></div>`}</footer></main>${overlay()}`;
+  renderSelection();
+  root.querySelector('dialog')?.showModal();
+}
+function closePile(): void {
+  pile = null;
+  render();
+  root.querySelector<HTMLElement>('.header-actions [data-pile]')?.focus();
+}
+
+root.addEventListener('click', event => {
+  const button = (event.target as Element).closest<HTMLButtonElement>('button');
+  if (!button) return;
+  const d = button.dataset;
+  if ('lang' in d) { lang = lang === 'zh' ? 'en' : 'zh'; render(); root.querySelector<HTMLElement>('[data-lang]')?.focus(); }
+  else if (d.pile === 'draw' || d.pile === 'discard' || d.pile === 'deck') { pile = d.pile; render(); }
+  else if ('close' in d) closePile();
+  else if ('restart' in d) { state = createCombat(2026); clearSelection(); render(); }
+  else if ('end' in d) finishTurn();
+  else if (d.card !== undefined) selectCard(Number(d.card));
+  else if (d.cell !== undefined) {
+    const i = targets.findIndex(p => p.x + WIDTH*p.y === Number(d.cell));
+    if (i >= 0) { targetIndex = i; resolve(); }
+  }
+});
+function aimFromElement(element: EventTarget | null): void {
+  if (!(element instanceof Element) || pile) return;
+  const card = element.closest<HTMLElement>('[data-card]');
+  if (card) { selectCard(Number(card.dataset.card)); return; }
+  const cell = element.closest<HTMLElement>('[data-cell]');
+  if (!cell) return;
+  const i = targets.findIndex(p => p.x + WIDTH*p.y === Number(cell.dataset.cell));
+  if (i >= 0 && targetIndex !== i) { targetIndex = i; renderSelection(); }
+}
+root.addEventListener('pointerover', e => aimFromElement(e.target));
+root.addEventListener('focusin', e => aimFromElement(e.target));
+window.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+  const key = e.key.toLowerCase();
+  if (key === 'u' || (pile && key === 'escape')) {
+    e.preventDefault();
+    if (pile) closePile(); else { pile = 'deck'; render(); }
+    return;
+  }
+  if (pile || state.outcome !== 'active') return;
+  if (/^[1-9]$/.test(key)) { e.preventDefault(); selectCard(Number(key)-1); }
+  else if (key === 'e') { e.preventDefault(); finishTurn(); }
+  else if (key === 'escape') { clearSelection(); renderSelection(); }
+  else if (selected >= 0 && (key.startsWith('arrow') || key === 'tab')) {
+    e.preventDefault();
+    const back = key === 'arrowleft' || key === 'arrowup' || e.shiftKey;
+    targetIndex = (targetIndex + (back ? -1 : 1) + targets.length) % targets.length;
+    renderSelection();
+  } else if (selected >= 0 && (key === 'enter' || key === ' ')) { e.preventDefault(); resolve(); }
+});
+render();

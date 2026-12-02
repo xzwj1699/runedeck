@@ -1,0 +1,96 @@
+import { starterDeck } from '../cards/vanguard';
+import type { Card } from '../cards/types';
+import { PRNG } from '../prng';
+import type { BoardState, Unit } from '../types';
+import { makeStarterEnemies, prepareIntent } from './starterEnemies';
+
+export const HAND_CAP = 9;
+export const TURN_DRAW = 5;
+
+export interface CombatState extends BoardState {
+  rng: number;
+  turn: number;
+  energy: number;
+  maxEnergy: number;
+  outcome: 'active' | 'victory' | 'defeat';
+  hand: Card[];
+  drawPile: Card[];
+  discardPile: Card[];
+}
+
+export interface CombatOptions {
+  deck?: readonly Card[];
+  hero?: Unit;
+  enemies?: readonly Unit[];
+}
+
+export function getHero(state: BoardState): Unit {
+  const hero = state.units.find(unit => unit.kind === 'hero');
+  if (!hero) throw new Error('Combat requires a hero');
+  return hero;
+}
+
+function copyUnit(unit: Unit): Unit {
+  return { ...unit, pos: { ...unit.pos }, ...(unit.intent && { intent: { ...unit.intent } }) };
+}
+
+/** Cards, localized labels, and past log entries are immutable during combat. */
+export function cloneCombat(state: CombatState): CombatState {
+  return {
+    ...state, units: state.units.map(copyUnit), log: [...state.log],
+    hand: [...state.hand], drawPile: [...state.drawPile], discardPile: [...state.discardPile],
+  };
+}
+
+export function drawCards(state: CombatState, count: number): number {
+  let drawn = 0;
+  while (drawn < count && state.hand.length < HAND_CAP) {
+    if (!state.drawPile.length) {
+      if (!state.discardPile.length) break;
+      const rng = new PRNG(state.rng);
+      state.drawPile = rng.shuffle(state.discardPile);
+      state.discardPile = [];
+      state.rng = rng.getState();
+    }
+    const card = state.drawPile.pop();
+    if (!card) break;
+    state.hand.push(card);
+    drawn++;
+  }
+  if (drawn) state.log.push({ kind: 'draw', amount: drawn });
+  return drawn;
+}
+
+export function refreshOutcome(state: CombatState): void {
+  if (getHero(state).hp <= 0) state.outcome = 'defeat';
+  else if (!state.units.some(unit => unit.kind === 'enemy' && unit.hp > 0)) state.outcome = 'victory';
+}
+
+export function startTurn(state: CombatState): void {
+  const hero = getHero(state);
+  state.turn++;
+  hero.block = 0;
+  state.energy = state.maxEnergy;
+  state.log.push({ kind: 'turn', amount: state.turn });
+  for (const unit of state.units) {
+    if (unit.kind === 'enemy' && unit.hp > 0) prepareIntent(unit, hero, state.turn);
+  }
+  drawCards(state, TURN_DRAW);
+}
+
+export function createCombat(seed = 1, options: CombatOptions = {}): CombatState {
+  const rng = new PRNG(seed);
+  const drawPile = rng.shuffle([...(options.deck ?? starterDeck())]);
+  const hero: Unit = options.hero ? copyUnit(options.hero) : {
+    id: 'hero', templateId: 'vanguard', kind: 'hero', name: { zh: '阵纹剑士', en: 'Vanguard' },
+    pos: { x: 1, y: 1 }, hp: 64, maxHp: 64, block: 0,
+  };
+  const state: CombatState = {
+    units: [hero, ...(options.enemies?.map(copyUnit) ?? makeStarterEnemies())], log: [],
+    rng: rng.getState(), drawPile, hand: [], discardPile: [],
+    turn: 0, maxEnergy: 3, energy: 0, outcome: 'active',
+  };
+  refreshOutcome(state);
+  if (state.outcome === 'active') startTurn(state);
+  return state;
+}
