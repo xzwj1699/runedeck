@@ -1,0 +1,148 @@
+# MILESTONES.md — 《弈界牌阵 / RuneDeck》十阶段执行路线图（M1 → M10）
+
+Execute milestones strictly in order. Every milestone must keep the browser app playable, pass all checks (`npm run typecheck && npm test && npm run build`), update `PROGRESS.md`, and land as a clean independent git commit on `main`.
+
+---
+
+## Milestone 1 — 确定性引擎骨架、3×5 棋盘碰撞物理与中文纯键盘可玩战斗
+**Goal**: A rock-solid headless combat engine + tactile 3×5 board where you can already play cards with keyboard (`1–9`, arrows, `Enter`, `E`) or mouse/trackpad, push enemies into walls/each other, and win/lose a battle.
+
+### Deliverables
+- `src/engine/types.ts`, `src/engine/grid.ts`, `src/engine/combat/state.ts`, `src/engine/combat/resolver.ts`.
+- 3×5 grid movement, Push/Pull/Swap, Wall Collision (`+4`), Unit-to-Unit Collision (`+5`), Domino knockback, and enemy directional intent friendly-fire redirection!
+- Starter card set (12 Vanguard cards: Strike, Guard, Shove, Dash, Slam, Pull, Sweep, etc.) + 3 starter enemies (Goblin Raider, Shield Brute, Row Archer).
+- Dark-arcane Chinese-first UI (`中 / EN` toggle from day 1), 3×5 interactive board, enemy intent badges, hand fan, draw/discard pile counts, and full keyboard controls (`1–9`, arrows, `Enter`/`Space`, `E`, `Esc`).
+
+### Acceptance Tests (Vitest)
+- Determinism test: identical seed + action sequence produces identical `CombatState` across runs.
+- Collision tests: wall slam deals `+4`; enemy-into-enemy deals `+5` to both; pushing a directional attacker into another row misses hero or hits its own ally!
+- Deck cycle test: draw pile reshuffles discard deterministically; hand size cap & Energy spending enforced.
+
+---
+
+## Milestone 2 — 元素地形反应矩阵 + 100% 精确实时行动预览（Killer UX）
+**Goal**: Add all 8 tile types, all 5 elemental reactions, and clone-and-simulate live action previews on hover/keyboard focus.
+
+### Deliverables
+- `src/engine/elements.ts`: All 8 tile types (`NORMAL`, `FIRE`, `FROST`, `SHOCK`, `POISON`, `SPIKE`, `RUNE_AMP`, `CHASM`) and all 5 combo reactions (`Melt 融化`, `Superconduct 超导`, `Detonate 爆燃`, `Overload 过载`, `Shatter 碎冰`).
+- `src/engine/combat/preview.ts`: Pure headless `previewCardPlay(state, handIndex, target)` cloning `CombatState` and returning exact HP deltas, lethal flags, push paths, collision markers, reaction tags, and Hero block/energy deltas.
+- Board UI renders dashed push trajectories, `💥 撞墙 +4` / `💀 斩杀` / `🔥 融化 2×` callouts live BEFORE clicking/confirming!
+
+### Acceptance Tests (Vitest)
+- Every elemental tile & every one of the 5 elemental reactions verified with dedicated unit tests (including Chasm instant kill for normal enemy vs bounce-back for Boss, and conductive `SHOCK` chain across connected tiles).
+- Preview accuracy test: `previewCardPlay()` predicted HP, positions, and reactions match actual `playCard()` execution 100% across 30 randomized multi-reaction board states without mutating the live state!
+
+---
+
+## Milestone 3 — 卡牌融合炉、12 种符文印记与阵纹剑士全套 36 张牌
+**Goal**: Deliver the signature Card Fusion & Sigil crafting system plus the complete Vanguard hero deck.
+
+### Deliverables
+- `src/engine/cards/sigils.ts`: All 12 modular Sigils (`ECHO`, `SWIFT`, `REFUND`, `RETAIN`, `PIERCE`, `SPLASH`, `IGNITE`, `CHILL`, `VOLT`, `FORCE`, `LEECH`, `INNATE`).
+- `src/engine/cards/fusion.ts`: Deterministic Card Fusion rules, balanced cost calculation, sigil inheritance, and poetic bilingual hybrid card naming.
+- `src/engine/cards/vanguard.ts` & `neutral.ts`: Complete **36 Vanguard cards** + 12 Neutral/Status/Curse cards.
+- `src/ui/forgeView.ts`: Interactive Card Fusion & Sigil Imprint workbench showing real-time fused card preview before confirming!
+
+### Acceptance Tests (Vitest)
+- Unit tests for all 12 Sigils (including `ECHO` once-per-turn guard preventing infinite loops, `REFUND` triggering on collision/reaction, `INNATE` opening hand guarantee).
+- Fusion matrix test: fusing 40+ valid card pairs produces valid playable cards, rejects Status/Curse/already-fused cards, preserves determinism, and executes cleanly in combat.
+
+---
+
+## Milestone 4 — 三幕分支星图、60 种遗物、商店/奇遇事件与自动存档
+**Goal**: Transform standalone battles into a complete 3-Act roguelike journey with persistent auto-save.
+
+### Deliverables
+- `src/engine/run/mapGen.ts`: Seeded 3-Act branching DAG star-map (12 rows × 4 columns per Act, guaranteed connected paths, balanced spacing for Elites/Shops/Campfires/Forges/Events/Boss).
+- `src/engine/relics/catalog.ts`: **60 distinct Relics** across Common, Uncommon, Rare, Boss, and Shop pools with typed event hooks.
+- `src/engine/run/events.ts`: **25+ branching Chinese/English events** with meaningful risk/reward choices (hp, gold, card fusion, curses, relics, sigil imprints).
+- `src/engine/run/shop.ts` & `runState.ts`: Card rewards, Gold economy, Shop (cards, relics, sigil service, card removal), Campfire (Rest / Upgrade / Fuse), and `serialization.ts` (`localStorage` auto-save + `RD1:` Run Share Code).
+- `src/ui/mapView.ts` & `shopEventView.ts`: Interactive star-map, relic tooltip bar, deck/pile inspector, and "Continue Saved Run" support.
+
+### Acceptance Tests (Vitest)
+- Multi-seed map generation test (50 seeds × 3 Acts): zero dead-ends, every node reachable from start and reaches Boss, valid node distribution.
+- Relic hook tests covering all 60 relics' trigger behavior.
+- Save/load round-trip test verifying full run + mid-combat serialization restores bit-for-bit identical state.
+
+---
+
+## Milestone 5 — 30+ 多意图怪物、精英词缀与三大关底多阶段 Boss
+**Goal**: Fill all 3 Acts with memorable tactical encounters that exploit the 3×5 grid.
+
+### Deliverables
+- `src/engine/combat/enemies/catalog.ts` & `intents.ts`:
+  - **30+ unique enemies** across Act 1 (碎石回廊), Act 2 (元素熔炉), Act 3 (星穹圣殿) — including pushers, chargers, line-snipers, tile painters, buffers, summoners, and shielding units.
+  - **Elite encounters** (3 per Act) with tactical affixes & relic rewards.
+  - **3 Multi-Phase Act Bosses**: 巨岩守卫 (Monolith Warden), 双生熔炉核心 (Twin Crucible), 星穹织弈者 (Astral Grandmaster).
+- Clear telegraphed intent arrows & hover explanations on the 3×5 board for every enemy action.
+
+### Acceptance Tests (Vitest)
+- Encounter tests across all 30+ enemies and all 3 Bosses verifying intents execute accurately, friendly-fire redirection works, and Boss phase transitions trigger deterministically without softlocks.
+
+---
+
+## Milestone 6 — 第二职业「元素织者」与第三职业「秘术机关师」（总计 110+ 张牌）
+**Goal**: Triple replayability with two wildly different playstyles: Elemental Terrain Weaving and Board Construct Summoning.
+
+### Deliverables
+- `src/engine/cards/elementalist.ts`: **36 Elementalist cards** + Starter Relic「三相棱晶」focused on painting elemental grids and chaining Melt/Superconduct/Detonate/Overload.
+- `src/engine/cards/artificer.ts`: **36 Artificer cards** + Starter Relic「发条核心」+ full **Board Construct** system (符文炮台, 寒霜信标, 导电线圈, 爆裂核心, 反射护盾柱 — constructs occupy tiles, can be pushed/swapped/overcharged/detonated!).
+- Hero Selection screen with bilingual lore, starter deck preview, and starter relic showcase.
+
+### Acceptance Tests (Vitest)
+- Construct physics tests: turrets fire down their row, explosive cores detonate when pushed into enemies, shield pillars block line attacks, and constructs interact with Shock/Fire tiles.
+- Full catalog integrity test: all 110+ cards have valid bilingual names/descriptions, valid targeting, and executable effect steps with zero crashes.
+
+---
+
+## Milestone 7 — 视觉演出升级、程序化卡牌纹章与 Web Audio 音效/配乐
+**Goal**: Elevate presentation to tactile, cozy-arcane indie release polish (zero external images or audio files!).
+
+### Deliverables
+- `src/ui/cardArt.ts`: Procedural crisp SVG/Canvas geometric rune art unique to card types, heroes, elements, and holographic fused cards.
+- Juicy board animations: card launch arc, smooth unit slide/bounce on push, wall collision screen-shake + impact sparks, elemental reaction bursts, floating damage/block numbers, Boss phase transition flourish (all respecting `prefers-reduced-motion` + toggle).
+- `src/audio/sfx.ts` & `src/audio/bgm.ts`: Web Audio procedural SFX (card draw, hover tick, play snap, clash, collision thud, melt/shock/detonate, forge hammer chime, victory fanfare) + 3-Act + Boss generative ambient synth BGM with independent Music/SFX volume sliders and mute toggles.
+
+### Acceptance Tests (Vitest)
+- Audio lifecycle & voice-capping tests; procedural card art deterministic SVG generation tests; animation reduced-motion compliance tests.
+
+---
+
+## Milestone 8 — 每日挑战、进阶难度（Ascension 1–10）、全图鉴与 20 项成就
+**Goal**: Add long-term mastery hooks and encyclopedic discoverability.
+
+### Deliverables
+- **Daily Challenge (每日挑战)**: Local calendar date seed (`YYYYMMDD`) + 2 deterministic daily mutators (from 8 fun mutators like 全图导电 / 双倍碰撞 / 开局融合炉 / 能量澎湃) + local daily best leaderboard.
+- **Ascension 1–10 (进阶 1–10)**: Escalating modifiers unlocked per hero upon Act 3 victory.
+- **Interactive Codex (全图鉴)**: Searchable bilingual encyclopedia of all 110+ Cards, 60 Relics, 12 Sigils, 5 Elemental Reactions, and 30+ Enemies (tracking discovered status locally).
+- **20 Achievements (成就墙)** with non-blocking unlock toasts + Run History ledger.
+
+### Acceptance Tests (Vitest)
+- Daily seed & mutator determinism tests, Ascension 1–10 modifier verification tests, achievement trigger & persistence tests, codex search tests.
+
+---
+
+## Milestone 9 — 蒙特卡洛 AI 牌手自动平衡压测与边界大审计
+**Goal**: Let an autonomous headless AI player run hundreds of complete 3-Act runs across all 3 heroes to audit balance, detect broken combos/softlocks, and tune numbers!
+
+### Deliverables
+- `src/engine/ai/bot.ts` & `src/engine/ai/runner.ts` + `npm run bench:balance` script:
+  - Smart lookahead AI using `previewCardPlay()` to play cards, push enemies into hazards/walls, fuse cards at forges, buy relics, and climb all 3 Acts.
+  - Batch runner executing **150+ full seeded runs** (50 per hero across diverse seeds) outputting: win rates per hero, average Act reached, most/least picked cards, dead-card audit, infinite-loop guard verification, and engine turns/second throughput.
+- Tune any grossly overpowered or underperforming cards/enemies uncovered by the AI report, and log the before/after balance metrics in `PROGRESS.md`.
+
+### Acceptance Tests (Vitest)
+- Headless AI smoke test proving all 3 heroes can legitimately beat Act 3 Boss using normal legal game actions on deterministic seeds.
+- 5,000-turn combat chaos fuzz test asserting zero NaN, zero OOB grid indices, zero infinite trigger loops, and 100% deterministic replay.
+
+---
+
+## Milestone 10 — 全量生产版 Chrome Playwright E2E 回归与双语 README
+**Goal**: Ship a rock-solid, zero-error production release verified end-to-end in real Chrome.
+
+### Deliverables
+- Comprehensive `npm run test:e2e` Playwright suite against `vite build` + `vite preview`:
+  - Pure-keyboard combat flow (`1–9` select card, arrows choose target, verify live preview tooltip matches actual resolved HP/position, `Enter` play, `E` end turn).
+  - Card Fusion Forge flow (fuse 2 cards → verify fused card appears in deck and plays in next battle).
+  - Full 3-hero selection, Shop purchase, Event choice, Map navigation, Auto-save reload recovery, Daily Challenge, Codex, Audio mute/volume, live `中 / EN` toggle, and desktop + 390px mobile responsive layout with zero console/page errors.
+- Sleek bilingual `README.md` with quick-start, controls cheat sheet, mechanics overview, and verification commands.

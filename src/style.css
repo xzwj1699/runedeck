@@ -1,0 +1,52 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c0e14;
+  --surface: #151926;
+  --border: #283147;
+  --text: #edf1f8;
+  --muted: #93a1be;
+  --accent: #f0b35a;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+.boot-shell {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 24px;
+}
+
+.boot-card {
+  max-width: 560px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  line-height: 1.7;
+}
+
+.boot-card h1 {
+  color: var(--accent);
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+
+.boot-card p {
+  color: var(--muted);
+  font-size: 14px;
+}

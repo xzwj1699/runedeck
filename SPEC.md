@@ -1,0 +1,188 @@
+# SPEC.md — 《弈界牌阵 / RuneDeck》完整技术与玩法规格书
+
+## 1. Core Vision
+**《弈界牌阵 / RuneDeck》** is a high-craft, browser-native tactical deckbuilding roguelike built around three tightly interlocking pillars:
+1. **3×5 Tactical Rune Grid (*Into the Breach*)**: Positioning, pushing, pulling, swapping, wall/unit collisions, enemy friendly-fire redirection, and elemental terrain tiles.
+2. **Card Fusion Forge & Sigil Crafting (*Inscryption*)**: Fuse any two compatible cards into a brand-new hybrid card carrying combined effects and up to 2 modular Sigils, creating wild turn-based combos.
+3. **3-Act Roguelike Progression (*Slay the Spire*)**: 3 distinct Heroes (110+ cards), 60 Relics, 30+ multi-intent enemies & 3 multi-phase Act Bosses, 25+ branching events, Daily Runs, Ascension 1–10, and an automated headless AI player for balance verification.
+
+---
+
+## 2. Tech Stack & Directory Layout
+- **Language**: TypeScript (`strict: true`, dual `tsconfig.json` + DOM-free `tsconfig.engine.json`)
+- **Build & Test**: Vite + Vitest + Playwright (production E2E)
+- **Visuals**: Procedural crisp dark-arcane tactile board + SVG/Canvas procedural card art, animated trajectories, push/impact shake, floating math callouts, zero external images.
+- **Audio**: Web Audio API procedural SFX (card draw/snap, steel clash, wall collision thud, elemental shatter, fusion anvil chime) + 3-Act generative ambient BGM (zero external audio files).
+
+```text
+runedeck/
+├── AGENTS.md
+├── SPEC.md
+├── MILESTONES.md
+├── PROGRESS.md
+├── PROMPTS.md
+├── index.html
+├── package.json
+├── tsconfig.json
+├── tsconfig.engine.json
+├── vite.config.ts
+├── vitest.config.ts
+└── src/
+    ├── main.ts
+    ├── style.css
+    ├── engine/                 # 100% Pure Headless Deterministic Engine (ZERO DOM!)
+    │   ├── prng.ts             # Seeded deterministic PRNG
+    │   ├── types.ts            # Core IDs, coordinates, enums, immutable/cloneable state
+    │   ├── grid.ts             # 3×5 grid, tile elements, collision/push/pull/swap physics
+    │   ├── elements.ts         # Elemental tile & status reaction matrix
+    │   ├── cards/
+    │   │   ├── types.ts        # CardDef, CardInstance, SigilId, TargetRule, EffectStep
+    │   │   ├── sigils.ts       # 12 modular Sigils (Echo, Draw, Freeze, Burn, Refund, etc.)
+    │   │   ├── fusion.ts       # Deterministic Card Fusion engine & dynamic bilingual naming
+    │   │   ├── vanguard.ts     # Hero 1: 阵纹剑士 (35+ cards)
+    │   │   ├── elementalist.ts # Hero 2: 元素织者 (35+ cards)
+    │   │   ├── artificer.ts    # Hero 3: 秘术机关师 (35+ cards)
+    │   │   └── neutral.ts      # Neutral, Curses, Status cards
+    │   ├── combat/
+    │   │   ├── state.ts        # CombatState, Unit, Construct, Intent, Turn lifecycle
+    │   │   ├── resolver.ts     # Card play execution, collision chain, trigger queue
+    │   │   ├── preview.ts      # Exact deterministic action preview (clone-and-simulate!)
+    │   │   └── enemies/
+    │   │       ├── catalog.ts  # 30+ enemies, elites, 3 multi-phase Act Bosses
+    │   │       └── intents.ts  # Enemy telegraphed targeting (directional, line, AoE, summon)
+    │   ├── relics/
+    │   │   └── catalog.ts      # 60 relics with structured hook triggers
+    │   ├── run/
+    │   │   ├── mapGen.ts       # Seeded 3-Act branching DAG star-map generator
+    │   │   ├── events.ts       # 25+ branching narrative/tactical events
+    │   │   ├── shop.ts         # Cards, Relics, Sigil Imprint, Card Removal
+    │   │   ├── runState.ts     # Full run orchestrator, rewards, Ascension 1–10, Daily Seed
+    │   │   └── serialization.ts# JSON versioned save/load + Run Share Code
+    │   └── ai/
+    │       ├── bot.ts          # Heuristic/beam-search headless AI player for balance QA
+    │       └── runner.ts       # Batch simulation harness (win rate, card stats, softlock check)
+    ├── audio/
+    │   ├── sfx.ts              # Procedural Web Audio card, impact, reaction & fusion SFX
+    │   └── bgm.ts              # 3-Act + Boss generative dark-arcane ambient music
+    └── ui/
+        ├── i18n.ts             # Default zh-CN + live en switch
+        ├── cardArt.ts          # Procedural SVG/Canvas geometric rune illustrations per card
+        ├── boardView.ts        # 3×5 interactive board, intent arrows, push/damage previews
+        ├── handView.ts         # Fanned tactile hand, keyboard shortcuts (1–9), tooltips
+        ├── mapView.ts          # Interactive branching Act map
+        ├── forgeView.ts        # Card Fusion Forge & Sigil Imprinting interactive workbench
+        ├── shopEventView.ts    # Shop, Campfire, Event & Reward modals
+        ├── codexView.ts        # Full Almanac (Cards / Relics / Reactions / Enemies) & 20 Achievements
+        └── hud.ts              # Hero HP/Block/Energy, Relic bar, Pile viewer, Audio & Lang controls
+```
+
+---
+
+## 3. 3×5 Tactical Grid & Collision Physics (`src/engine/grid.ts`)
+
+### 3.1 Board Geometry
+- **3 rows (`y = 0..2`) × 5 columns (`x = 0..4`)** = 15 tiles.
+- Hero starts on the left flank (`x = 1, y = 1` typically); enemies spawn across the right/center columns (`x = 2..4`).
+- Units occupy 1 tile (certain Act Bosses can occupy 1 core tile + summon/anchor satellite constructs).
+
+### 3.2 Movement, Push, Pull & Collision Chain
+- **Walk / Dash / Teleport / Swap**: Hero and enemies can reposition on the board.
+- **Forced Displacement (`PUSH dir, dist` / `PULL toward, dist`)**:
+  - Advances 1 tile at a time in the push direction.
+  - **Wall Collision**: If pushed off-board into an edge wall, unit stops at the edge and takes **`+4` Collision Damage** (scales with relics/statuses).
+  - **Unit-to-Unit Collision**: If pushed into another occupied tile (enemy, construct, or hero), BOTH units take **`+5` Collision Damage**! If the pusher has `Domino` / heavy force, the impacted unit is also knocked back 1 tile.
+  - **Friendly-Fire Redirection**: Enemies telegraph directional attacks (e.g., `冲锋向左` / `直线光束` / `横扫前两格`) anchored to their current tile & facing! Pushing an enemy into another row or behind a fellow monster causes it to **miss the hero or smash its own ally** when its turn executes!
+
+### 3.3 Elemental Tiles & Reaction Matrix (`src/engine/elements.ts`)
+Each of the 15 tiles has a persistent terrain type (`NORMAL`, `FIRE`, `FROST`, `SHOCK`, `POISON`, `SPIKE`, `RUNE_AMP`, `CHASM`):
+- `FIRE`: Entering or ending turn deals 4 Burn damage and applies `Burn (灼烧)`.
+- `FROST`: Entering applies `Chill (冰缓)` (-25% attack damage, +1 move cost).
+- `SHOCK`: Conductive copper tile — taking lightning/shock chains `5` damage to ALL units standing on orthogonally connected `SHOCK` tiles!
+- `POISON`: Entering/ending turn applies `Poison (中毒)` (deals stacks at turn start, decays by 1).
+- `SPIKE`: Entering deals 5 piercing damage immediately.
+- `RUNE_AMP`: Standing here gives `+3` Attack Damage & `+3` Block to cards played.
+- `CHASM`: Instant lethal pit for non-Boss normal enemies (pushed into Chasm = instant kill + bonus Gold!); Bosses take heavy `20` damage and bounce back onto adjacent solid tile.
+
+### 3.4 Elemental Combo Reactions (Triggers when applying element B onto unit/tile with element A!)
+1. **融化 (Melt — `FIRE` + `FROST`)**: Consumes Frost, deals **+100% burst damage** (or +10 bonus) and clears Chill!
+2. **超导 (Superconduct — `FROST` + `SHOCK`)**: Shatters armor, strips ALL enemy Block, applies `Vulnerable 2 (易伤)` in a cross `+` area!
+3. **爆燃 (Detonate — `FIRE` + `POISON`)**: Converts all `Poison` stacks on target into immediate `2×` AoE fire explosion to target and adjacent tiles!
+4. **过载 (Overload — `FIRE` + `SHOCK`)**: Violent blast pushing all adjacent units outward by 1 tile + `6` bonus damage!
+5. **冻结碎冰 (Shatter — Push/Collision on `FROST`/Chilled unit)**: Collision damage is **doubled** (`+8` / `+10`)!
+
+---
+
+## 4. Card System, Sigils & Card Fusion Forge (`src/engine/cards/`)
+
+### 4.1 Card Anatomy
+Every card instance has:
+- `id`, `name` (bilingual), `hero` (`vanguard` | `elementalist` | `artificer` | `neutral`), `rarity` (`starter` | `common` | `uncommon` | `rare` | `fused`)
+- `cost` (0–3 Energy, or `X`), `type` (`attack` | `skill` | `power` | `construct` | `status` | `curse`)
+- `targeting`: `SELF` | `ANY_ENEMY` | `ANY_TILE` | `EMPTY_TILE` | `ADJACENT` | `ROW` | `DIRECTION` | `NONE`
+- `effects: EffectStep[]` (declarative composable steps: `DAMAGE`, `BLOCK`, `MOVE`, `PUSH`, `PULL`, `SWAP`, `SET_TILE`, `APPLY_STATUS`, `DRAW`, `GAIN_ENERGY`, `SUMMON`, `DETONATE_CONSTRUCTS`, etc.)
+- `sigils: SigilId[]` (max **2** per card)
+- `upgraded: boolean`, `fusedFrom?: [string, string]`
+
+### 4.2 12 Modular Sigils (`src/engine/cards/sigils.ts`)
+1. `ECHO` (**回响**): Card plays twice (2nd copy at 60% damage/block, once per turn)
+2. `SWIFT` (**迅捷**): Draw 1 card on play
+3. `REFUND` (**返能**): Gain +1 Energy if this card triggers a Collision or Elemental Reaction
+4. `RETAIN` (**保留**): Stays in hand at end of turn
+5. `PIERCE` (**穿甲**): Ignores enemy Block
+6. `SPLASH` (**溅射**): Deals 50% damage to orthogonally adjacent enemies
+7. `IGNITE` (**炽焰**): Sets target tile to `FIRE` & applies Burn 2
+8. `CHILL` (**霜寒**): Sets target tile to `FROST` & applies Chill 1
+9. `VOLT` (**感电**): Sets target tile to `SHOCK` & chains 3 lightning
+10. `FORCE` (**重推**): Adds `Push 1` away from hero (or +1 push distance)
+11. `LEECH` (**汲血**): Heal 3 HP if this card kills a unit
+12. `INNATE` (**固有**): Always starts in your opening hand
+
+### 4.3 Card Fusion Forge (`src/engine/cards/fusion.ts`)
+Available at **熔炉节点 (Forge)** and **篝火 (Campfire option)**:
+- Pick **Card A (Base)** + **Card B (Catalyst)** from your deck (cannot fuse Curses/Statuses or already-fused cards to prevent unbounded exponential explosion).
+- Produces a single **Fused Card** (removes both originals, thinning your deck while skyrocketing card density!):
+  - **Combined Cost**: `Math.min(3, Math.max(A.cost, B.cost) + (A.cost > 0 && B.cost > 0 ? 1 : 0) - (sameRarityDiscount))` — tuned so 1+1 fuses into a powerhouse `2`-cost or `1`-cost card!
+  - **Combined Effects**: Executes A's primary effects followed by B's effects (retaining targeting from A, adapting B's target to A's target/hero cleanly).
+  - **Inherited Sigils**: Merges unique sigils up to cap of 2 (if both had none, grants a thematic bonus Sigil!).
+  - **Dynamic Bilingual Name**: Procedurally combines poetic prefixes/suffixes (e.g., `裂地猛推` + `余烬斩` → `余烬·裂地猛推` / `Ember Tremor Shove`) with a golden holographic card border!
+
+---
+
+## 5. Three Distinct Heroes (110+ Cards Total)
+
+1. **阵纹剑士 (Vanguard — 36 cards)**
+   - Starter Relic: **玄铁护腕**（每场战斗首次触发撞墙/撞怪碰撞时获得 6 点格挡并抽 1 张牌）
+   - Themes: High-impact Push/Pull/Swap, Domino chain collisions, Block-to-Damage slam, Counter-stance, Row charge.
+2. **元素织者 (Elementalist — 36 cards)**
+   - Starter Relic: **三相棱晶**（每回合首次触发元素反应时回复 1 点能量）
+   - Themes: Painting `FIRE` / `FROST` / `SHOCK` / `POISON` tiles across the 3×5 grid, triggering Melt/Superconduct/Detonate/Overload chains, shifting enemies across hazards.
+3. **秘术机关师 (Artificer — 36 cards)**
+   - Starter Relic: **发条核心**（战斗开始时在身前召唤 1 座「微光炮台」，回合结束自动向同行最近敌人发射 4 点伤害）
+   - Themes: Summoning destructible/pushable Board Constructs (**符文炮台**、**寒霜信标**、**导电线圈**、**爆裂核心**、**反射护盾柱**), overcharging constructs, pushing constructs into enemies like bombs!
+
+Plus **12+ Neutral / Status / Curse cards** (`灼伤`, `冰缚`, `虚弱符`, `战术闪步`, `秘术共振`, etc.).
+
+---
+
+## 6. Deterministic Action Preview (Killer UX Feature!)
+Whenever a player hovers or keyboard-selects a card and focuses a valid target tile (`src/engine/combat/preview.ts`):
+- Clone the lightweight `CombatState` and execute `playCard()` headlessly in < 0.2ms!
+- Diff before/after states to render **100% accurate live previews** directly on the 3×5 board:
+  - Exact HP loss per unit (`-14` / `💀 斩杀!`)
+  - Dashed displacement arrows showing exact Push/Pull path + collision impact icons (`💥 撞墙 +4` / `💥 相撞 +5`)
+  - Elemental reaction badges (`🔥 融化 2×!` / `⚡ 超导破甲!`)
+  - Updated Hero Block / Energy / Tile transitions!
+- Players NEVER have to do mental algebra or guess how a push chain will resolve!
+
+---
+
+## 7. Progression, Relics, Bosses & Meta
+- **3-Act Branching Star Map**: 12–14 rows per Act, 3–4 interconnected lanes, node types: `Battle`, `Elite`, `Event`, `Shop`, `Campfire (Rest / Upgrade / Fuse)`, `Forge (Guaranteed Fusion + Sigil)`, `Treasure`, `Act Boss`.
+- **60 Relics**: Common / Uncommon / Rare / Boss / Shop tiers hooking cleanly into combat events (`onCombatStart`, `onTurnStart`, `onCardPlay`, `onCollision`, `onReaction`, `onKill`, `onConstructSummon`, `onTurnEnd`).
+- **30+ Enemies + 3 Multi-Phase Act Bosses**:
+  - **Act 1 Boss — 巨岩守卫 (Monolith Warden)**: Drops falling rock pillars onto tiles, telegraphs 3-tile row slam (pushing it or hiding behind its own pillar saves you!).
+  - **Act 2 Boss — 双生熔炉核心 (Twin Crucible)**: Alternates Fire & Frost halves, floods rows with opposing elements — trigger Melt/Overload on it before it detonates the board!
+  - **Act 3 Boss — 星穹织弈者 (Astral Grandmaster)**: Shifts board runes, summons mirroring sigil constructs, and adapts across 2 distinct phases with dramatic visual/audio shift!
+- **Daily Challenge (每日挑战)**: Date-seeded run with 2 fun daily modifiers (e.g., `全图导电` / `开局送融合炉` / `双倍碰撞伤`) + local leaderboard.
+- **Ascension 1–10**: Unlockable escalating difficulty ladder.
+- **20 Achievements & Full Interactive Codex**: Cards, Relics, Elemental Reactions, Enemies, and Run History.
