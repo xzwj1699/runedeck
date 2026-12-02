@@ -1,4 +1,4 @@
-import type { Text } from '../types';
+import type { Text, Tile } from '../types';
 
 export type HeroId = 'vanguard' | 'elementalist' | 'artificer';
 export type Rarity = 'starter' | 'common' | 'uncommon' | 'rare' | 'fused';
@@ -7,9 +7,10 @@ export type TargetRule = 'SELF' | 'ANY_ENEMY' | 'ANY_TILE' | 'EMPTY_TILE' | 'ADJ
 export type SigilId = 'ECHO' | 'SWIFT' | 'REFUND' | 'RETAIN' | 'PIERCE' | 'SPLASH' | 'IGNITE' | 'CHILL' | 'VOLT' | 'FORCE' | 'LEECH' | 'INNATE';
 
 export interface EffectStep {
-  kind: 'DAMAGE' | 'BLOCK' | 'MOVE' | 'PUSH' | 'PULL' | 'SWAP' | 'DRAW' | 'GAIN_ENERGY' | 'ROW_DAMAGE' | 'BLOCK_SLAM';
+  kind: 'DAMAGE' | 'BLOCK' | 'MOVE' | 'PUSH' | 'PULL' | 'SWAP' | 'DRAW' | 'GAIN_ENERGY' | 'ROW_DAMAGE' | 'BLOCK_SLAM' | 'SET_TILE';
   amount: number;
   domino?: boolean;
+  tile?: Tile;
 }
 
 export interface Card {

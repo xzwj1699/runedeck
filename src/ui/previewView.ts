@@ -1,0 +1,83 @@
+import type { ActionPreview } from '../engine/combat/preview';
+import type { CombatState } from '../engine/combat/state';
+import { reactionNames, tileNames } from '../engine/elements';
+import { WIDTH } from '../engine/grid';
+import type { Pos } from '../engine/types';
+import { coord } from './boardView';
+import { escape, tr, type Lang } from './i18n';
+
+const signed = (n: number) => n > 0 ? '+' + n : String(n);
+export interface PreviewView {
+  trajectories: string;
+  badges: Map<number, string[]>;
+  summary: string;
+}
+
+/** Draw the engine's ordered movement log. A bouncing or swapped unit can cross the same tile twice. */
+export function previewView(state: CombatState, preview: ActionPreview, lang: Lang): PreviewView {
+  const t = tr(lang);
+  const paths: string[] = [];
+  const badges = new Map<number, string[]>();
+  const text: string[] = [];
+  const add = (pos: Pos, label: string) => {
+    const index = pos.x + WIDTH * pos.y;
+    const labels = badges.get(index) ?? [];
+    labels.push(label);
+    badges.set(index, labels);
+  };
+  for (const e of preview.events) {
+    if (e.kind === 'move' && e.from && e.to) {
+      paths.push(`<line x1="${e.from.x*100+50}" y1="${e.from.y*100+50}" x2="${e.to.x*100+50}" y2="${e.to.y*100+50}" marker-end="url(#trajectory-tip)"/>`);
+    } else if (e.kind === 'collision' && e.to) {
+      const label = (e.detail === 'wall' ? t('撞墙', 'Wall') : t('相撞', 'Impact')) + ' +' + e.amount;
+      add(e.to, '✷ ' + label);
+      text.push(coord(e.to) + ' ' + label);
+    } else if (e.kind === 'reaction' && e.to) {
+      const entry = Object.entries(reactionNames).find(([id]) => id === e.detail)?.[1];
+      if (entry) {
+        add(e.to, '✧ ' + entry[lang]);
+        text.push(coord(e.to) + ' ' + entry[lang]);
+      }
+    }
+  }
+  for (const delta of preview.units) {
+    const unit = state.units.find(u => u.id === delta.id);
+    if (!unit) continue;
+    const changes: string[] = [];
+    if (delta.hpDelta) {
+      changes.push(t('生命', 'HP') + ' ' + unit.hp + '→' + (unit.hp + delta.hpDelta));
+      add(delta.from, delta.lethal ? t('☠ 斩杀','☠ Lethal') : signed(delta.hpDelta) + ' HP');
+    }
+    if (delta.blockDelta) {
+      changes.push(t('格挡', 'Block') + ' ' + unit.block + '→' + (unit.block + delta.blockDelta));
+      add(delta.from, '◇ ' + signed(delta.blockDelta));
+    }
+    if (delta.from.x !== delta.to.x || delta.from.y !== delta.to.y) changes.push(coord(delta.from) + '→' + coord(delta.to));
+    const statuses = { burn: t('灼烧', 'Burn'), chill: t('冰缓','Chill'), poison: t('中毒','Poison'), vulnerable: t('易伤','Vulnerable') };
+    for (const status of ['burn','chill','poison','vulnerable'] as const) {
+      const a = delta.statusBefore?.[status] ?? 0, b = delta.statusAfter?.[status] ?? 0;
+      if (a !== b) changes.push(statuses[status] + ' ' + a + '→' + b);
+    }
+    if (delta.lethal) changes.push(t('斩杀','Lethal'));
+    if (changes.length) text.push(unit.name[lang] + ' ' + changes.join(' / '));
+  }
+  for (const tile of preview.tiles) {
+    const after = tileNames[tile.after][lang];
+    add(tile.pos, '→ ' + after);
+    text.push(coord(tile.pos) + ' ' + tileNames[tile.before][lang] + '→' + after);
+  }
+  const drawn = preview.events.filter(e => e.kind === 'draw').reduce((n,e) => n + (e.amount ?? 0), 0);
+  if (drawn) text.push(t('抽牌','Draw') + ' +' + drawn);
+  if (preview.goldDelta) text.push(t('金币','Gold') + ' ' + signed(preview.goldDelta));
+  text.push(t('能量','Energy') + ' ' + state.energy + '→' + (state.energy + preview.energyDelta));
+  const trajectories = paths.length ? `<svg class="trajectory" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="trajectory-tip" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="m0 0 9 4.5L0 9Z"/></marker></defs>${paths.join('')}</svg>` : '';
+  return { trajectories, badges, summary: text.join(' · ') };
+}
+export function paintPreview(root: HTMLElement, view?: PreviewView): void {
+  root.querySelectorAll('.forecast,.trajectory').forEach(el => el.remove());
+  if (!view) return;
+  if (view.trajectories) root.querySelector('.grid')?.insertAdjacentHTML('beforeend', view.trajectories);
+  for (const [i, labels] of view.badges) {
+    root.querySelector(`[data-cell="${i}"]`)?.insertAdjacentHTML('beforeend', `<span class="forecast" aria-hidden="true">${labels.map(s => `<b>${escape(s)}</b>`).join('')}</span>`);
+  }
+}

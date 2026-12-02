@@ -10,6 +10,10 @@ export interface Pos {
 
 export type Direction = 'left' | 'right' | 'up' | 'down';
 
+export type Tile = 'NORMAL' | 'FIRE' | 'FROST' | 'SHOCK' | 'POISON' | 'SPIKE' | 'RUNE_AMP' | 'CHASM';
+export type Status = 'burn' | 'chill' | 'poison' | 'vulnerable';
+export type Reaction = 'MELT' | 'SUPERCONDUCT' | 'DETONATE' | 'OVERLOAD' | 'SHATTER';
+
 export interface Intent {
   kind: 'line' | 'guard';
   direction: Direction;
@@ -27,11 +31,13 @@ export interface Unit {
   hp: number;
   maxHp: number;
   block: number;
+  boss?: boolean;
+  status?: Partial<Record<Status, number>>;
   intent?: Intent;
 }
 
 export interface CombatEvent {
-  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw';
+  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw' | 'reaction' | 'tile' | 'status';
   unitId?: string;
   targetId?: string;
   amount?: number;
@@ -42,5 +48,7 @@ export interface CombatEvent {
 
 export interface BoardState {
   units: Unit[];
+  tiles?: Tile[];
+  bonusGold?: number;
   log: CombatEvent[];
 }

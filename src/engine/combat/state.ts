@@ -1,13 +1,16 @@
 import { starterDeck } from '../cards/vanguard';
 import type { Card } from '../cards/types';
 import { PRNG } from '../prng';
-import type { BoardState, Unit } from '../types';
+import { turnStartTerrain } from '../elements';
+import { WIDTH, HEIGHT } from '../grid';
+import type { BoardState, Tile, Unit } from '../types';
 import { makeStarterEnemies, prepareIntent } from './starterEnemies';
 
 export const HAND_CAP = 9;
 export const TURN_DRAW = 5;
 
 export interface CombatState extends BoardState {
+  tiles: Tile[];
   rng: number;
   turn: number;
   energy: number;
@@ -19,6 +22,7 @@ export interface CombatState extends BoardState {
 }
 
 export interface CombatOptions {
+  tiles?: readonly Tile[];
   deck?: readonly Card[];
   hero?: Unit;
   enemies?: readonly Unit[];
@@ -31,13 +35,13 @@ export function getHero(state: BoardState): Unit {
 }
 
 function copyUnit(unit: Unit): Unit {
-  return { ...unit, pos: { ...unit.pos }, ...(unit.intent && { intent: { ...unit.intent } }) };
+  return { ...unit, pos: { ...unit.pos }, ...(unit.status && { status: { ...unit.status } }), ...(unit.intent && { intent: { ...unit.intent } }) };
 }
 
 /** Cards, localized labels, and past log entries are immutable during combat. */
 export function cloneCombat(state: CombatState): CombatState {
   return {
-    ...state, units: state.units.map(copyUnit), log: [...state.log],
+    ...state, tiles: [...state.tiles], units: state.units.map(copyUnit), log: [...state.log],
     hand: [...state.hand], drawPile: [...state.drawPile], discardPile: [...state.discardPile],
   };
 }
@@ -72,6 +76,9 @@ export function startTurn(state: CombatState): void {
   hero.block = 0;
   state.energy = state.maxEnergy;
   state.log.push({ kind: 'turn', amount: state.turn });
+  turnStartTerrain(state, hero);
+  refreshOutcome(state);
+  if (state.outcome !== 'active') return;
   for (const unit of state.units) {
     if (unit.kind === 'enemy' && unit.hp > 0) prepareIntent(unit, hero, state.turn);
   }
@@ -85,7 +92,9 @@ export function createCombat(seed = 1, options: CombatOptions = {}): CombatState
     id: 'hero', templateId: 'vanguard', kind: 'hero', name: { zh: '阵纹剑士', en: 'Vanguard' },
     pos: { x: 1, y: 1 }, hp: 64, maxHp: 64, block: 0,
   };
+  if (options.tiles && options.tiles.length !== WIDTH * HEIGHT) throw new RangeError('Combat requires 15 tiles');
   const state: CombatState = {
+    tiles: options.tiles ? [...options.tiles] : Array<Tile>(WIDTH * HEIGHT).fill('NORMAL'),
     units: [hero, ...(options.enemies?.map(copyUnit) ?? makeStarterEnemies())], log: [],
     rng: rng.getState(), drawPile, hand: [], discardPile: [],
     turn: 0, maxEnergy: 3, energy: 0, outcome: 'active',

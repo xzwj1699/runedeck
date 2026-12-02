@@ -1,15 +1,18 @@
 import './style.css';
-import { createCombat, getHero } from './engine/combat/state';
-import { endTurn, playCard, validTargets } from './engine/combat/resolver';
+import { getHero } from './engine/combat/state';
+import { cardEnergyCost, endTurn, playCard, validTargets } from './engine/combat/resolver';
+import { previewCardPlay } from './engine/combat/preview';
+import { createGalleryCombat } from './engine/combat/gallery';
+import { paintPreview, previewView } from './ui/previewView';
 import { WIDTH } from './engine/grid';
 import type { Pos } from './engine/types';
-import { boardView, coord, enemiesView } from './ui/boardView';
+import { boardView, coord, enemiesView, statusText } from './ui/boardView';
 import { handView } from './ui/handView';
 import { escape, tr, type Lang } from './ui/i18n';
 import { icon, tokenArt } from './ui/runes';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
-let state = createCombat(2026);
+let state = createGalleryCombat(2026);
 let lang: Lang = 'zh';
 let selected = -1;
 let targets: Pos[] = [];
@@ -33,7 +36,10 @@ function renderSelection(): void {
   });
   const hint = root.querySelector('.aim-readout');
   const t = tr(lang);
-  if (hint) hint.textContent = current ? state.hand[selected].name[lang] + ' → ' + coord(current) + ' · ' + t('回车或点击目标出牌', 'Enter or click target to play') : t('选择手牌以瞄准目标', 'Choose a card to aim');
+  const preview = current && previewCardPlay(state, selected, current);
+  const view = preview ? previewView(state, preview, lang) : undefined;
+  paintPreview(root, view);
+  if (hint) hint.textContent = view ? state.hand[selected].name[lang] + ' → ' + coord(current) + ' · ' + view.summary : t('选择手牌以瞄准目标', 'Choose a card to aim');
 }
 function selectCard(index: number): void {
   if (index === selected || pile || state.outcome !== 'active') return;
@@ -76,9 +82,9 @@ function render(): void {
       <aside><section class="panel hero-panel"><div class="hero-title"><span class="hero-portrait">${tokenArt(hero.templateId,true)}</span><div><small>${t('当前英雄','Active hero')}</small><h2>${escape(hero.name[lang])}</h2></div></div>
         <div class="stat">${icon('heart')}${t('生命','Health')}<b>${hero.hp} / ${hero.maxHp}</b></div><div class="hp-track"><i style="width:${Math.max(0,hero.hp/hero.maxHp)*100}%"></i></div>
         <div class="stat">${icon('shield')}${t('格挡','Block')}<b>${hero.block}</b></div>
-        <div class="stat energy">${icon('spark')}${t('能量','Energy')}<b>${state.energy} / ${state.maxEnergy}</b></div></section>${enemiesView(state,lang)}</aside></div>
+        <div class="stat energy">${icon('spark')}${t('能量','Energy')}<b>${state.energy} / ${state.maxEnergy}</b></div>${statusText(hero,lang) ? `<small class="status-line">${statusText(hero,lang)}</small>` : ''}</section>${enemiesView(state,lang)}</aside></div>
     <section class="hand"><div class="section-head"><h2>${icon('deck')}${t('手牌','Hand')} <small>${state.hand.length}</small></h2><div class="piles"><button data-pile="draw">${t('抽牌堆','Draw')} <b>${state.drawPile.length}</b></button><button data-pile="discard">${t('弃牌堆','Discard')} <b>${state.discardPile.length}</b></button></div></div>
-      <div class="hand-cards">${handView(state.hand,state.energy,lang)}</div></section>
+      <div class="hand-cards">${handView(state.hand,state.energy,lang,card => cardEnergyCost(state,card))}</div></section>
     <footer><div class="hotkeys"><kbd>1–9</kbd> ${t('选牌','Select')} <kbd>← →</kbd> ${t('选目标','Aim')} <kbd>↵</kbd> ${t('出牌','Play')} <kbd>Esc</kbd> ${t('取消','Cancel')}</div>
     ${state.outcome === 'active' ? `<button class="primary" data-end>${t('结束回合','End turn')} <kbd>E</kbd> ${icon('arrow')}</button>` : `<div class="result" role="status"><b>${state.outcome === 'victory' ? t('战斗胜利','Victory') : t('战斗失败','Defeat')}</b> <button class="primary" data-restart>${t('再次挑战','Play again')}</button></div>`}</footer></main>${overlay()}`;
   renderSelection();
@@ -97,7 +103,7 @@ root.addEventListener('click', event => {
   if ('lang' in d) { lang = lang === 'zh' ? 'en' : 'zh'; render(); root.querySelector<HTMLElement>('[data-lang]')?.focus(); }
   else if (d.pile === 'draw' || d.pile === 'discard' || d.pile === 'deck') { pile = d.pile; render(); }
   else if ('close' in d) closePile();
-  else if ('restart' in d) { state = createCombat(2026); clearSelection(); render(); }
+  else if ('restart' in d) { state = createGalleryCombat(2026); clearSelection(); render(); }
   else if ('end' in d) finishTurn();
   else if (d.card !== undefined) selectCard(Number(d.card));
   else if (d.cell !== undefined) {

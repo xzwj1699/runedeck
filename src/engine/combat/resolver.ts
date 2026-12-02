@@ -1,4 +1,5 @@
 import type { Card, EffectStep, TargetRule } from '../cards/types';
+import { attackAmount, blockAmount, moveSurcharge, paintTile, turnEndTerrain, turnStartTerrain } from '../elements';
 import { damage, firstInLine, HEIGHT, inBounds, moveUnit, pull, push, samePos, swap, toward, unitAt, WIDTH } from '../grid';
 import type { Pos, Unit } from '../types';
 import { drawCards, getHero, refreshOutcome, startTurn, type CombatState } from './state';
@@ -15,9 +16,13 @@ const targetRules: Record<TargetRule, TargetFinder> = {
   ROW: state => cells.filter(pos => state.units.some(unit => unit.kind === 'enemy' && unit.hp > 0 && unit.pos.y === pos.y)),
 };
 
+export function cardEnergyCost(state: CombatState, card: Card): number {
+  return card.cost + (card.effects.some(effect => effect.kind === 'MOVE') ? moveSurcharge(getHero(state)) : 0);
+}
+
 export function validTargets(state: CombatState, handIndex: number): Pos[] {
   const card = state.hand[handIndex];
-  if (!card || state.outcome !== 'active' || state.energy < card.cost) return [];
+  if (!card || state.outcome !== 'active' || state.energy < cardEnergyCost(state, card)) return [];
   return targetRules[card.targeting](state, getHero(state));
 }
 
@@ -31,16 +36,18 @@ interface EffectContext {
 
 type EffectHandler = (context: EffectContext, step: EffectStep) => void;
 const effects: Record<EffectStep['kind'], EffectHandler> = {
-  DAMAGE: ({ state, target }, effect) => { if (target) damage(state, target, effect.amount); },
-  BLOCK_SLAM: ({ state, hero, target }, effect) => { if (target) damage(state, target, hero.block + effect.amount); },
-  ROW_DAMAGE: ({ state, pos }, effect) => {
+  SET_TILE: ({ state, pos }, effect) => { if (effect.tile) paintTile(state, pos, effect.tile); },
+  DAMAGE: ({ state, hero, target }, effect) => { if (target) damage(state, target, attackAmount(state, hero, effect.amount)); },
+  BLOCK_SLAM: ({ state, hero, target }, effect) => { if (target) damage(state, target, attackAmount(state, hero, hero.block + effect.amount)); },
+  ROW_DAMAGE: ({ state, hero, pos }, effect) => {
     for (const unit of state.units) {
-      if (unit.kind === 'enemy' && unit.pos.y === pos.y) damage(state, unit, effect.amount);
+      if (unit.kind === 'enemy' && unit.pos.y === pos.y) damage(state, unit, attackAmount(state, hero, effect.amount));
     }
   },
   BLOCK: ({ state, hero }, effect) => {
-    hero.block += effect.amount;
-    state.log.push({ kind: 'block', unitId: hero.id, amount: effect.amount });
+    const amount = blockAmount(state, hero, effect.amount);
+    hero.block += amount;
+    state.log.push({ kind: 'block', unitId: hero.id, amount });
   },
   MOVE: ({ state, hero, pos }) => { moveUnit(state, hero, pos); },
   PUSH: ({ state, hero, target }, effect) => {
@@ -56,7 +63,7 @@ export function playCard(state: CombatState, handIndex: number, pos: Pos): boole
   if (!inBounds(pos) || !validTargets(state, handIndex).some(target => samePos(target, pos))) return false;
   const [card] = state.hand.splice(handIndex, 1);
   const context = { state, card, hero: getHero(state), target: unitAt(state, pos), pos: { ...pos } };
-  state.energy -= card.cost;
+  state.energy -= cardEnergyCost(state, card);
   state.log.push({ kind: 'play', unitId: context.hero.id, detail: card.id, to: { ...pos } });
   for (const effect of card.effects) effects[effect.kind](context, effect);
   state.discardPile.push(card);
@@ -74,17 +81,23 @@ export function executeIntent(state: CombatState, enemy: Unit): void {
     return;
   }
   const target = firstInLine(state, enemy.pos, intent.direction, intent.range);
-  if (target) damage(state, target, intent.amount);
+  if (target) damage(state, target, attackAmount(state, enemy, intent.amount));
 }
 
 export function endTurn(state: CombatState): void {
+  if (state.outcome !== 'active') return;
+  turnEndTerrain(state, getHero(state));
+  refreshOutcome(state);
   if (state.outcome !== 'active') return;
   state.discardPile.push(...state.hand);
   state.hand = [];
   const enemies = state.units.filter(unit => unit.kind === 'enemy' && unit.hp > 0);
   for (const enemy of enemies) enemy.block = 0;
   for (const enemy of enemies) {
+    if (enemy.hp <= 0) continue;
+    turnStartTerrain(state, enemy);
     executeIntent(state, enemy);
+    if (enemy.hp > 0) turnEndTerrain(state, enemy);
     refreshOutcome(state);
     if (state.outcome !== 'active') return;
   }

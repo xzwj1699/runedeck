@@ -1,0 +1,65 @@
+import { samePos, WIDTH } from '../grid';
+import type { CombatEvent, Pos, Status, Tile, Unit } from '../types';
+import { playCard } from './resolver';
+import { cloneCombat, getHero, type CombatState } from './state';
+
+export interface UnitDelta {
+  id: string;
+  from: Pos;
+  to: Pos;
+  hpDelta: number;
+  blockDelta: number;
+  lethal: boolean;
+  statusBefore: Unit['status'];
+  statusAfter: Unit['status'];
+}
+
+export interface TileDelta {
+  pos: Pos;
+  before: Tile;
+  after: Tile;
+}
+
+export interface ActionPreview {
+  units: UnitDelta[];
+  tiles: TileDelta[];
+  events: CombatEvent[];
+  energyDelta: number;
+  blockDelta: number;
+  goldDelta: number;
+}
+
+const statuses: readonly Status[] = ['burn', 'chill', 'poison', 'vulnerable'];
+
+function sameStatus(before: Unit, after: Unit): boolean {
+  return before.status === after.status ||
+    statuses.every(status => (before.status?.[status] ?? 0) === (after.status?.[status] ?? 0));
+}
+
+export function previewCardPlay(state: CombatState, handIndex: number, pos: Pos): ActionPreview | undefined {
+  const simulated = cloneCombat(state);
+  if (!playCard(simulated, handIndex, pos)) return;
+  const units: UnitDelta[] = [];
+  // Combat preserves the order of existing units, including defeated pieces.
+  for (const [index, before] of state.units.entries()) {
+    const after = simulated.units[index];
+    const hpDelta = after.hp - before.hp;
+    const blockDelta = after.block - before.block;
+    if (!hpDelta && !blockDelta && samePos(before.pos, after.pos) && sameStatus(before, after)) continue;
+    units.push({
+      id: before.id, from: { ...before.pos }, to: { ...after.pos }, hpDelta, blockDelta,
+      lethal: before.hp > 0 && after.hp === 0, statusBefore: before.status && { ...before.status },
+      statusAfter: after.status && { ...after.status },
+    });
+  }
+  const tiles: TileDelta[] = [];
+  for (const [i, before] of state.tiles.entries()) {
+    const after = simulated.tiles[i];
+    if (before !== after) tiles.push({ pos: { x: i % WIDTH, y: Math.floor(i / WIDTH) }, before, after });
+  }
+  return {
+    units, tiles, events: simulated.log.slice(state.log.length),
+    energyDelta: simulated.energy - state.energy, blockDelta: getHero(simulated).block - getHero(state).block,
+    goldDelta: (simulated.bonusGold ?? 0) - (state.bonusGold ?? 0),
+  };
+}

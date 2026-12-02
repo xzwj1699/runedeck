@@ -105,3 +105,50 @@ describe('combat lifecycle', () => {
     }
   });
 });
+
+describe('elemental combat lifecycle', () => {
+  it('charges Chill movement surcharge before a dash and rejects it without energy', () => {
+    const state = createCombat();
+    const hero = getHero(state);
+    hero.status = { chill: 1 };
+    state.hand = [card('dash')];
+    state.energy = 0;
+    expect(playCard(state, 0, { x: 0, y: 1 })).toBe(false);
+    state.energy = 1;
+    expect(playCard(state, 0, { x: 0, y: 1 })).toBe(true);
+    expect(hero.pos).toEqual({ x: 0, y: 1 });
+    expect(state.energy).toBe(0);
+  });
+
+  it('amplifies both damage and block from the tile the hero occupies', () => {
+    const state = createCombat();
+    const hero = getHero(state);
+    state.tiles[5 * hero.pos.y + hero.pos.x] = 'RUNE_AMP';
+    const enemy = state.units[1];
+    state.hand = [card('riposte')];
+    expect(playCard(state, 0, enemy.pos)).toBe(true);
+    expect(hero.block).toBe(7);
+    expect(enemy.hp).toBe(enemy.maxHp - 8);
+  });
+
+  it('lets end-of-turn hazards defeat the hero before an enemy acts', () => {
+    const state = createCombat();
+    const hero = getHero(state);
+    hero.hp = 1;
+    state.tiles[5 * hero.pos.y + hero.pos.x] = 'FIRE';
+    endTurn(state);
+    expect(state.outcome).toBe('defeat');
+    expect(state.log.some(event => event.kind === 'intent')).toBe(false);
+  });
+
+  it('resolves lethal enemy poison before its telegraphed intent', () => {
+    const state = createCombat();
+    const enemy = state.units[1];
+    state.units = [getHero(state), enemy];
+    enemy.hp = 3;
+    enemy.status = { poison: 3 };
+    endTurn(state);
+    expect(state.outcome).toBe('victory');
+    expect(state.log.some(event => event.kind === 'intent')).toBe(false);
+  });
+});
