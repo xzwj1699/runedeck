@@ -1,3 +1,4 @@
+import { cardArt } from './cardArt';
 import { canFuse, canImprint, fuseCards, imprintCard } from '../engine/cards/fusion';
 import { sigilIds, sigils } from '../engine/cards/sigils';
 import type { Card, SigilId } from '../engine/cards/types';
@@ -43,6 +44,6 @@ export function forgeView(deck: readonly Card[], choice: ForgeChoice, lang: Lang
     <p class="forge-instructions">${fuse ? t('基础牌决定目标。素材牌的效果随后结算，两张牌合为一张。','The base sets the target. The catalyst resolves second. Both cards become one.') : t('为卡牌添加一个印记。每张牌最多容纳两枚不同印记。','Add a sigil to a card. Each card can hold two different sigils.')}</p>
     <div class="forge-inputs"><label>${t('基础牌','Base card')}<select data-forge-input="base">${baseSelect}</select></label>
     <label>${fuse ? t('素材牌','Catalyst') : t('印记','Sigil')}<select data-forge-input="${fuse ? 'catalyst' : 'sigil'}">${secondSelect}</select></label></div>
-    <div class="forge-preview" aria-live="polite">${output ? `<small>${icon('rune')}${t('成品预览','Result preview')}</small><div class="forge-output"><span class="cost">${printedCost(output)}</span><strong data-forge-result>${escape(output.name[lang])}</strong></div><p>${escape(output.description[lang])}</p>${sigilList(output,lang,true)}` : t('牌组中暂无可用组合。','No eligible combinations in this deck.')}</div>
+    <div class="forge-preview" aria-live="polite">${output ? `<small>${icon('rune')}${t('成品预览','Result preview')}</small><div class="forge-output">${cardArt(output)}<span class="cost">${printedCost(output)}</span><strong data-forge-result>${escape(output.name[lang])}</strong></div><p>${escape(output.description[lang])}</p>${sigilList(output,lang,true)}` : t('牌组中暂无可用组合。','No eligible combinations in this deck.')}</div>
     <button class="primary" data-forge-confirm ${output ? '' : 'disabled'}>${escape(confirmLabel)} ${icon('arrow')}</button></div>`;
 }

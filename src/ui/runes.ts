@@ -38,9 +38,3 @@ export function tokenArt(id: string, hero: boolean): string {
   const shape = hero ? (id==='elementalist' ? 'elementalist' : id==='artificer' ? 'artificer' : 'hero') : special[id] ?? (/brute|guard|shield/i.test(id) ? 'brute' : /archer|bow|snip/i.test(id) ? 'archer' : 'raider');
   return '<svg class="token" viewBox="0 0 72 64" aria-hidden="true"><ellipse cx="37" cy="55" rx="27" ry="5" fill="#100f13" opacity=".6"/>' + figures[shape] + '</svg>';
 }
-export function glyph(key: string, attack: boolean): string {
-  let seed = 0;
-  for (const c of key) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
-  const ornament = Array.from({length: 8}, (_, i) => '<path transform="rotate(' + (i*45 + seed%15) + ' 50 32)" d="m50 4 2 4-2 3-2-3Z"/>').join('');
-  return '<svg class="glyph" viewBox="0 0 100 64" aria-hidden="true"><g fill="none" stroke="currentColor" opacity=".24"><circle cx="50" cy="32" r="24"/><circle cx="50" cy="32" r="20" stroke-dasharray="2 4"/><path d="M0 32h22m56 0h22"/></g><g fill="currentColor" opacity=".48">' + ornament + '</g><g transform="translate(32 14) scale(1.5)" fill="none" stroke="currentColor" stroke-width="1.1">' + icons[attack ? 'sword' : seed%2 ? 'shield' : 'rune'] + '</g></svg>';
-}

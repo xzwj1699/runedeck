@@ -1,5 +1,9 @@
 import './style.css';
 import './ui/expedition.css';
+import './ui/motion.css';
+import { captureMotion, playMotion, cancelMotion } from './ui/motion';
+import { createPresentation, eventSounds } from './ui/presentation';
+import { settingsView } from './ui/settingsView';
 import { heroes } from './engine/heroes';
 import type { HeroId } from './engine/cards/types';
 import { heroView } from './ui/heroView';
@@ -24,6 +28,7 @@ import { roomView } from './ui/shopEventView';
 import { shareView, titleView } from './ui/titleView';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
+const presentation = createPresentation();
 const saveKey = 'runedeck.run.v1';
 let lang: Lang = 'zh';
 let saved: RunState | undefined;
@@ -42,7 +47,7 @@ let inspected: string | undefined;
 let selected = -1;
 let targets: Pos[] = [];
 let targetIndex = 0;
-type Panel = 'draw' | 'discard' | 'deck' | 'share';
+type Panel = 'draw' | 'discard' | 'deck' | 'share' | 'settings';
 let panel: Panel | null = null;
 
 function clearSelection(): void { selected = -1; targets = []; targetIndex = 0; }
@@ -71,6 +76,7 @@ function selectCard(index: number): void {
   if (!legal.length) return;
   inspected = undefined;
   paintIntent(root,state,inspected,lang);
+  presentation.audio.play('hover');
   selected = index; targets = legal; targetIndex = 0;
   renderSelection();
 }
@@ -89,14 +95,25 @@ function afterAction(): void {
   if (run?.phase === 'combat' && run.combat?.outcome !== 'active') finishBattle(run);
   save(); render();
 }
-function resolve(): void {
-  if (run?.combat && targets[targetIndex] && playCard(run.combat,selected,targets[targetIndex])) afterAction();
+function battleAction(play: boolean): void {
+  const state = run?.combat;
+  if (!state || run?.phase !== 'combat') return;
+  const start = state.log.length;
+  const snapshot = presentation.reduced() ? undefined : captureMotion(root, state, play ? selected : undefined);
+  if (play) {
+    if (!targets[targetIndex] || !playCard(state, selected, targets[targetIndex])) return;
+  } else endTurn(state);
+  const events = state.log.slice(start);
+  afterAction();
+  for (const cue of eventSounds(events)) presentation.audio.play(cue);
+  if (state.outcome === 'victory') presentation.audio.play('victory');
+  if (snapshot) playMotion(snapshot, events, lang, presentation.prefs.reduceMotion);
 }
-function finishTurn(): void {
-  if (run?.phase === 'combat' && run.combat) { endTurn(run.combat); afterAction(); }
-}
+function resolve(): void { battleAction(true); }
+function finishTurn(): void { battleAction(false); }
 function overlay(): string {
   if (!panel) return '';
+  if (panel === 'settings') return settingsView(presentation.prefs,lang);
   if (panel === 'share') return shareView(run ? shareRun(run) : '',lang);
   if (!run) return '';
   const t = tr(lang);
@@ -105,6 +122,7 @@ function overlay(): string {
   return `<dialog class="pile-dialog" aria-labelledby="pile-title"><div class="section-head"><h2 id="pile-title">${icon('deck')}${t('牌组','Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${run.phase==='combat' ? `<div class="tabs">${Object.entries(groups).map(([id,label])=>`<button data-pile="${id}" aria-pressed="${id===panel}">${label}</button>`).join('')}</div>` : ''}<div class="pile-list">${cards.map(c=>`<div><strong>${cardName(c,lang)}</strong><small>${escape(c.description[lang])}${sigilList(c,lang,true)}</small><b>${printedCost(c)}</b></div>`).join('') || t('暂无卡牌','No cards')}</div></dialog>`;
 }
 function render(): void {
+  presentation.scene(run);
   const t = tr(lang);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   let body: string;
@@ -120,7 +138,7 @@ function render(): void {
     body = roomView(run,lang,forge);
   }
   root.innerHTML = `<header class="mast"><div class="mast-inner"><button class="brand home-brand" data-home aria-label="${t('弈界牌阵 · 主界面','RuneDeck · Main menu')}">${icon('brand')}<span>弈界牌阵<small>RUNEDECK</small></span></button>
-    <div class="header-actions">${run ? `<button data-share>${t('分享','Share')}</button><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
+    <div class="header-actions"><button data-settings>${t('设置','Settings')}</button>${run ? `<button data-share>${t('分享','Share')}</button><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
     <main class="shell" data-screen="${run?.phase ?? (choosingHero ? 'heroes' : 'title')}">${run ? runBar(run,lang) : ''}${body}${storageFailed ? `<p role="status">${t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
   const seedInput = root.querySelector<HTMLInputElement>('[data-seed]');
   if (seedInput) seedInput.value = chosenSeed;
@@ -134,9 +152,9 @@ function render(): void {
   }
 }
 function closePanel(): void {
-  const wasShare = panel === 'share';
+  const focus = panel === 'settings' ? '[data-settings]' : panel === 'share' ? '[data-share]' : '.header-actions [data-pile]';
   panel = null; render();
-  root.querySelector<HTMLElement>(wasShare ? '[data-share]' : '.header-actions [data-pile]')?.focus();
+  root.querySelector<HTMLElement>(focus)?.focus();
 }
 function serviceIndex(id: string): number {
   const field = [...root.querySelectorAll<HTMLSelectElement>('[data-service]')].find(s=>s.dataset.service === id);
@@ -144,6 +162,9 @@ function serviceIndex(id: string): number {
 }
 root.addEventListener('input',e=>{
   if(e.target instanceof HTMLInputElement && e.target.hasAttribute('data-seed')) chosenSeed=e.target.value;
+});
+root.addEventListener('input', event => {
+  if (panel === 'settings' && event.target instanceof HTMLInputElement) presentation.change(event.target);
 });
 root.addEventListener('change',e=>{
   const select=e.target;
@@ -166,6 +187,7 @@ root.addEventListener('click',e=>{
   const button=(e.target as Element).closest<HTMLButtonElement>('button');
   if (!button || button.disabled) return;
   const d=button.dataset, t=tr(lang);
+  if ('settings' in d) { cancelMotion(); panel='settings'; render(); return; }
   if ('lang' in d) {
     lang=lang==='zh'?'en':'zh';
     try { localStorage.setItem('runedeck.language',lang); } catch { storageFailed=true; }
@@ -219,7 +241,11 @@ root.addEventListener('click',e=>{
     const i=targets.findIndex(p=>p.x+WIDTH*p.y===Number(d.cell));
     if(i>=0){targetIndex=i;resolve();}
   }
-  if(changed) afterAction();
+  if(changed) {
+    if ('forgeConfirm' in d) presentation.audio.play('forge');
+    if (d.node && run.combat) presentation.audio.play('draw');
+    afterAction();
+  }
 });
 function aimFromElement(target: EventTarget|null): void {
   if (!(target instanceof Element) || panel) return;
@@ -243,7 +269,7 @@ window.addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
   if(panel && key==='escape'){e.preventDefault();closePanel();return;}
   if(e.target instanceof Element && e.target.matches('input,textarea,select')) return;
-  if(key==='u' && run && panel!=='share'){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
+  if(key==='u' && run && panel!=='share' && panel!=='settings'){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
   if(panel || run?.phase!=='combat') return;
   if(selected<0 && key.startsWith('arrow') && e.target instanceof HTMLElement && e.target.dataset.cell!==undefined){
     e.preventDefault();

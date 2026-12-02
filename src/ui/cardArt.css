@@ -1,0 +1,18 @@
+.card-art {display:block;width:100%;height:clamp(49px,6.8vh,75px);margin:5px auto;pointer-events:none}
+.card .card-art {background:#262923;border:1px solid #88735666;border-radius:2px}
+.card.fused {background:linear-gradient(135deg,#544736,#2f3931 41%,#443b43 69%,#4a4834);box-shadow:inset 0 0 0 2px #b99d6b4d}
+.card.fused::after {background:linear-gradient(120deg,transparent 33%,#a8c8bb22 42%,#d0a9c335 48%,transparent 57%);opacity:.75}
+.forge-output .card-art {width:85px;height:43px;margin:0;flex:none}
+.room-options .card-art,.wares .card-art {height:54px;margin:0}
+.sound-control {display:grid;gap:8px;padding:10px 12px;margin:12px 0;border:1px solid var(--line);border-radius:4px}
+.sound-control legend {padding:0 6px;color:var(--gold)}
+.sound-control label,.motion-setting {display:flex;align-items:center;gap:6px}
+.settings-dialog input {accent-color:var(--gold)}
+.volume-control input {flex:1;min-width:0}.volume-control output {color:var(--gold);font:12px ui-monospace,monospace;width:4em;text-align:right}
+.settings-dialog>small {display:block;color:var(--faint);line-height:1.6;margin:6px 0}
+@keyframes foil-glint {from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:no-preference){
+ :root:not(.reduce-motion) .card.fused:is(:hover,:focus-visible)::after {background-size:220% 100%;animation:foil-glint .8s ease-out both}
+}
+.reduce-motion .card.fused {transition:none}
+.reduce-motion .card.fused:is(:hover,[aria-pressed=true]) {transform:none}

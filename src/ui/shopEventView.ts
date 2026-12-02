@@ -1,3 +1,4 @@
+import { cardArt } from './cardArt';
 import { canImprint } from '../engine/cards/fusion';
 import { sigils } from '../engine/cards/sigils';
 import { canChooseEvent, eventCatalog } from '../engine/run/events';
@@ -32,13 +33,13 @@ export function roomView(run: RunState,lang: Lang,choice: ForgeChoice): string {
       const description = o.card?.description[lang] ?? (relic && relic.description[lang]) ?? (o.sigil ? sigils[o.sigil].description[lang] : t('从永久牌组移除一张牌。','Remove one card from the permanent deck.'));
       const service = o.kind === 'imprint' || o.kind === 'remove';
       const valid = (card: Card) => !o.sigil || canImprint(card,o.sigil);
-      return `<article><h3>${escape(name)}</h3><p>${escape(description)}</p>${service ? deckSelect(run.deck,lang,o.id,valid) : ''}<button data-buy="${escape(o.id)}" ${o.sold || run.gold < o.price || (o.kind === 'remove' && run.deck.length <= 1) || (service && !run.deck.some(valid)) ? 'disabled' : ''}>${o.sold ? t('售罄','Sold') : t('购买','Buy') + ' · ◈ ' + o.price}</button></article>`;
+      return `<article>${o.card ? cardArt(o.card) : ''}<h3>${escape(name)}</h3><p>${escape(description)}</p>${service ? deckSelect(run.deck,lang,o.id,valid) : ''}<button data-buy="${escape(o.id)}" ${o.sold || run.gold < o.price || (o.kind === 'remove' && run.deck.length <= 1) || (service && !run.deck.some(valid)) ? 'disabled' : ''}>${o.sold ? t('售罄','Sold') : t('购买','Buy') + ' · ◈ ' + o.price}</button></article>`;
     }).join('')}</div>${leave}`;
   } else if (run.phase === 'treasure' || run.phase === 'reward') {
     const r = run.reward;
     const relic = r?.relic && relicCatalog.get(r.relic);
     body = `<p>◈ ${r?.gold ?? 0} ${t('金币','gold')} ${relic ? ' · ' + escape(relic.name[lang]) + ' — ' + escape(relic.description[lang]) : ''}</p>`;
-    body += run.phase === 'treasure' ? `<button class="primary" data-leave>${t('领取宝藏','Claim treasure')}</button>` : `<div class="room-options">${r?.cards.map((c,i)=>`<button data-reward="${i}"><strong>${cardName(c,lang)} · ${printedCost(c)}</strong><small>${escape(c.description[lang])}</small>${sigilList(c,lang)}</button>`).join('') ?? ''}</div><button data-reward="skip">${t('跳过选牌','Skip card')}</button>`;
+    body += run.phase === 'treasure' ? `<button class="primary" data-leave>${t('领取宝藏','Claim treasure')}</button>` : `<div class="room-options">${r?.cards.map((c,i)=>`<button data-reward="${i}">${cardArt(c)}<strong>${cardName(c,lang)} · ${printedCost(c)}</strong><small>${escape(c.description[lang])}</small>${sigilList(c,lang)}</button>`).join('') ?? ''}</div><button data-reward="skip">${t('跳过选牌','Skip card')}</button>`;
   } else if (run.phase === 'campfire' || run.phase === 'forge') {
     const camp = run.phase === 'campfire';
     const canUpgrade = (card: Card) => !card.upgraded && card.type !== 'curse' && card.type !== 'status';

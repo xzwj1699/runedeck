@@ -162,3 +162,9 @@ select {min-width:0;width:100%;color:var(--ink);background:#20251f;border:1px so
 .sigil-list>span {color:#ddc391;background:#443d2d;border:1px solid #716449;border-radius:3px;font-size:10px;padding:1px 4px}
 .card.fused {border-color:#d3af6f;background:linear-gradient(133deg,#62523c,#303c34 46%,#493b45)}
 .card em,.pile-list em {font:500 9px/1.2 system-ui;border:1px solid #8c754c;color:#ecd29e;border-radius:3px;padding:1px 3px}
+
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
