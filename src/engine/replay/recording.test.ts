@@ -75,7 +75,7 @@ describe('portable battle recordings',()=>{
     const first=solvePuzzle('p02')![0];
     commit(record,battle,first);
     const expected=copy(battle);
-    if(first.kind!=='end') first.pos.x=0;
+    if('pos' in first) first.pos.x=0;
     const frame=frameAt(record,1);
     frame.hand[0].name.zh='改';frame.units[0].name.en='Changed';frame.log[0].detail='changed';
     expect(frameAt(record,1)).toEqual(expected);

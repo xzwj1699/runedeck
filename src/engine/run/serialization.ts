@@ -1,3 +1,4 @@
+import { recoverLegacyTurnStart } from '../combat/turnReset';
 import { encodeShareCode, decodeShareCode } from '../shareCode';
 import type { RunState } from './runState';
 import { isRunState } from './saveValidation';
@@ -23,9 +24,13 @@ export function deserializeRun(raw: string): RunState | undefined {
     for (const offer of data.shop?.offers ?? []) if (offer.card) restore(offer.card);
     if (data.combat) {
       const battle = data.combat;
-      battle.maxFreeSteps ??= 1;
-      battle.freeSteps ??= battle.maxFreeSteps;
-      for (const pile of [battle.hand, battle.drawPile, battle.discardPile]) pile.forEach(restore);
+      for (const position of [battle, battle.turnStart?.position]) {
+        if (!position) continue;
+        position.maxFreeSteps ??= 1;
+        position.freeSteps ??= position.maxFreeSteps;
+        for (const pile of [position.hand, position.drawPile, position.discardPile, position.crucibleMaterials ?? []]) pile.forEach(restore);
+      }
+      recoverLegacyTurnStart(battle);
     }
     return data;
   } catch {

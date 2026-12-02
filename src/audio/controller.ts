@@ -1,5 +1,5 @@
 import { AmbientScore, type Scene } from './bgm';
-import { playSound, type SoundCue } from './sfx';
+import { comboChord, playSound, type SoundCue } from './sfx';
 import { VoicePool } from './synth';
 
 export interface AudioSettings {
@@ -103,6 +103,13 @@ export class GameAudio {
     if (mix && this.wanted && mix.context.state === 'running' && !this.prefs.sfxMuted && this.prefs.sfxVolume > 0) {
       playSound(mix.sounds, cue);
     }
+  }
+
+  playCombo(beats:readonly number[],reduced:boolean):void {
+    const mix=this.mixer;
+    if(!mix || !this.wanted || mix.context.state!=='running' || this.prefs.sfxMuted || !this.prefs.sfxVolume) return;
+    const accents=beats.slice(reduced?-1:-4);
+    accents.forEach((count,i)=>comboChord(count,i*.07).forEach(note=>mix.sounds.tone(note)));
   }
 
   suspend(): void {

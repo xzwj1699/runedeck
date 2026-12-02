@@ -1,18 +1,19 @@
 import { applyCombatInput,type CombatInput } from '../engine/combat/input';
+import { keywordBody,placeKeywords } from './cardKeywords';
 import { rewindUnavailable } from './afterimageView';
-import { presentBossFeedback } from './bossFeedback';
+import { clearBossFeedback, presentBossFeedback } from './bossFeedback';
 import { resonanceCatalog } from '../engine/cards/resonances';
 import type { Card } from '../engine/cards/types';
 import { cardRange, legalCardTargets, rangeTiles } from '../engine/cards/range';
 import { freeStepTargets, previewFreeStep, stepsToReach } from '../engine/combat/freeStep';
-import { previewCardPlay } from '../engine/combat/preview';
+import { previewCardPlay,type ActionPreview } from '../engine/combat/preview';
 import { cardEnergyCost, validTargets } from '../engine/combat/resolver';
 import { getHero, type CombatState } from '../engine/combat/state';
 import { samePos, step, WIDTH } from '../engine/grid';
 import type { Direction, Pos } from '../engine/types';
 import { coord, nextBoardFocus, paintIntent } from './intentView';
 import { tr, type Lang } from './i18n';
-import { captureMotion, playMotion } from './motion';
+import { cancelMotion, captureMotion, playMotion } from './motion';
 import { eventSounds, type createPresentation } from './presentation';
 import { paintPreview, previewView } from './previewView';
 import { indexOfPos, outOfRangeText, stepKeys, stepSummary } from './spatialView';
@@ -49,6 +50,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   let selected=-1,plan:Plan|undefined,aim:Aim|undefined,inspected:string|undefined;
   let touch=window.matchMedia('(pointer:coarse)').matches;
   let armed:string|undefined;
+  let keywordCache:{panel:HTMLElement;body:string}|undefined;
   const clear=()=>{selected=-1;aim=undefined;inspected=undefined;armed=undefined;plan=undefined;};
   function defaultAim(targets:Plan):Aim|undefined {
     const p=targets.legal[0]??targets.outside[0];
@@ -57,7 +59,11 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   function paint():void {
     const state=host.state(),lang=host.lang(),t=tr(lang);
     if(!state || !plan) return;
-    root.querySelectorAll<HTMLElement>('[data-card]').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.card)===selected)));
+    root.querySelectorAll<HTMLElement>('[data-card]').forEach(el=>{
+      const active=Number(el.dataset.card)===selected;
+      el.setAttribute('aria-pressed',String(active));
+      if(active) el.setAttribute('aria-describedby','card-keyword-details'); else el.removeAttribute('aria-describedby');
+    });
     root.querySelectorAll<HTMLElement>('[data-cell]').forEach(el=>{
       const i=Number(el.dataset.cell),p={x:i%WIDTH,y:Math.floor(i/WIDTH)};
       const direct=has(plan!.legal,p),canStep=has(plan!.steps,p);
@@ -81,10 +87,11 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     const card=state.hand[selected];
     let summary=card?card.name[lang]+' · '+(state.energy<cardEnergyCost(state,card)?t('能量不足','Insufficient energy'):card.targeting==='AFTERIMAGE_TILE'?rewindUnavailable(state,lang,card):t('没有合法目标','No legal targets')):
       touch?t('轻点手牌，再点目标查看预览','Tap a card, then a target to preview'):t('选择手牌，或查看绿色步移格','Choose a card or inspect a green step');
-    let forecast, triggered=false;
+    let forecast, cardPreview:ActionPreview|undefined, triggered=false;
     if(aim?.kind==='cast' && card){
       const exact=previewCardPlay(state,selected,aim.pos);
       if(exact){
+        cardPreview=exact;
         forecast=previewView(state,exact,lang);
         triggered=exact.events.some(e=>e.kind==='resonance' && e.detail===card.resonance);
         summary=card.name[lang]+' → '+coord(aim.pos)+' · '+forecast.summary;
@@ -103,7 +110,25 @@ export function createBattleControls(root:HTMLElement,host:Host) {
         if(enable) summary+=' · '+t('先步移到此格即可命中','Step here to hit')+' '+enable.targets.map(coord).join(', ');
       }
     }
+    if(card && state.energy<cardEnergyCost(state,card) && aim) summary=t('能量不足','Insufficient energy')+' · '+summary;
     paintPreview(root,forecast);
+    const keywords=root.querySelector<HTMLElement>('[data-card-keywords]');
+    if(keywords){
+      keywords.hidden=!card;
+      if(card){
+        const body=keywordBody(card,lang,state.relics,cardPreview);
+        if(keywordCache?.panel!==keywords || keywordCache.body!==body){
+          keywords.innerHTML=body;
+          keywordCache={panel:keywords,body};
+        }
+        const anchor=root.querySelector<HTMLElement>(`[data-card="${selected}"]`);
+        const grid=root.querySelector<HTMLElement>('.grid');
+        if(anchor && grid) placeKeywords(keywords,anchor,grid);
+      }else{
+        keywordCache=undefined;
+        keywords.replaceChildren();
+      }
+    }
     const hint=root.querySelector('.aim-readout');
     if(hint) {
       hint.textContent=summary;
@@ -145,25 +170,26 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   }
   function select(i:number):void {
     const state=host.state(),card=state?.hand[i];
-    if(!state || !card || host.inPanel() || (i===selected && aim) || state.energy<cardEnergyCost(state,card)) return;
+    if(!state || !card || host.inPanel() || (i===selected && aim)) return;
     selected=i;armed=undefined;inspected=undefined;
     plan=battleTargets(state,i);
-    aim=defaultAim(plan);
+    aim=state.energy>=cardEnergyCost(state,card)?defaultAim(plan):undefined;
     host.presentation.audio.play('hover');
     paint();
   }
-  function apply(kind:'end'|'cast'|'step',p?:Pos):void {
+  function apply(kind:'end'|'cast'|'step'|'reset',p?:Pos):void {
     const state=host.state();
     if(!state || host.inPanel()) return;
     const index=selected,chosen:Card|undefined=state.hand[index],logStart=state.log.length;
-    const snapshot=host.presentation.reduced()?undefined:captureMotion(root,state,kind==='cast'?index:undefined);
+    const snapshot=kind==='reset'||host.presentation.reduced()?undefined:captureMotion(root,state,kind==='cast'?index:undefined);
     let input:CombatInput;
-    if(kind==='end') input={kind:'end'};
+    if(kind==='end' || kind==='reset') input={kind};
     else if(kind==='step' && p) input={kind:'step',pos:p};
     else if(kind==='cast' && p && chosen) input={kind:'play',index,cardId:chosen.id,pos:p};
     else return;
     if(!(host.commit ? host.commit(input) : applyCombatInput(state,input))) return;
-    const events=state.log.slice(logStart);
+    const events=kind==='reset'?[]:state.log.slice(logStart);
+    if(kind==='reset'){cancelMotion();clearBossFeedback();}
     clear();
     if(kind==='step' && chosen && state.outcome==='active'){
       selected=state.hand.indexOf(chosen);
@@ -171,6 +197,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       if(selected>=0) aim=defaultAim(plan);
     }
     host.afterAction();
+    host.presentation.combo(state,events,host.lang());
     for(const cue of eventSounds(events)) host.presentation.audio.play(cue);
     if(state.outcome==='victory') host.presentation.audio.play('victory');
     if(snapshot) playMotion(snapshot,events,host.lang(),host.presentation.prefs.reduceMotion);
@@ -205,6 +232,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     const state=host.state();
     if(!state || !plan || host.inPanel()) return;
     const d=button.dataset;
+    if('turnReset' in d){apply('reset');return;}
     if('end' in d){apply('end');return;}
     if(d.card!==undefined){select(Number(d.card));return;}
     const isStep=d.stepDirection!==undefined;
@@ -225,7 +253,23 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   function keyboard(e:KeyboardEvent):void {
     const state=host.state(),key=e.key.toLowerCase();
     if(!state || host.inPanel()) return;
-    if(e.target instanceof Element && e.target.closest('[data-law-trigger],[data-afterimage-panel] summary,[data-puzzle-tools]') && ['enter',' ','tab','escape'].includes(key)) return;
+    const glossary=e.target instanceof Element && e.target.closest('[data-card-keywords]');
+    if(glossary){
+      if(key==='escape' || key==='k'){
+        e.preventDefault();
+        root.querySelector<HTMLElement>(`[data-card="${selected}"]`)?.focus({preventScroll:true});
+      }
+      return;
+    }
+    if(key==='k' && selected>=0){
+      e.preventDefault();
+      root.querySelector<HTMLElement>('[data-card-keywords]')?.focus();
+      return;
+    }
+    const control=e.target instanceof Element ? e.target.closest('button,summary,a,input,select,textarea') : null;
+    const nativeControl=control && !control.matches('[data-card],[data-cell],[data-step-direction]');
+    if(nativeControl && ['enter',' ','tab'].includes(key)) return;
+    if(key==='escape' && control?.matches('[data-law-trigger],[data-afterimage-panel] summary')) return;
     if(key==='m' && plan?.steps.length){
       e.preventDefault();
       const i=aim?.kind==='step'?plan.steps.findIndex(p=>samePos(p,aim!.pos)):-1;
@@ -244,9 +288,10 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     }else if(/^[1-9]$/.test(key)){
       e.preventDefault();
       const index=Number(key)-1;
-      if(e.target instanceof Element && e.target.closest('[data-law-trigger],[data-afterimage-panel] summary,[data-puzzle-tools]')) root.querySelector<HTMLElement>(`[data-card="${index}"]`)?.focus();
+      if(nativeControl) root.querySelector<HTMLElement>(`[data-card="${index}"]`)?.focus({preventScroll:true});
       select(index);
     }
+    else if(key==='z'){e.preventDefault();if(!e.repeat) apply('reset');}
     else if(key==='e'){e.preventDefault();apply('end');}
     else if(key==='escape'){clear();sync();}
     else if(selected>=0 && (key.startsWith('arrow')||key==='tab') && plan){

@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: M1–M19 已全部完成
+- **Next Milestone**: M21 · 战术符石腰带
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -27,6 +27,10 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 17** 时序影刃与时间残影
 - [x] **Milestone 18** 大师残局与无尽星塔
 - [x] **Milestone 19** 四幕演出、战局回放与生产验收
+- [x] **Milestone 20** · 棋盘读数、回合回溯与连击
+- [ ] **Milestone 21** · 战术符石腰带
+- [ ] **Milestone 22** · 自定义远征、残局工坊与微教程
+- [ ] **Milestone 23** · 平衡、混沌与双视口发布回归
 
 ## Changelog & Metrics
 - *Scaffold initialized*: Vite + TypeScript (dual strict `tsconfig.json` & DOM-free `tsconfig.engine.json`) + Vitest + seeded PRNG baseline.
@@ -233,3 +237,12 @@ M18 提交为 `2062e87`。石廊、熔炉、星穹、裂隙各有程序化动态
 - 最终依次执行 `npm run typecheck && npm test && npm run build && npm run bench:balance && npm run test:e2e`，全部以 0 退出。双重严格类型检查包含无 DOM 引擎；78 个文件的 882 项 Vitest 和 5,000 回合混沌重放通过。生产 Chrome 桌面 32/32、390px 触屏模拟 32/32，共 64 项，零重试。应用、引擎、脚本和测试源文件均短于 400 行。
 
 M19 提交可用 `git log -1 --format=%h --grep="^feat: stage four acts and share deterministic battle replays$"` 定位。
+
+## Milestone 20 · 棋盘读数、回合回溯与连击
+
+M19 提交为 `1a6fdb1`。生命、格挡的预览斜纹按同一标尺显示实算差额，斩杀印记、四色图形与层数直接标在受影响棋子上。手牌可用键盘、鼠标或触屏查看印记、射程、共鸣、地形与状态规则，能量不足也可查阅。
+
+- 回溯还原当前回合开场触发及抽牌后的完整局面，连同 PRNG、遗物计数、残影与日志一同恢复。战中 RD1 与 RR1 逐帧验证覆盖重置动作。旧记录的原始校验值仍可读取。
+- 用种子 0 的剑士复验第二回合：步移后打回钩触发回洗，刷新、按 Z、重走原动作，抽牌次序、生命、棋盘和日志逐项相同；再次刷新仍已耗尽额度。元素织者同一回合两次超导显示 ×1、×2，下一回合重新从 ×1 开始。
+- 连击仅依据实战事件计数。五声音阶随连击上行，音效通道支持独立静音；减少动态时保留静态读数和本次操作的最后一个和弦。
+- 双重 TypeScript 类型检查、83 个文件的 906 项 Vitest、Vite 生产构建全部通过。400 局固定种子普通线在 A0/A5/A10 分别胜 198/200、37/40、28/40，三钥线分别胜 39/40、32/40、18/40，四类护栏与首回合击杀首领均为 0。生产 Chrome 1440px 桌面与 390px 触屏各 36/36，均无重试；实测格挡 30→0、生命 17→10→0 的斜纹比例及键盘切换语言保留选牌。

@@ -1,6 +1,7 @@
 import type { Card } from '../cards/types';
 import type { CombatEvent } from '../types';
-import type { CombatState } from '../combat/state';
+import type { TurnStart } from '../combat/turnReset';
+import type { CombatPosition, CombatState } from '../combat/state';
 
 export function wireCopy<T>(value:T):T {
   return JSON.parse(JSON.stringify(value));
@@ -35,15 +36,29 @@ function logStamp(log:CombatEvent[],previous?:LogStamp):LogStamp {
   return {count:log.length,digest};
 }
 
-export function stamp(state:CombatState,previous?:LogStamp,cache?:WeakMap<Card,string>) {
+export function stampCache() {
+  return {cards:new WeakMap<Card,string>(), checkpoints:new WeakMap<TurnStart,string>()};
+}
+
+export function stamp(state:CombatState,previous?:LogStamp,cache=stampCache()) {
   const log=logStamp(state.log,previous);
   function cardDigest(card:Card):string {
-    const cached=cache?.get(card);
-    if(cached) return cached;
-    const digest=checksum(card);
-    cache?.set(card,digest);
-    return digest;
+    let value=cache.cards.get(card);
+    if(!value) { value=checksum(card); cache.cards.set(card,value); }
+    return value;
   }
-  return {log,digest:checksum({...state,log,hand:state.hand.map(cardDigest),drawPile:state.drawPile.map(cardDigest),
-    discardPile:state.discardPile.map(cardDigest),crucibleMaterials:state.crucibleMaterials?.map(cardDigest)})};
+  function piles(position:CombatPosition) {
+    return {hand:position.hand.map(cardDigest),drawPile:position.drawPile.map(cardDigest),
+      discardPile:position.discardPile.map(cardDigest),crucibleMaterials:position.crucibleMaterials?.map(cardDigest)};
+  }
+  let checkpoint:string|undefined;
+  if(state.turnStart) {
+    const opening=state.turnStart;
+    checkpoint=cache.checkpoints.get(opening);
+    if(!checkpoint) {
+      checkpoint=checksum([opening.logLength,{...opening.position,...piles(opening.position)}]);
+      cache.checkpoints.set(opening,checkpoint);
+    }
+  }
+  return {log,digest:checksum({...state,log,...piles(state),turnStart:checkpoint})};
 }

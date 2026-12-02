@@ -100,6 +100,23 @@ describe('procedural audio lifecycle', () => {
     expect(new Set(signatures).size).toBe(7);
   });
 
+  it('routes combo chords through the effects mix and plays one chord with reduced motion', async () => {
+    player.configure({ musicMuted: true, sfxMuted: true });
+    await player.unlock();
+    player.playCombo([1, 2, 3], false);
+    expect(device().voices()).toHaveLength(0);
+    player.configure({ sfxMuted: false });
+    player.playCombo([1, 2, 3], true);
+    expect(device().voices()).toHaveLength(3);
+    const last = device().voices().map(voice => voice.frequency.value);
+    player.playCombo([1, 2, 3], false);
+    expect(device().voices()).toHaveLength(12);
+    expect(device().voices().slice(-3).map(voice => voice.frequency.value)).toEqual(last);
+    player.configure({ sfxVolume: 0 });
+    player.playCombo([4], false);
+    expect(device().voices()).toHaveLength(0);
+  });
+
   it('caps busy effects at twelve oscillators, disconnects stolen voices, and reaps finished notes', async () => {
     player.configure({ musicMuted: true });
     await player.unlock();

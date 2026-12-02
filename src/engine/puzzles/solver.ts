@@ -36,7 +36,7 @@ function positionKeyer() {
   }
   return (s:CombatState,plays:number)=>{
     // At the next input, history influences these authored positions only through the current turn's play count.
-    return JSON.stringify({...s,log:plays,hand:s.hand.map(cardKey),drawPile:s.drawPile.map(cardKey),
+    return JSON.stringify({...s,turnStart:undefined,log:plays,hand:s.hand.map(cardKey),drawPile:s.drawPile.map(cardKey),
       discardPile:s.discardPile.map(cardKey)});
   };
 }

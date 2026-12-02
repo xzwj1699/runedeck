@@ -8,6 +8,11 @@ export async function activate(control:Locator,touch:boolean):Promise<void> {
 
 /** Use the normal number, target and confirmation controls. Touch always previews before committing. */
 export async function submitCombatInput(page:Page,input:CombatInput,touch:boolean):Promise<void> {
+  if(input.kind==='reset') {
+    if(touch) await page.locator('[data-turn-reset]').tap();
+    else await page.keyboard.press('z');
+    return;
+  }
   if(input.kind==='end') {
     if(touch) await page.locator('[data-end]').tap();
     else await page.keyboard.press('e');

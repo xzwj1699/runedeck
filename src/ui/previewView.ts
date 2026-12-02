@@ -6,6 +6,7 @@ import type { CombatState } from '../engine/combat/state';
 import { reactionNames, tileNames } from '../engine/elements';
 import { WIDTH } from '../engine/grid';
 import type { Pos } from '../engine/types';
+import { paintVitals,type VitalForecast } from './unitVitals';
 import { coord } from './boardView';
 import { escape, tr, type Lang } from './i18n';
 
@@ -13,6 +14,7 @@ const signed = (n: number) => n > 0 ? '+' + n : String(n);
 export interface PreviewView {
   trajectories: string;
   badges: Map<number, string[]>;
+  vitals?:VitalForecast[];
   effectTags?: Map<string,string>;
   summary: string;
 }
@@ -24,6 +26,7 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
   const imagePaths:string[]=[];
   const badges = new Map<number, string[]>();
   const text: string[] = [];
+  const vitals:VitalForecast[]=[];
   const effectTags=new Map<string,string>();
   const add = (pos: Pos, label: string) => {
     const index = pos.x + WIDTH * pos.y;
@@ -91,6 +94,8 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
   for (const delta of preview.units) {
     const unit = state.units.find(u => u.id === delta.id);
     if (!unit) continue;
+    if(delta.hpDelta || delta.blockDelta) vitals.push({cell:delta.from.x+WIDTH*delta.from.y,hp:unit.hp,afterHp:unit.hp+delta.hpDelta,
+      maxHp:unit.maxHp,block:unit.block,afterBlock:unit.block+delta.blockDelta,lethal:delta.lethal});
     const changes: string[] = [];
     const lethal = unit.kind === 'construct' ? t('机关报废','Destroyed') : unit.kind === 'hero' ? t('阵亡','Defeated') : t('斩杀','Lethal');
     if (delta.chargeDelta) {
@@ -136,10 +141,11 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
   text.push(t('能量','Energy') + ' ' + state.energy + '→' + (state.energy + preview.energyDelta));
   paths.push(...imagePaths);
   const trajectories = paths.length ? `<svg class="trajectory" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="trajectory-tip" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="m0 0 9 4.5L0 9Z"/></marker><marker id="afterimage-tip" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path fill="#a9f1da" d="m0 0 8 4-8 4Z"/></marker></defs>${paths.join('')}</svg>` : '';
-  return { trajectories, badges, effectTags, summary: text.join(' · ') };
+  return { trajectories, badges, effectTags, vitals, summary: text.join(' · ') };
 }
 export function paintPreview(root: HTMLElement, view?: PreviewView): void {
   root.querySelectorAll('.forecast,.trajectory').forEach(el => el.remove());
+  paintVitals(root,view?.vitals);
   if (!view) return;
   if (view.trajectories) root.querySelector('.grid')?.insertAdjacentHTML('beforeend', view.trajectories);
   for (const [i, labels] of view.badges) {

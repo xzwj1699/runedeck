@@ -100,7 +100,7 @@ function savedEvent(value:unknown):boolean {
   return value.detail==='miss' && option(value.reason,['range','blocked','no-target']);
 }
 
-export function hasSavedCombatShape(value:unknown):boolean {
+function combatShape(value:unknown):value is Record<string,unknown> {
   if (!record(value) || !list(value.units, unit) || value.units.filter(u => record(u) && u.kind === 'hero').length !== 1) return false;
   return (value.collisionMultiplier === undefined || between(value.collisionMultiplier, 1, 2)) && (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
     (value.afterimages === undefined || (list(value.afterimages,position) && value.afterimages.length<=2 &&
@@ -115,6 +115,23 @@ export function hasSavedCombatShape(value:unknown):boolean {
     option(value.outcome, ['active', 'victory', 'defeat']) && [value.hand, value.drawPile, value.discardPile].every(p => list(p, isSavedCard)) &&
     list(value.log, savedEvent) && list(value.relics, id => string(id) && relicCatalog.has(id)) &&
     record(value.relicCharges) && Object.values(value.relicCharges).every(n => n === -1 || integer(n));
+}
+
+export function hasSavedCombatShape(value:unknown):boolean {
+  if (!combatShape(value) || (value.turnResetUsed !== undefined && value.turnResetUsed !== true)) return false;
+  const frame = value.turnStart;
+  if (frame === undefined) return true;
+  if (value.turnResetUsed || !record(frame) || Object.keys(frame).length !== 2 || !record(frame.position) ||
+    !Array.isArray(value.log) || !between(frame.logLength,1,value.log.length)) return false;
+  const opening = frame.position;
+  if (['log','turnStart','turnResetUsed','__proto__','constructor','prototype'].some(key=>Object.hasOwn(opening,key)) ||
+    opening.turn !== value.turn || opening.outcome !== 'active' || !combatShape({...opening, log: []})) return false;
+  for (let i = frame.logLength - 1; i >= 0; i--) {
+    const event:unknown = value.log[i];
+    if (!record(event) || event.kind === 'play' || event.kind === 'free-step') return false;
+    if (event.kind === 'turn') return event.amount === value.turn;
+  }
+  return false;
 }
 
 function reward(value: unknown): boolean {

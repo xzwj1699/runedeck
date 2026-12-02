@@ -1,3 +1,7 @@
+import './combo.css';
+import {announceCombo,clearCombo,comboBeats} from './combo';
+import type {CombatState} from '../engine/combat/state';
+import type {Lang} from './i18n';
 import { bossBeats, clearBossFeedback, reduceBossFeedback } from './bossFeedback';
 import { GameAudio, type AudioSettings } from '../audio/controller';
 import type { SoundCue } from '../audio/sfx';
@@ -54,7 +58,7 @@ export function createPresentation() {
     audio.configure(prefs);
     const reduced = motionQuery.matches || prefs.reduceMotion;
     document.documentElement.classList.toggle('reduce-motion', reduced);
-    if (reduced) {cancelMotion();reduceBossFeedback();}
+    if (reduced) {cancelMotion();reduceBossFeedback();document.querySelector('[data-combo-count]')?.classList.add('still');}
   }
   apply();
   motionQuery.addEventListener('change', apply);
@@ -63,16 +67,26 @@ export function createPresentation() {
   document.addEventListener('pointerdown', unlock, { capture:true });
   document.addEventListener('keydown', unlock, { capture:true });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { audio.suspend(); cancelMotion(); clearBossFeedback(); }
+    if (document.hidden) { audio.suspend(); cancelMotion(); clearBossFeedback(); clearCombo(); }
     else if (engaged) void audio.unlock();
   });
   window.addEventListener('pagehide', event => {
-    cancelMotion(); clearBossFeedback();
+    cancelMotion(); clearBossFeedback(); clearCombo();
     if (event.persisted) audio.suspend(); else audio.dispose();
   });
 
   return {
     prefs, audio,
+    combo(state:CombatState,events:readonly CombatEvent[],lang:Lang){
+      const beats=comboBeats(state.log,events.length);
+      if(!beats.length) {
+        if(!events.length || events.some(e=>e.kind==='turn')) clearCombo();
+        return;
+      }
+      const reduced=motionQuery.matches || prefs.reduceMotion;
+      announceCombo(beats[beats.length-1],lang,reduced);
+      audio.playCombo(beats,reduced);
+    },
     reduced: () => prefs.reduceMotion || motionQuery.matches,
     scene(run?: RunState) {
       const boss = run?.combat?.units.find(unit => unit.boss && unit.hp > 0);

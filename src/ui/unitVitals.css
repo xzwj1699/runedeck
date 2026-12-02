@@ -1,0 +1,62 @@
+.tile .piece { inset:1px 4% 2px; }
+.tile .piece>.token { position:absolute; top:0; width:92%; height:calc(100% - 11px); }
+.unit-vitals { position:absolute; bottom:0; left:6%; right:6%; display:grid; gap:1px; pointer-events:none; }
+.vital-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px; padding:0 2px; background:#20251fe8; border-radius:2px; }
+.vital-row b { color:#f0e6cc; font:700 9px/1.05 ui-monospace,monospace; }
+.vital-track { position:relative; display:block; height:4px; background:#353a32; border-radius:1px; overflow:hidden; }
+.vital-track i { position:absolute; left:0; top:0; bottom:0; display:block; }
+[data-hp-bar]>i:first-child { background:#93ba80; }
+.enemy [data-hp-bar]>i:first-child { background:#d48271; }
+.vital-block b { color:#b8e6f3; }
+[data-block-bar]>i:first-child { background:#72b7d7; }
+.vital-block[data-empty]:not(:has([data-vital-stripe])) { display:none; }
+.vital-stripe { background:repeating-linear-gradient(120deg,#ffe4bd 0 2px,#985c4b 2px 4px); }
+.vital-stripe.gain { background:repeating-linear-gradient(120deg,#e7ffe1 0 2px,#56936b 2px 4px); }
+[data-vital-stripe=block] { background:repeating-linear-gradient(120deg,#e2f5ff 0 2px,#4c83ad 2px 4px); }
+.tile[data-lethal-preview] .vital-hp { outline:1px solid #ffd398; background:#4d3024; }
+.tile .unit-statuses { position:absolute; z-index:1; top:16px; left:2px; display:grid; grid-auto-flow:column; grid-template-rows:repeat(2,auto); gap:1px; pointer-events:none; }
+.unit-statuses>span { display:inline-flex; align-items:center; justify-content:center; gap:1px; background:#20231ff0; border:1px solid currentColor; border-radius:3px; padding:0 1px; }
+.unit-statuses svg { display:block; width:10px; height:11px; }
+.unit-statuses b { font:700 9px/1 ui-monospace,monospace; }
+[data-status=burn] { color:#ffb477; } [data-status=chill] { color:#91defb; }
+[data-status=poison] { color:#b6e17a; } [data-status=vulnerable] { color:#dbb2f3; }
+.tile:has(.piece) .ground-label { left:auto; right:2px; bottom:13px; padding:0 2px; }
+.tile:has(.vital-block:not([data-empty]),[data-vital-stripe=block]) .ground-label { bottom:22px; }
+.tile:has(.piece) .forecast { bottom:13px; }
+.tile:has(.vital-block:not([data-empty]),[data-vital-stripe=block]) .forecast { bottom:22px; }
+.tile:has(.forecast) .ground-label { opacity:.4; }
+.card-keywords { position:relative; width:fit-content; max-width:min(100%,760px); margin:7px 0 0; padding:9px 12px; border:1px solid #84744f; border-left:3px solid #c5ae75; border-radius:4px; background:#292d27; color:#eee7d2; box-shadow:0 5px 12px #11181260; }
+.card-keywords[hidden] { display:none; }
+.card-keywords>strong { display:flex; align-items:baseline; gap:10px; font:600 13px/1.3 Georgia,'Songti SC',serif; }
+.card-keywords>strong small { font:10px/1 system-ui; color:#c3c4ae; }
+.card-keywords dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:4px 12px; margin:5px 0 0; }
+.card-keywords dl>div { display:flex; align-items:baseline; gap:5px; font:11px/1.45 system-ui; }
+.card-keywords dt { color:#f4d79a; font-weight:650; flex:none; }
+.card-keywords dd { margin:0; color:#dcdfcd; }
+.card[data-unaffordable] { opacity:.64; }
+.turn-actions { display:flex; flex-wrap:wrap; gap:7px; align-items:center; justify-content:flex-end; }
+.turn-actions [data-turn-reset] { min-height:34px; padding:6px 9px; border-color:#766f56; color:#ded3b6; }
+.turn-actions [data-turn-reset]:disabled { opacity:.55; }
+@media(max-width:640px){ .card-keywords { width:100%; padding:8px; } .card-keywords dl>div { font-size:12px; } .turn-actions { width:100%; } }
+.hand { position:relative; }
+.card-keywords { width:min(100%,var(--keyword-width,400px)); }
+.card-keywords[data-floating] { position:absolute; z-index:4; left:var(--keyword-x,0); bottom:calc(100% + 4px); margin:0; pointer-events:none; }
+.card-keywords[data-floating]::after { content:""; position:absolute; top:100%; left:18px; border:5px solid transparent; border-top-color:#84744f; }
+.card-keywords [data-keyword^="sigil:"] dt { color:#c6e4d0; }
+.card-keywords [data-keyword^="resonance:"] dt { color:#ffdb8a; }
+.card-keywords [data-keyword^="terrain:"] dt { color:#c4d9f0; }
+.card-keywords [data-keyword^="status:"] dt { color:#dbbfdf; }
+.card-keywords:focus-visible { outline:2px solid #e8cd95; outline-offset:2px; }
+@media(min-width:821px) {
+  .hand { display:grid; grid-template-columns:minmax(0,1fr) minmax(228px,26%); gap:0 16px; }
+  .hand>.section-head { grid-column:1/-1; }
+  .hand>.hand-cards { grid-column:1; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(120px,1fr); min-width:0; overflow-x:auto; padding:3px; }
+  .hand>.card-keywords { grid-column:2; grid-row:2; align-self:stretch; height:100%; width:100%; margin:0; padding:10px 12px; contain:size; overflow:auto; overscroll-behavior:contain; }
+  .hand>.card-keywords dl { grid-template-columns:minmax(0,1fr); gap:5px; }
+}
+/* Long deterministic forecasts scroll in their own space, keeping the card beneath a resting pointer. */
+.battle-readouts { height:76px; overflow-y:auto; overscroll-behavior:contain; }
+.battle-readouts:focus-visible { outline:1px solid #d5bd86; outline-offset:-2px; }
+.battle .aim-bar { align-items:flex-start; }
+.battle .aim-bar>.icon { margin-top:2px; flex:none; }
+@media(max-width:640px) { .battle-readouts { height:88px; } }

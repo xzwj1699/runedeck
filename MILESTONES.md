@@ -1,4 +1,4 @@
-# MILESTONES.md — 《弈界牌阵 / RuneDeck》执行路线图（M1 → M16）
+# MILESTONES.md — 《弈界牌阵 / RuneDeck》执行路线图（M1 → M23）
 
 Execute milestones strictly in order. Every milestone must keep the browser app playable, pass all checks (`npm run typecheck && npm test && npm run build`), update `PROGRESS.md`, and land as a clean independent git commit on `main`.
 
@@ -187,3 +187,19 @@ AI 能步移接敌、绕后、寻找共鸣及升华机会。用 150 局 A0 和�
 ## Milestone 19 — 四幕演出与战局回放
 
 四幕分别绘制动态氛围，四职业使用专属卡面纹章，加强碰撞与元素反馈。高光战斗按确定性输入回放，支持分享码、单步与倍速。验收含四职业 200 局 A0、双视口生产 Chrome E2E 及双语 README。
+
+## Milestone 20 — 牌桌可读性与连击
+
+格内预告生命、护盾、斩杀与四色状态，选牌展示关键词。每场一次确定性回合重置，存档与回放均保留使用记录。真实战术事件驱动连击数与递升和弦。
+
+## Milestone 21 — 战术符石腰带
+
+20 种可消耗符石及五件主题遗物进入战斗、掉落、商店、事件、手册与 RD1。预览、键盘控制和 AI 共用合法目标及结算。
+
+## Milestone 22 — 自定义远征与残局工坊
+
+15 种可组合变律、独立分享与榜单隔离；可视化造题、首回合 BFS 验证、RP1 导入导出；首次可跳过、可重温的三步互动教程。
+
+## Milestone 23 — 发布回归
+
+四职业 400 局含符石基准、5,000 回合含重置与符石的确定性重放、生产 Chrome 双视口全流程，更新双语玩法指南。

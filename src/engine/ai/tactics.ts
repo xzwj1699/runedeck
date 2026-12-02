@@ -1,6 +1,6 @@
 import { previewCardPlay } from '../combat/preview';
 import { freeStep, freeStepTargets } from '../combat/freeStep';
-import { endTurn, validTargets } from '../combat/resolver';
+import { forecastEndTurn, validTargets } from '../combat/resolver';
 import { cloneCombat, getHero, type CombatState } from '../combat/state';
 import { neighbors, tileAt } from '../elements';
 import { unitAt } from '../board';
@@ -55,7 +55,7 @@ function passValue(state: CombatState, knownHand: number): number {
       const card=state.hand[i];
       if (card.endTurnPenalty) state.hand[i]={...card,endTurnPenalty:undefined};
     }
-    endTurn(state);
+    forecastEndTurn(state);
   }
   return positionValue(state);
 }

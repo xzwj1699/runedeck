@@ -6,7 +6,7 @@ import { processRelicEvents } from '../relics/hooks';
 import type { Pos, Tile } from '../types';
 import { resolveAffixes } from './enemies/intents';
 import { combatDifference, previewCardPlay, type ActionPreview } from './preview';
-import { endTurn, validTargets } from './resolver';
+import { forecastEndTurn, validTargets } from './resolver';
 import { cloneCombat, getHero, refreshOutcome, type CombatState } from './state';
 
 export function freeStepCost(state: CombatState): number {
@@ -55,7 +55,7 @@ export interface FreeStepPreview extends ActionPreview {
 /** Resolve the real opponent phase in order. A blocked shot still hits; a shot intercepted by a turret misses the hero. */
 function threateningEnemies(state: CombatState): string[] {
   const forecast = cloneCombat(state), hits: string[] = [];
-  endTurn(forecast, (enemy, hitHero) => { if (hitHero) hits.push(enemy.id); });
+  forecastEndTurn(forecast, (enemy, hitHero) => { if (hitHero) hits.push(enemy.id); });
   return hits;
 }
 

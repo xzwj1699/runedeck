@@ -12,6 +12,7 @@ import { commitPuzzle,puzzleResult,readPuzzle,startPuzzle,writePuzzle,type Puzzl
 import { applyCombatInput } from './engine/combat/input';
 import { puzzleLibrary,puzzleRoom } from './ui/puzzleView';
 import { towerStatus } from './ui/towerView';
+import { clearCombo, translateCombo } from './ui/combo';
 import { clearBossFeedback, translateBossFeedback } from './ui/bossFeedback';
 import { bindBossLaws } from './ui/bossView';
 import { cancelMotion } from './ui/motion';
@@ -121,7 +122,7 @@ function afterAction(keepAim=false): void {
 }
 function openPuzzle(id?:string,fresh=false):void {
   run=undefined; choosingHero=false; panel=null; introCombat=undefined;
-  battle.clear(); cancelMotion(); clearBossFeedback();
+  battle.clear(); cancelMotion(); clearBossFeedback(); clearCombo();
   if(id && puzzles.some(p=>p.id===id)){
     if(fresh || puzzle?.id!==id || puzzleResult(puzzle)!=='active') puzzle=startPuzzle(id);
     puzzlePage='puzzle';
@@ -242,12 +243,12 @@ root.addEventListener('click',e=>{
   if ('settings' in d) { cancelMotion(); panel='settings'; render(); return; }
   if ('lang' in d || 'bookLang' in d) {
     lang=lang==='zh'?'en':'zh';
-    translateBossFeedback(lang);
+    translateBossFeedback(lang); translateCombo(lang);
     try { localStorage.setItem('runedeck.language',lang); } catch { storageFailed=true; }
     render(); root.querySelector<HTMLElement>((panel==='codex'||panel==='replay')?'[data-book-lang]':'[data-lang]')?.focus(); return;
   }
   if ('home' in d || 'backTitle' in d) {
-    clearBossFeedback(); puzzlePage=undefined; choosingHero=false;run=undefined; introCombat=undefined; battle.clear(); panel=null;
+    clearBossFeedback(); clearCombo(); puzzlePage=undefined; choosingHero=false;run=undefined; introCombat=undefined; battle.clear(); panel=null;
     try { sessionStorage.setItem('runedeck.screen','menu'); } catch { storageFailed=true; }
     render(); return;
   }

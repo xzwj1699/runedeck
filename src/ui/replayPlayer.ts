@@ -1,3 +1,4 @@
+import { clearCombo } from './combo';
 import { exportReplay, frameAt, importReplay, type BattleReplay } from '../engine/replay/recording';
 import { currentFrame,replayBody, type ReplayViewState } from './replayView';
 import type { Highlight } from './replayShelf';
@@ -30,7 +31,7 @@ export function createReplayPlayer(root:HTMLElement,lang:()=>Lang,list:()=>Highl
     shell.scrollTop=scroll;
   }
   function select(record?:BattleReplay) {
-    pause();view.record=record;view.cursor=0;view.frame=record && frameAt(record,0);
+    pause();clearCombo();view.record=record;view.cursor=0;view.frame=record && frameAt(record,0);
     view.previous=undefined;view.error=false;view.code='';
   }
   function seek(cursor:number) {
@@ -48,6 +49,7 @@ export function createReplayPlayer(root:HTMLElement,lang:()=>Lang,list:()=>Highl
     if(view.cursor>=record.actions.length) pause();
     draw(focus,true);
     const events=view.frame!.log.slice(from.log.length);
+    presentation.combo(view.frame!,events,lang());
     for(const cue of eventSounds(events)) presentation.audio.play(cue);
     if(snapshot) playMotion(snapshot,events,lang(),presentation.prefs.reduceMotion);
   }
@@ -68,7 +70,7 @@ export function createReplayPlayer(root:HTMLElement,lang:()=>Lang,list:()=>Highl
       pause();
       if('replayNext' in d) forward('[data-replay-next]');
       else {
-        cancelMotion();
+        clearCombo();cancelMotion();
         seek('replayPrev' in d?view.cursor-1:0);
         draw('replayPrev' in d?'[data-replay-prev]':'[data-replay-reset]');
       }
@@ -119,7 +121,7 @@ export function createReplayPlayer(root:HTMLElement,lang:()=>Lang,list:()=>Highl
       if(e.key!=='ArrowRight' && e.key!=='ArrowLeft')return;
       e.preventDefault();pause();
       if(e.key==='ArrowRight') forward('[data-replay-next]');
-      else {cancelMotion();seek(view.cursor-1);draw('[data-replay-prev]');}
+      else {clearCombo();cancelMotion();seek(view.cursor-1);draw('[data-replay-prev]');}
     }
   };
 }

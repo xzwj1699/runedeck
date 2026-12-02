@@ -190,6 +190,15 @@ export function playCard(state: CombatState, handIndex: number, pos: Pos): boole
 type IntentObserver = (enemy: Unit, hitHero: boolean) => void;
 
 export function endTurn(state: CombatState, observeIntent?: IntentObserver): void {
+  resolveEndTurn(state,observeIntent,true);
+}
+
+/** Simulate the enemy phase on a disposable clone without retaining another player checkpoint. */
+export function forecastEndTurn(state: CombatState, observeIntent?: IntentObserver): void {
+  resolveEndTurn(state,observeIntent,false);
+}
+
+function resolveEndTurn(state: CombatState, observeIntent: IntentObserver|undefined, checkpoint:boolean): void {
   if (state.outcome !== 'active') return;
   const hero = getHero(state);
   const start = state.log.length;
@@ -233,5 +242,5 @@ export function endTurn(state: CombatState, observeIntent?: IntentObserver): voi
     refreshOutcome(state);
     if (state.outcome !== 'active') return;
   }
-  startTurn(state);
+  startTurn(state,checkpoint);
 }

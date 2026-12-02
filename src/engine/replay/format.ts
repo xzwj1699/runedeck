@@ -1,13 +1,15 @@
 import type { CombatInput } from '../combat/input';
 import type { CombatState } from '../combat/state';
 
-export const REPLAY_RULES='runedeck-m19.1';
+export const LEGACY_RULES='runedeck-m19.1';
+export const REPLAY_RULES='runedeck-m20.1';
+export type ReplayRules=typeof LEGACY_RULES | typeof REPLAY_RULES;
 export const MAX_ACTIONS=2048;
 export const MAX_CODE_LENGTH=2*1024*1024;
 
 export interface BattleReplay {
   version:1;
-  rules:typeof REPLAY_RULES;
+  rules:ReplayRules;
   act:number;
   initial:CombatState;
   actions:CombatInput[];

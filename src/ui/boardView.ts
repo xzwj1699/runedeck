@@ -5,7 +5,9 @@ import { polarityName } from './bossView';
 import { tileAt, tileNames } from '../engine/elements';
 import { HEIGHT, WIDTH, unitAt } from '../engine/grid';
 import type { CombatState } from '../engine/combat/state';
-import type { Unit } from '../engine/types';
+import { statusMarks,statusText } from './statusRules';
+import { unitVitals } from './unitVitals';
+export { statusText } from './statusRules';
 import { escape, tr, type Lang } from './i18n';
 import { terrainHelp } from './terrainHelp';
 import { icon, tokenArt } from './runes';
@@ -13,12 +15,6 @@ import { icon, tokenArt } from './runes';
 import { coord, inspectIntent, intentBadge, rankBadge } from './intentView';
 export { coord } from './intentView';
 
-export function statusText(unit: Unit, lang: Lang): string {
-  const t = tr(lang);
-  const names = { burn: t('灼烧','Burn'), chill: t('冰缓','Chill'), poison:t('中毒','Poison'), vulnerable:t('易伤','Vulnerable') };
-  return (['burn','chill','poison','vulnerable'] as const).filter(k => (unit.status?.[k] ?? 0) > 0)
-    .map(k => names[k] + ' ' + unit.status?.[k]).join(' · ');
-}
 export function boardView(state: CombatState, lang: Lang, act=1): string {
   const t = tr(lang);
   const boss=state.units.find(u=>u.boss && u.hp>0);
@@ -35,12 +31,12 @@ export function boardView(state: CombatState, lang: Lang, act=1): string {
     const attrs=marks.map(m=>'data-'+m.attr+'-cell').join(' ');
     const glyphs=marks.filter(m=>m.glyph).map(m=>'<i class="mark-'+m.attr+'">'+m.glyph+'</i>').join('');
     const terrainName = tileNames[terrain][lang];
-    const label = coord(pos) + ' ' + terrainName + ' ' + mark + ' ' + (unit ? unit.name[lang] + (unit.polarity?' '+polarityName(unit.polarity,lang):'') + ' ' + unit.hp + '/' + unit.maxHp + ' ' + (unit.kind !== 'hero' ? inspectIntent(state,unit,lang).summary : '') + ' ' + statusText(unit,lang) : t('空地', 'Empty'));
+    const label = coord(pos) + ' ' + terrainName + ' ' + mark + ' ' + (unit ? unit.name[lang] + (unit.polarity?' '+polarityName(unit.polarity,lang):'') + ' ' + t('生命 ','HP ') + unit.hp + '/' + unit.maxHp + ' ' + t('格挡 ','Block ') + unit.block + ' ' + (unit.kind !== 'hero' ? inspectIntent(state,unit,lang).summary : '') + ' ' + statusText(unit,lang) : t('空地', 'Empty'));
     return `<button type="button" class="tile ${unit?.kind ?? ''}" data-cell="${index}" ${shadow?'data-afterimage-cell="'+shadow.number+'"':''} ${attrs} ${mark || unit?.polarity ? 'data-square-law="'+escape([mark,unit?.polarity ? polarityName(unit.polarity,lang):''].filter(Boolean).join(' · '))+'"':''} ${unit && unit.kind !== 'hero' ? `data-inspect="${escape(unit.id)}"` : ''} data-terrain="${terrain}" aria-label="${escape(label)}" title="${escape(label)} · ${escape(terrainHelp[terrain][lang])}">
       ${shadow?.markup??''}${glyphs ? '<span class="boss-cell-symbol" aria-hidden="true">'+glyphs+'</span>' : ''}<span class="coordinate">${coord(pos)}${mark ? ' ✧' : ''}</span>
-      ${unit ? `<span class="piece" data-unit="${escape(unit.id)}" data-hp="${unit.hp}" ${unit.polarity?'data-polarity="'+unit.polarity+'"':''}>${tokenArt(unit.templateId, unit.kind === 'hero')}<b class="unit-hp">${unit.hp}</b></span>` : shadow?'':'<span class="etch">✧</span>'}
+      ${unit ? `<span class="piece" data-unit="${escape(unit.id)}" data-hp="${unit.hp}" ${unit.polarity?'data-polarity="'+unit.polarity+'"':''}>${tokenArt(unit.templateId, unit.kind === 'hero')}${unitVitals(unit,lang)}</span>` : shadow?'':'<span class="etch">✧</span>'}
       ${unit?.kind === 'construct' ? `<span class="construct-charge">ϟ ${unit.charge ?? 0}</span>` : ''}
-      ${unit?.status && statusText(unit, lang) ? `<span class="status-mark" aria-hidden="true">✥</span>` : ''}
+      ${unit ? statusMarks(unit,lang) : ''}
       ${terrain !== 'NORMAL' ? `<span class="ground-label"><i>${symbols[terrain]}</i><span>${terrainName}</span></span>` : ''}
       ${intent ? `<span class="intent-marker">${intentBadge(state,unit!)}</span>` : ''}
     </button>`;

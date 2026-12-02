@@ -2,6 +2,7 @@ import { cardCatalog } from '../cards/catalog';
 import { elevateCard, fuseCards } from '../cards/fusion';
 import { copyCard } from '../cards/types';
 import { enemyCatalog, makeEnemy } from '../combat/enemies/catalog';
+import { captureTurnStart } from '../combat/turnReset';
 import { createCombat, type CombatState } from '../combat/state';
 import { WIDTH, HEIGHT } from '../board';
 import { heroCatalog } from '../heroes';
@@ -49,5 +50,6 @@ export function createPuzzleBattle(id:string):CombatState {
   state.hand=puzzle.hand.map(inscribe);
   state.drawPile=(puzzle.reserve??[]).map(inscribe).reverse();
   if(puzzle.marks) state.afterimages=puzzle.marks.map(position);
+  captureTurnStart(state);
   return state;
 }

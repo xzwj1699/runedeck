@@ -40,3 +40,12 @@ export const sounds: Record<SoundCue, readonly Tone[]> = {
 export function playSound(pool: VoicePool, cue: SoundCue): void {
   for (const note of sounds[cue]) pool.tone(note);
 }
+
+/** Pentatonic accents climb independently of the background score. Limit each burst to twelve voices. */
+export function comboChord(count:number,delay=0):Tone[] {
+  const degree=Math.max(0,Math.min(13,Math.floor(count)-1));
+  const semitones=[0,2,4,7,9][degree%5]+12*Math.floor(degree/5);
+  const root=220*2**(semitones/12);
+  return [tone(root,.16,'triangle',.14,delay),tone(root*1.5,.13,'sine',.10,delay+.014),
+    tone(root*2,.10,'sine',.07,delay+.025)];
+}

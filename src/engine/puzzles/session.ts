@@ -19,7 +19,7 @@ export function puzzleResult(attempt:PuzzleAttempt):'active'|'won'|'failed' {
 
 export function commitPuzzle(attempt:PuzzleAttempt,input:CombatInput):boolean {
   if (puzzleResult(attempt)!=='active' || !applyCombatInput(attempt.state,input)) return false;
-  attempt.actions.push(input.kind==='end' ? {kind:'end'} : {...input,pos:{...input.pos}});
+  attempt.actions.push('pos' in input ? {...input,pos:{...input.pos}} : {...input});
   return true;
 }
 

@@ -1,3 +1,4 @@
+import { captureTurnStart, type TurnStart } from './turnReset';
 import { beginBossTurn, enterBossPhase, isBossPiece } from './bosses/rules';
 import { processRelicEvents, triggerRelics } from '../relics/hooks';
 import { starterDeck } from '../cards/vanguard';
@@ -14,6 +15,9 @@ export const HAND_CAP = 9;
 export const TURN_DRAW = 5;
 
 export interface CombatState extends BoardState {
+  /** Immutable position captured after the current turn's draw and opening triggers. */
+  turnStart?: TurnStart;
+  turnResetUsed?: true;
   landingStrike?: number;
   tiles: Tile[];
   relics: string[];
@@ -65,12 +69,22 @@ function copyUnit(unit: Unit): Unit {
 }
 
 /** Cards, localized labels, and past log entries are immutable during combat. */
-export function cloneCombat(state: CombatState): CombatState {
+export type CombatPosition = Omit<CombatState, 'log' | 'turnStart' | 'turnResetUsed'>;
+
+export function clonePosition<T extends CombatPosition>(state: T): T {
   return {
     ...state, ...(state.afterimages && { afterimages: state.afterimages.map(p => ({...p})) }),
-    relics: [...state.relics], relicCharges: { ...state.relicCharges }, tiles: [...state.tiles], units: state.units.map(copyUnit), log: [...state.log],
+    relics: [...state.relics], relicCharges: { ...state.relicCharges }, tiles: [...state.tiles], units: state.units.map(copyUnit),
+    ...(state.crucibleMaterials && { crucibleMaterials: [...state.crucibleMaterials] }),
     hand: [...state.hand], drawPile: [...state.drawPile], discardPile: [...state.discardPile],
   };
+}
+
+export function cloneCombat(state: CombatState): CombatState {
+  // A checkpoint is immutable, so speculative actions only copy the live position.
+  const clone = clonePosition(state);
+  clone.log = [...state.log];
+  return clone;
 }
 
 export function drawCards(state: CombatState, count: number): number {
@@ -116,8 +130,9 @@ export function refreshOutcome(state: CombatState): void {
   else if (!state.units.some(unit => unit.kind === 'enemy' && unit.hp > 0)) state.outcome = 'victory';
 }
 
-export function startTurn(state: CombatState): void {
+export function startTurn(state: CombatState, checkpoint = true): void {
   const hero = getHero(state);
+  delete state.turnStart;
   state.turn++;
   delete state.starPowerTurn;
   state.freeSteps = state.maxFreeSteps;
@@ -142,6 +157,7 @@ export function startTurn(state: CombatState): void {
   if (state.turn === 1) triggerRelics(state, 'onCombatStart');
   triggerRelics(state, 'onTurnStart');
   processRelicEvents(state, start);
+  if (checkpoint) captureTurnStart(state);
 }
 
 export function createCombat(seed = 1, options: CombatOptions = {}): CombatState {

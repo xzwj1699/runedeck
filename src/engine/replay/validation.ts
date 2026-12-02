@@ -2,7 +2,7 @@ import { isCombatInput, type CombatInput } from '../combat/input';
 import { HAND_CAP, type CombatState } from '../combat/state';
 import { hasSavedCombatShape } from '../run/saveValidation';
 import type { CombatEvent } from '../types';
-import { MAX_ACTIONS, REPLAY_RULES, type BattleReplay } from './format';
+import { LEGACY_RULES, MAX_ACTIONS, REPLAY_RULES, type BattleReplay } from './format';
 
 const record=(v:unknown):v is Record<string,unknown>=>!!v && typeof v==='object' && !Array.isArray(v);
 const bound=(v:unknown,min:number,max:number)=>typeof v==='number' && Number.isSafeInteger(v) && v>=min && v<=max;
@@ -32,8 +32,7 @@ export function boundedTree(value:unknown):boolean {
   return true;
 }
 
-export function validStart(value:unknown):value is CombatState {
-  if(!hasSavedCombatShape(value) || !record(value)) return false;
+function validPosition(value:Record<string,unknown>):boolean {
   if(!bound(value.freeSteps,0,100_000) || !bound(value.maxFreeSteps,0,100_000) || !bound(value.turn,1,1_000_000) ||
     !bound(value.rng,1,0xffffffff) || !bound(value.energy,0,1_000_000) || !bound(value.maxEnergy,0,1_000_000)) return false;
   if([value.echoTurn,value.energyPenalty,value.counter,value.bonusGold].some(n=>n!==undefined && !bound(n,0,1_000_000_000))) return false;
@@ -54,19 +53,27 @@ export function validStart(value:unknown):value is CombatState {
   return s.outcome===(hero?(enemy?'active':'victory'):'defeat');
 }
 
+export function validStart(value:unknown):value is CombatState {
+  if (!record(value) || !hasSavedCombatShape(value) || !validPosition(value)) return false;
+  const opening=value.turnStart;
+  return opening===undefined || (record(opening) && record(opening.position) && validPosition({...opening.position,log:[]}));
+}
+
 export function validReplayShape(value:unknown):value is BattleReplay {
-  if(!record(value) || Object.keys(value).length!==7 || value.version!==1 || value.rules!==REPLAY_RULES || !bound(value.act,1,4) ||
+  if(!record(value) || Object.keys(value).length!==7 || value.version!==1 || (value.rules!==REPLAY_RULES && value.rules!==LEGACY_RULES) || !bound(value.act,1,4) ||
     !Array.isArray(value.actions) || value.actions.length>MAX_ACTIONS ||
     !Array.isArray(value.checks) || value.checks.length!==value.actions.length+1 || !value.checks.every(receipt) ||
     !record(value.final) || Object.keys(value.final).length!==3 || !receipt(value.final.digest) || !bound(value.final.turn,1,1_000_000) ||
     !['active','victory','defeat'].includes(String(value.final.outcome)) || !validStart(value.initial)) return false;
+  if (value.rules===LEGACY_RULES && (value.initial.turnStart || value.initial.turnResetUsed ||
+    value.actions.some(a=>record(a) && a.kind==='reset'))) return false;
   return value.actions.every(validReplayInput);
 }
 
 export function validReplayInput(a:unknown):a is CombatInput {
   if(!isCombatInput(a)) return false;
   const keys=Object.keys(a);
-  if(a.kind==='end') return keys.length===1;
+  if(a.kind==='end' || a.kind==='reset') return keys.length===1;
   if(Object.keys(a.pos).length!==2) return false;
   return a.kind==='step'?keys.length===2:keys.length===4 && a.index<HAND_CAP && identifier(a.cardId);
 }
