@@ -8,17 +8,32 @@ import { createRun, type RunState } from '../run/runState';
 import { rewardPool } from '../run/shop';
 import { applyBotAction, nextBotAction, type Expedition } from './bot';
 import { auditBoss, type BossEncounter } from './bossAudit';
+import { isCharmId, type CharmId } from '../charms/catalog';
 
 export interface CardStats { rewardOffers:number; shopOffers:number; rewardPicks:number; purchases:number; handChecks:number; legalChecks:number; plays:number }
 export type CardLedger = Record<string,CardStats>;
 const emptyCard = ():CardStats=>({rewardOffers:0,shopOffers:0,rewardPicks:0,purchases:0,handChecks:0,legalChecks:0,plays:0});
 const counter = (cards:CardLedger,id:string):CardStats => cards[id] ??= emptyCard();
 
+export interface CharmCounts {offered:number;drops:number;purchases:number;events:number;satchels:number;used:number;eliteUses:number;bossUses:number}
+export type CharmLedger=Partial<Record<CharmId,CharmCounts>>;
+const forCharm=(ledger:CharmLedger,id:CharmId)=>ledger[id]??={offered:0,drops:0,purchases:0,events:0,satchels:0,used:0,eliteUses:0,bossUses:0};
+export function mergeCharms(reports:readonly RunReport[]):CharmLedger {
+  const all:CharmLedger={};
+  for(const r of reports) for(const [id,counts] of Object.entries(r.charms)) {
+    if(!isCharmId(id)) continue;
+    const total=forCharm(all,id);
+    for(const key of Object.keys(total) as (keyof CharmCounts)[]) total[key]+=counts[key];
+  }
+  return all;
+}
+
 export interface RunReport {
   hero:HeroId; seed:number; ascension:number; outcome:'victory'|'defeat'|'guard'; act:number; rooms:number;
   turns:number; battles:number; bossWins:number; bossFights:number; bossTurns:number; bossOpeningKills:number; actions:number; guardedEnds:number; maxBattleTurns:number; maxTurnPlays:number;
   freeSteps:number; backstabs:number; resonantFusions:number; mythics:number; resonanceTriggers:number; fusions:number; imprints:number; relicPurchases:number; collisions:number; reactions:number;
   imagesPlaced:number; imageHits:number; rewinds:number;
+  charms:CharmLedger;
   lastFoes:string[]; defeatedAt?:string; failure?:string; cards:CardLedger;
   bossEncounters:BossEncounter[]; keys:string[];
 }
@@ -43,7 +58,7 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
   const run=createRun(seed,hero,{ascension});
   const report:RunReport={
     hero,seed,ascension,outcome:'guard',act:1,rooms:0,turns:0,battles:0,bossWins:0,bossFights:0,bossTurns:0,bossOpeningKills:0,actions:0,guardedEnds:0,
-    imagesPlaced:0,imageHits:0,rewinds:0,
+    imagesPlaced:0,imageHits:0,rewinds:0,charms:{},
     freeSteps:0,backstabs:0,resonantFusions:0,mythics:0,resonanceTriggers:0,maxBattleTurns:0,maxTurnPlays:0,fusions:0,imprints:0,relicPurchases:0,collisions:0,reactions:0,lastFoes:[],cards:{},bossEncounters:[],keys:[],
   };
   let playsThisTurn=0;
@@ -63,6 +78,7 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
     if(action.kind==='reward') for(const c of run.reward?.cards ?? []) counter(report.cards,c.id).rewardOffers++;
     const lostAt=action.kind==='finish' && combat?.outcome==='defeat' ? report.lastFoes.join('+') : action.kind==='event' ? run.eventId : undefined;
     const logStart=combat?.log.length??0;
+    const beltSize=run.belt?.length??0;
     if(action.kind==='done' || !applyBotAction(run,action)){report.failure='illegal '+action.kind+' at '+run.phase;break;}
     if(lostAt && run.hp<=0) report.defeatedAt=lostAt;
     report.actions++;
@@ -71,6 +87,12 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
     if(reward) counter(report.cards,reward.id).rewardPicks++;
     if(offer?.card) counter(report.cards,offer.card.id).purchases++;
     if(offer?.kind==='relic') report.relicPurchases++;
+    if(offer?.charm) forCharm(report.charms,offer.charm).purchases++;
+    if(action.kind==='finish' && run.reward?.charm) forCharm(report.charms,run.reward.charm).offered++;
+    if(action.kind==='take-charm' || action.kind==='event') {
+      const acquired=run.belt?.[beltSize];
+      if(acquired) forCharm(report.charms,acquired)[action.kind==='event'?'events':'drops']++;
+    }
     if(action.kind==='step') report.freeSteps++;
     if(action.kind==='elevate') report.mythics++;
     if(action.kind==='fuse') {
@@ -87,6 +109,8 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
       for(const o of run.shop?.offers??[]) if(o.card) counter(report.cards,o.card.id).shopOffers++;
     }
     if(action.kind==='enter' && run.combat){
+      const gift=run.combat.belt?.[beltSize];
+      if(gift) forCharm(report.charms,gift).satchels++;
       report.battles++;report.turns++;playsThisTurn=0;
       report.lastFoes=run.combat.units.filter(u=>u.kind==='enemy').map(u=>u.templateId);
     }
@@ -99,6 +123,13 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
       report.maxBattleTurns=Math.max(report.maxBattleTurns,combat.turn);
       for(let i=logStart;i<combat.log.length;i++){
         const event = combat.log[i];
+        if(event.kind==='charm' && isCharmId(event.detail)){
+          const stats=forCharm(report.charms,event.detail);
+          stats.used++;
+          const room=run.map.find(n=>n.id===run.nodeId)?.type;
+          if(room==='boss')stats.bossUses++;
+          if(room==='elite')stats.eliteUses++;
+        }
         if (event.kind === 'afterimage') {
           if (event.detail === 'place') report.imagesPlaced++;
           if (event.detail === 'strike') report.imageHits++;

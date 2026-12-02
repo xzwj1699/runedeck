@@ -1,3 +1,4 @@
+import { beltView } from './charmBelt';
 import { keyRing, riftMap } from './riftView';
 import { mutators } from '../engine/run/challenges';
 import { actNames, roomNames, type MapNode } from '../engine/run/mapGen';
@@ -15,7 +16,7 @@ export function runBar(run: RunState,lang: Lang): string {
   return `<div class="run-bar">${challenge}<span>${icon('heart')} ${hero?.hp ?? run.hp} / ${run.maxHp}</span><span>◈ ${run.gold} ${t('金币','gold')}</span>${run.tower?'':keyRing(run,lang)}<details class="relic-bar"><summary>${icon('rune')} ${t('遗物','Relics')} · ${run.relics.length}</summary><ul>${run.relics.map(id => {
     const relic = relicCatalog.get(id);
     return relic ? `<li><b>${escape(relic.name[lang])}</b> ${escape(relic.description[lang])}</li>` : '';
-  }).join('')}</ul></details></div>`;
+  }).join('')}</ul></details></div>`+(run.phase==='combat' || run.phase==='defeat' || run.phase==='victory'?'':beltView(run.belt,run.relics,lang,false));
 }
 const marks = {battle:'⚔',elite:'♜',event:'?',shop:'◈',campfire:'♨',forge:'⚒',treasure:'✧',boss:'♛'};
 export function roomLabel(type:MapNode['type'],act:number,lang:Lang):string {

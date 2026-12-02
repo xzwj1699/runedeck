@@ -1,4 +1,5 @@
 import { applyCombatInput,type CombatInput } from '../engine/combat/input';
+import { createCharmControls } from './charmControls';
 import { keywordBody,placeKeywords } from './cardKeywords';
 import { rewindUnavailable } from './afterimageView';
 import { clearBossFeedback, presentBossFeedback } from './bossFeedback';
@@ -51,7 +52,8 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   let touch=window.matchMedia('(pointer:coarse)').matches;
   let armed:string|undefined;
   let keywordCache:{panel:HTMLElement;body:string}|undefined;
-  const clear=()=>{selected=-1;aim=undefined;inspected=undefined;armed=undefined;plan=undefined;};
+  const charms=createCharmControls(root,{state:host.state,lang:host.lang,resetAim:()=>{clear();sync();},commit:resolveInput});
+  const clear=()=>{charms.clear();selected=-1;aim=undefined;inspected=undefined;armed=undefined;plan=undefined;};
   function defaultAim(targets:Plan):Aim|undefined {
     const p=targets.legal[0]??targets.outside[0];
     return p ? tileAim(targets,p) : undefined;
@@ -160,6 +162,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       }
     }
     paintIntent(root,state,inspected,lang);
+    charms.paint();
   }
   function sync():void {
     const state=host.state();
@@ -180,13 +183,16 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   function apply(kind:'end'|'cast'|'step'|'reset',p?:Pos):void {
     const state=host.state();
     if(!state || host.inPanel()) return;
-    const index=selected,chosen:Card|undefined=state.hand[index],logStart=state.log.length;
-    const snapshot=kind==='reset'||host.presentation.reduced()?undefined:captureMotion(root,state,kind==='cast'?index:undefined);
-    let input:CombatInput;
-    if(kind==='end' || kind==='reset') input={kind};
-    else if(kind==='step' && p) input={kind:'step',pos:p};
-    else if(kind==='cast' && p && chosen) input={kind:'play',index,cardId:chosen.id,pos:p};
-    else return;
+    const chosen=state.hand[selected];
+    if(kind==='end' || kind==='reset') resolveInput({kind});
+    else if(kind==='step' && p) resolveInput({kind:'step',pos:p});
+    else if(kind==='cast' && p && chosen) resolveInput({kind:'play',index:selected,cardId:chosen.id,pos:p});
+  }
+  function resolveInput(input:CombatInput):void {
+    const state=host.state();
+    if(!state || host.inPanel()) return;
+    const kind=input.kind,index=selected,chosen:Card|undefined=state.hand[index],logStart=state.log.length;
+    const snapshot=kind==='reset'||host.presentation.reduced()?undefined:captureMotion(root,state,kind==='play'?index:undefined);
     if(!(host.commit ? host.commit(input) : applyCombatInput(state,input))) return;
     const events=kind==='reset'?[]:state.log.slice(logStart);
     if(kind==='reset'){cancelMotion();clearBossFeedback();}
@@ -206,6 +212,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   function inspect(target:EventTarget|null):void {
     const state=host.state();
     if(!state || !plan || host.inPanel() || !(target instanceof Element)) return;
+    if(charms.inspect(target)) return;
     const card=target.closest<HTMLElement>('[data-card]');
     if(card){select(Number(card.dataset.card));return;}
     const cell=target.closest<HTMLElement>('[data-cell]');
@@ -231,6 +238,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   function activate(button:HTMLButtonElement,detail:number):void {
     const state=host.state();
     if(!state || !plan || host.inPanel()) return;
+    if(charms.activate(button)) return;
     const d=button.dataset;
     if('turnReset' in d){apply('reset');return;}
     if('end' in d){apply('end');return;}
@@ -253,6 +261,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   function keyboard(e:KeyboardEvent):void {
     const state=host.state(),key=e.key.toLowerCase();
     if(!state || host.inPanel()) return;
+    if(charms.keyboard(e)) return;
     const glossary=e.target instanceof Element && e.target.closest('[data-card-keywords]');
     if(glossary){
       if(key==='escape' || key==='k'){

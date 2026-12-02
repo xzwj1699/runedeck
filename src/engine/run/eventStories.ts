@@ -1,5 +1,6 @@
 import type { SigilId } from '../cards/types';
 import type { Text } from '../types';
+import type { CharmId } from '../charms/catalog';
 
 export interface EventOutcome {
   gold?: number;
@@ -10,6 +11,7 @@ export interface EventOutcome {
   fuse?: boolean;
   removeCurse?: boolean;
   imprint?: SigilId;
+  charm?: CharmId;
 }
 interface Choice { label: Text; description: Text; outcome: EventOutcome }
 export interface EventDef { id: string; name: Text; story: Text; choices: Choice[] }
@@ -29,7 +31,8 @@ export const events: EventDef[] = [
     choice('以血鸣钟', 'Sound it with blood', '失去 6 生命，获得一件遗物。', 'Lose 6 HP for a relic.', {hp:-6,relic:true})),
   event('garden', '苔灯药圃', 'The Mosslit Garden', '药师用一盏苔灯照亮了两只药碗。', 'A moss lamp lights two medicine bowls.',
     choice('饮下清露', 'Drink the dew', '恢复 9 生命。', 'Recover 9 HP.', {hp:9}),
-    choice('购买根须', 'Buy the roots', '付 18 金，生命上限与生命各增加 5。', 'Pay 18 gold for 5 max HP and 5 HP.', {gold:-18,maxHp:5,hp:5})),
+    choice('购买根须', 'Buy the roots', '付 18 金，生命上限与生命各增加 5。', 'Pay 18 gold for 5 max HP and 5 HP.', {gold:-18,maxHp:5,hp:5}),
+    choice('封存药露','Bottle the dew','把治疗甘露收入腰带。','Stow a Healing Dew in your belt.',{charm:'healing-dew'})),
   event('mirrors', '镜匠的斗室', 'The Mirrorwright', '两面相对的镜子，把第一道剑光映回了你的掌中。', 'Facing mirrors send the first flash of steel back into your palm.',
     choice('接受刻印', 'Accept the imprint', '付 20 金，随机适用卡牌获得回响。', 'Pay 20 gold to imprint Echo on an eligible card.', {gold:-20,imprint:'ECHO'})),
   event('salt', '盐井', 'The Salt Well', '井壁的白霜凝成了一串亮银色的矿脉。', 'A silver seam glints through the salt crust.',
@@ -38,7 +41,8 @@ export const events: EventDef[] = [
     choice('代写末行', 'Finish the line', '获得抄录。', 'Gain Transcribe.', {card:'scribe'})),
   event('moth', '焚信蛾', 'The Letter Moth', '火蛾只吃不愿被念出的字。', 'The moth feeds only on words nobody dares read aloud.',
     choice('喂以诅咒', 'Feed it a curse', '移除一张诅咒牌。', 'Remove a curse.', {removeCurse:true}),
-    choice('收下余烬', 'Keep the embers', '获得余烬符。', 'Gain Ember Script.', {card:'ember-script'})),
+    choice('收下余烬', 'Keep the embers', '获得余烬符。', 'Gain Ember Script.', {card:'ember-script'}),
+    choice('封住蛾焰','Bottle the flame','把烈焰瓶收入腰带。','Stow a Flame Flask in your belt.',{charm:'fire-flask'})),
   event('auction', '无人拍卖场', 'The Empty Auction', '木槌自己举起。拍品上连一粒灰也没有。', 'The gavel lifts itself above a spotless relic.',
     choice('举牌竞价', 'Raise a bid', '付 26 金，获得一件遗物。', 'Pay 26 gold for a relic.', {gold:-26,relic:true})),
   event('raven', '黑羽账房', 'The Raven’s Ledger', '乌鸦推来一张借据，爪边堆着整齐的金币。', 'A raven slides a contract across a neat stack of coins.',
@@ -51,7 +55,8 @@ export const events: EventDef[] = [
     choice('跟随演练', 'Train together', '失去 3 生命，获得听劲式。', 'Lose 3 HP and learn Listening Stance.', {hp:-3,card:'counter-form'})),
   event('shoal', '白砂浅滩', 'The White Shoal', '砂下埋着凉得刺骨的符片，纹路一直伸入水中。', 'An icy tablet sends ripples through the white sand.',
     choice('拾起符片', 'Lift the tablet', '获得白霜符。', 'Gain Rime Script.', {card:'rime-script'}),
-    choice('沿岸休息', 'Rest ashore', '恢复 6 生命。', 'Recover 6 HP.', {hp:6})),
+    choice('沿岸休息', 'Rest ashore', '恢复 6 生命。', 'Recover 6 HP.', {hp:6}),
+    choice('取走霜瓶','Take the frost flask','把寒霜瓶收入腰带。','Stow a Frost Flask in your belt.',{charm:'frost-flask'})),
   event('spindle', '逆转纺锤', 'The Reverse Spindle', '细线卷回锤身时，你听见刚才的脚步声。', 'Each backward turn repeats your last footstep.',
     choice('缠住牌角', 'Bind a card', '付 8 金，为随机卡牌铭刻保留。', 'Pay 8 gold to imprint Retain.', {gold:-8,imprint:'RETAIN'})),
   event('crypt', '倒悬石棺', 'The Hanging Crypt', '沉重的棺盖下，刻有一道发光的遗物封印。', 'A relic seal glows beneath the hanging lid.',

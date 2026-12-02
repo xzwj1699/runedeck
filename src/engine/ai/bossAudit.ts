@@ -17,16 +17,18 @@ export interface BossEncounter {
   outcome:CombatState['outcome'];
   battleTurns:number;
   deathTurn:number|null;
+  charmUses:number;
   counters:Record<string,number>;
 }
 
 export function auditBoss(combat:CombatState):BossEncounter|undefined {
   const boss=combat.units.find(u=>u.boss);
   if (!boss) return;
-  const result:BossEncounter={id:boss.templateId,outcome:combat.outcome,battleTurns:combat.turn,deathTurn:null,counters:{}};
+  const result:BossEncounter={id:boss.templateId,outcome:combat.outcome,battleTurns:combat.turn,deathTurn:null,charmUses:0,counters:{}};
   let turn=1;
   for (const e of combat.log) {
     if (e.kind==='turn') turn=e.amount??turn;
+    if (e.kind==='charm') result.charmUses++;
     if (e.kind==='death' && e.unitId===boss.id) result.deathTurn??=turn;
     if (e.kind==='boss' && e.detail && counters[boss.templateId]?.includes(e.detail)) {
       result.counters[e.detail]=(result.counters[e.detail]??0)+1;
@@ -48,7 +50,7 @@ export function summarizeBosses(runs:readonly {bossEncounters:BossEncounter[]}[]
       meanBattleTurns:fights.length ? fights.reduce((sum,f)=>sum+f.battleTurns,0)/fights.length : null,
       deaths:deaths.length,meanDeathTurn:deaths.length?deaths.reduce((a,b)=>a+b,0)/deaths.length:null,
       minDeathTurn:deaths.length?Math.min(...deaths):null,maxDeathTurn:deaths.length?Math.max(...deaths):null,
-      openingDeaths:deaths.filter(turn=>turn===1).length,counters,
+      openingDeaths:deaths.filter(turn=>turn===1).length,charmUses:fights.reduce((sum,f)=>sum+f.charmUses,0),counters,
     };
   });
 }

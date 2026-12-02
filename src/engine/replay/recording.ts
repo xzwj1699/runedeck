@@ -45,6 +45,7 @@ function summary(frame:Frame):BattleReplay['final'] {
 function advance(frame:Frame,input:CombatInput,hashes:ReturnType<typeof stampCache>,rules:ReplayRules):Frame|undefined {
   const state=frame.state;
   if(rules===LEGACY_RULES && input.kind==='reset') return;
+  if(rules!==REPLAY_RULES && (input.kind==='charm' || input.kind==='discard-charm')) return;
   if(!applyCombatInput(state,input) || state.units.length>512 || state.log.length>60_000) return;
   if(rules===LEGACY_RULES) delete state.turnStart;
   const next=stamp(state,input.kind==='reset'?undefined:frame.stamp.log,hashes);

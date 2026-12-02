@@ -26,7 +26,7 @@ import { heroes } from './engine/heroes';
 import type { HeroId } from './engine/cards/types';
 import { heroView } from './ui/heroView';
 import { sigilIds } from './engine/cards/sigils';
-import { createRun, enterRoom, enterTower, retireTower, finishBattle, takeReward, claimKey, resolveEvent, rest, upgrade, forgeFuse, forgeImprint, forgeElevate, leaveRoom, type RunState } from './engine/run/runState';
+import { createRun, enterRoom, enterTower, retireTower, finishBattle, takeReward, claimRewardCharm, discardRunCharm, claimKey, resolveEvent, rest, upgrade, forgeFuse, forgeImprint, forgeElevate, leaveRoom, type RunState } from './engine/run/runState';
 import { deserializeRun, importRun, serializeRun, shareRun } from './engine/run/serialization';
 import { purchase } from './engine/run/shop';
 import { createBattleControls } from './ui/battleControls';
@@ -298,6 +298,8 @@ root.addEventListener('click',e=>{
   else if ('towerRetire' in d) changed=retireTower(run);
   else if (d.node) { changed=enterRoom(run,d.node); forge=defaultChoice(); }
   else if (d.key==='red' || d.key==='blue' || d.key==='gold') changed=claimKey(run,d.key);
+  else if ('claimCharm' in d) changed=claimRewardCharm(run);
+  else if (d.charmDiscard!==undefined && run.phase!=='combat') changed=discardRunCharm(run,Number(d.charmDiscard));
   else if (d.ending==='rift' || d.ending==='standard') changed=takeReward(run,riftReward,d.ending==='rift');
   else if (d.reward!==undefined) changed=takeReward(run,d.reward==='skip'?null:Number(d.reward));
   else if (d.event!==undefined) changed=resolveEvent(run,Number(d.event));

@@ -18,6 +18,18 @@ describe('expedition journal and challenge setup',()=>{
     expect(en).toContain('Reactions · Undiscovered');
     expect(en).toContain('data-codex-results');
   });
+  it('lists and searches the twenty bilingual charms, showing discoveries after a language switch',()=>{
+    const profile=createProfile();
+    profile.discovered.push('charm:tidal-stone');
+    const zh=codexView(profile,'zh','codex','','charm');
+    expect(zh.match(/data-entry="charm:/g)).toHaveLength(20);
+    expect(zh).toContain('推浪石');
+    const en=codexView(profile,'en','codex','推浪石','charm');
+    expect(en.match(/data-entry="charm:/g)).toHaveLength(1);
+    expect(en).toContain('Tidal Stone');
+    expect(en).toContain('Tactical charms · Discovered');
+  });
+
   it('renders all twenty-one achievements and an empty ledger with a localized explanation',()=>{
     const profile=createProfile();
     profile.achievements.push(achievements[0].id);

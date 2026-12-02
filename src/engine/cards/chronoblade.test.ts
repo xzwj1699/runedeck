@@ -119,14 +119,20 @@ describe('Chronoblade tactical planning',()=>{
     expect(run.failure).toBeUndefined();
     expect(run.maxTurnPlays).toBeLessThanOrEqual(16);
   });
-  it('compares all four independent expeditions on the same seed and attributes image attacks to the new hero',()=>{
+  it('distinguishes native afterimages from images supplied by charms in four matched expeditions',()=>{
     const batch=runBatch([3530046779]);
     expect(batch.map(r=>r.hero)).toEqual(['vanguard','elementalist','artificer','chronoblade']);
     expect(new Set(batch.map(r=>r.seed)).size).toBe(1);
     expect(batch.every(r=>!r.failure && !r.guardedEnds)).toBe(true);
     for(const r of batch) {
-      expect(r.imagesPlaced>0).toBe(r.hero==='chronoblade');
-      expect(r.imageHits>0).toBe(r.hero==='chronoblade');
+      const stones=r.charms['afterimage-stone']?.used??0;
+      if(r.hero==='chronoblade'){
+        expect(r.imagesPlaced).toBeGreaterThan(stones);
+        expect(r.imageHits).toBeGreaterThan(0);
+      } else {
+        expect(r.imagesPlaced).toBe(stones);
+        if(!stones) expect(r.imageHits).toBe(0);
+      }
       expect(r.rewinds>0).toBe(r.hero==='chronoblade');
     }
   });

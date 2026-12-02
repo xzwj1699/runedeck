@@ -1,3 +1,4 @@
+import { charms } from '../charms/catalog';
 import { allCards } from '../cards/catalog';
 import { resonances } from '../cards/resonances';
 import { sigilIds, sigils } from '../cards/sigils';
@@ -7,7 +8,7 @@ import { heroCatalog } from '../heroes';
 import { relics } from '../relics/catalog';
 import type { Reaction, Text } from '../types';
 
-export type CodexCategory = 'card' | 'relic' | 'sigil' | 'reaction' | 'enemy' | 'resonance';
+export type CodexCategory = 'card' | 'relic' | 'sigil' | 'reaction' | 'enemy' | 'resonance' | 'charm';
 export interface CodexEntry {
   key: string;
   id: string;
@@ -37,6 +38,7 @@ export const codexEntries: CodexEntry[] = [
       en: hero.en + ' · ' + cost + ' Energy. ' + card.description.en + sigilNames.map(n=>' ✧ '+n.en).join(''),
     });
   }),
+  ...charms.map(c=>entry('charm',c.id,c.name,c.description)),
   ...relics.map(r=>entry('relic',r.id,r.name,r.description)),
   ...sigilIds.map(id=>entry('sigil',id,sigils[id].name,sigils[id].description)),
   ...resonances.map(r => entry('resonance',r.id,r.name,{

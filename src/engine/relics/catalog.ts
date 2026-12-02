@@ -3,7 +3,7 @@ import type { Text } from '../types';
 
 export type RelicRarity = 'common' | 'uncommon' | 'rare' | 'boss' | 'shop';
 export type RelicHook = 'passive' | 'onCombatStart' | 'onTurnStart' | 'onCardPlay' | 'onCollision' |
-  'onReaction' | 'onKill' | 'onConstructSummon' | 'onTurnEnd';
+  'onReaction' | 'onKill' | 'onConstructSummon' | 'onTurnEnd' | 'onCharmUse';
 export type RelicReward = 'block' | 'draw' | 'energy' | 'heal' | 'gold' | 'counter' | 'poison' | 'chill' | 'turret' | 'step';
 export type RelicFilter = 'attack' | 'skill' | 'fused' | 'power' | 'emptyEnergy' | 'wounded' | 'wall' | 'unit' |
   'MELT' | 'SUPERCONDUCT' | 'DETONATE' | 'OVERLOAD' | 'SHATTER' | 'longShot' | 'resonant' | 'mythic';
@@ -31,6 +31,7 @@ const triggers: Record<RelicHook, Text> = {
   onKill: { zh: '非召唤敌人阵亡后', en: 'After an original encounter enemy dies' },
   onConstructSummon: { zh: '友方机关入场后', en: 'After summoning an allied construct' },
   onTurnEnd: { zh: '结束回合时', en: 'At turn end' },
+  onCharmUse: { zh: '使用符石后', en: 'After using a charm' },
 };
 const conditions: Record<RelicFilter, Text> = {
   longShot:{zh:'同行或远程攻击牌',en:'Row or ranged attack'}, resonant:{zh:'共鸣牌',en:'Resonant card'},
@@ -143,6 +144,14 @@ export const relics: Relic[] = [
   relic('venom-vial', '蛇髓瓶', 'Marrow Vial', 'common', 'onTurnEnd', { poison: 1 }, undefined, 'emptyEnergy'),
   relic('winter-moon', '霜月坠', 'Frost Moon', 'boss', 'onTurnEnd', { chill: 1, block: 3 }, undefined, 'emptyEnergy'),
   relic('toll-stone', '渡口筹', 'Ferryman Token', 'shop', 'onTurnEnd', { gold: 2 }, undefined, 'emptyEnergy'),
+  {id:'wide-belt',name:{zh:'宽纹腰带',en:'Wide Runic Belt'},rarity:'shop',hook:'passive',rewards:{},
+    description:{zh:'符石腰带容量从 3 格增至 5 格。',en:'Increase charm belt capacity from 3 slots to 5.'}},
+  {id:'alchemical-amplifier',name:{zh:'炼金扩增器',en:'Alchemical Amplifier'},rarity:'rare',hook:'passive',rewards:{},
+    description:{zh:'符石给予的资源、层数、推拉距离、锻造张数及直接伤害提高 50%，向下取整。',en:'Charm resources, stacks, push and pull distances, upgrade counts and direct damage increase by 50%, rounded down.'}},
+  {id:'starlight-satchel',name:{zh:'星辉石袋',en:'Starlight Satchel'},rarity:'boss',hook:'passive',rewards:{},
+    description:{zh:'进入首领战时，若腰带有空格，获得一枚随机稀有符石。',en:'At the start of each boss fight, gain a random rare charm if the belt has room.'}},
+  relic('ward-clasp','御印扣','Ward Clasp','common','onCharmUse',{block:3}),
+  relic('scribe-clasp','抄录扣','Scribe Clasp','uncommon','onCharmUse',{draw:1},'battle'),
 ];
 
 export const relicCatalog = new Map(relics.map(entry => [entry.id, entry]));

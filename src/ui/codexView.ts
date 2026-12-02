@@ -12,11 +12,11 @@ import './codex.css';
 
 export const codexTabs=['codex','achievements','history','daily','resonances','modes'] as const;
 export type CodexTab = (typeof codexTabs)[number];
-export const codexCategories=['all','card','relic','sigil','reaction','enemy','resonance'] as const;
+export const codexCategories=['all','card','relic','sigil','reaction','enemy','resonance','charm'] as const;
 const names = {
   codex:{zh:'图鉴',en:'Codex'}, achievements:{zh:'成就',en:'Achievements'}, history:{zh:'远征记录',en:'History'}, daily:{zh:'每日榜',en:'Daily bests'},
   modes:{zh:'残局与星塔',en:'Puzzles & tower'},resonances:{zh:'融合共鸣谱 & 神牌名人堂',en:'Resonance recipes & Mythic hall'},resonance:{zh:'融合共鸣',en:'Resonances'},
-  all:{zh:'全部分类',en:'All categories'},card:{zh:'卡牌',en:'Cards'},relic:{zh:'遗物',en:'Relics'},sigil:{zh:'印记',en:'Sigils'},reaction:{zh:'元素反应',en:'Reactions'},enemy:{zh:'敌人',en:'Enemies'},
+  charm:{zh:'战术符石',en:'Tactical charms'},all:{zh:'全部分类',en:'All categories'},card:{zh:'卡牌',en:'Cards'},relic:{zh:'遗物',en:'Relics'},sigil:{zh:'印记',en:'Sigils'},reaction:{zh:'元素反应',en:'Reactions'},enemy:{zh:'敌人',en:'Enemies'},
 };
 function encyclopedia(profile:Profile,lang:Lang,query:string,category:CodexCategory|'all'):string {
   const t=tr(lang),seen=new Set(profile.discovered);

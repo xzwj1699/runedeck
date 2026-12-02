@@ -5,6 +5,7 @@ import { canChooseEvent, eventCatalog } from '../run/events';
 import { availableNodes, canClaimKey, canEnterRift, canForgeElevate, type RunState } from '../run/runState';
 import { riftKeys, type RiftKey, type RoomType } from '../run/mapGen';
 import type { BotAction, Expedition } from './bot';
+import { hasBeltSpace } from '../run/charmLoot';
 
 function bestIndex<T>(items:readonly T[],score:(item:T,index:number)=>number):number {
   let index=-1, best=-Infinity;
@@ -62,6 +63,7 @@ export function roomAction(run:RunState,expedition:Expedition='standard'):BotAct
   const value=(card:Card)=>cardValue(card,profile);
   const reward=(card:Card)=>rewardValue(card,profile);
   if(run.phase==='reward'){
+    if(run.reward?.charm && hasBeltSpace(run)) return {kind:'take-charm'};
     const cards=run.reward?.cards ?? [];
     const index=bestIndex(cards,c=>reward(c));
     return {kind:'reward',index:index>=0 && (run.deck.length<12 || reward(cards[index])>7) ? index : null,
@@ -82,6 +84,8 @@ export function roomAction(run:RunState,expedition:Expedition='standard'):BotAct
     const cards=offers.filter(o=>o.card);
     const i=bestIndex(cards,o=>reward(o.card!));
     if(i>=0 && reward(cards[i].card!)>6) return {kind:'buy',id:cards[i].id};
+    const stone=offers.find(o=>o.kind==='charm');
+    if(stone && hasBeltSpace(run)) return {kind:'buy',id:stone.id};
     return {kind:'leave'};
   }
   if(run.phase==='campfire'){
@@ -115,7 +119,7 @@ export function roomAction(run:RunState,expedition:Expedition='standard'):BotAct
       let hp=o.hp??0;
       if(hp>0) hp=Math.min(hp,run.maxHp-run.hp);
       return hp*(run.hp/run.maxHp<.5 ? 2 : .85)+(o.gold??0)*.21+(o.maxHp??0)*1.7+
-        Number(o.relic??false)*12+Number(o.fuse??false)*7+Number(!!o.imprint)*9+Number(o.removeCurse??false)*8+
+        Number(o.relic??false)*12+Number(o.fuse??false)*7+Number(!!o.imprint)*9+Number(o.removeCurse??false)*8+Number(!!o.charm)*5+
         (o.card ? ['debt','frailty','scorch','icebind'].includes(o.card) ? -8 : 3 : 0);
     });
     return {kind:'event',index:i};

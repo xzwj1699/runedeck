@@ -63,19 +63,26 @@ function discover(profile: Profile, run: RunState): void {
     }
   }
   run.relics.forEach(id=>record('relic',id));
+  for(const id of run.belt ?? []) record('charm',id);
+  if(run.reward?.charm) record('charm',run.reward.charm);
   run.reward?.cards.forEach(card);
   if (run.reward?.relic) record('relic',run.reward.relic);
   for (const offer of run.shop?.offers ?? []) {
+    if (offer.charm) record('charm',offer.charm);
     if (offer.card) card(offer.card);
     if (offer.relic) record('relic',offer.relic);
     if (offer.sigil) record('sigil',offer.sigil);
   }
   const battle = run.combat;
   if (!battle) return;
+  for(const id of battle.belt ?? []) record('charm',id);
   battle.hand.forEach(card);
   for (const c of [...battle.hand,...battle.drawPile,...battle.discardPile]) if (c.resonance) record('resonance',c.resonance);
   for (const unit of battle.units) if (unit.kind === 'enemy') record('enemy',unit.templateId);
-  for (const event of battle.log) if (event.kind === 'reaction' && event.detail) record('reaction',event.detail);
+  for (const event of battle.log) {
+    if (event.kind === 'reaction' && event.detail) record('reaction',event.detail);
+    if (event.kind === 'charm' && event.detail) record('charm',event.detail);
+  }
 }
 
 function recordCompletion(profile: Profile, run: RunState): void {

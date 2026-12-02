@@ -9,12 +9,12 @@ import { triggerRelics } from '../relics/hooks';
 import type { CombatEvent } from '../types';
 
 describe('relic library', () => {
-  it('has 67 distinct relics, five tiers, unique bilingual names and four exclusive starters', () => {
-    expect(relicCatalog.size).toBe(67);
-    expect(new Set(relics.map(r => r.name.zh)).size).toBe(67);
-    expect(new Set(relics.map(r => r.description.en)).size).toBe(67);
+  it('has 72 distinct relics, five tiers, unique bilingual names and four exclusive starters', () => {
+    expect(relicCatalog.size).toBe(72);
+    expect(new Set(relics.map(r => r.name.zh)).size).toBe(72);
+    expect(new Set(relics.map(r => r.description.en)).size).toBe(72);
     expect(new Set(relics.map(r => r.rarity)).size).toBe(5);
-    expect(relicPool()).toHaveLength(63);
+    expect(relicPool()).toHaveLength(68);
     for (const id of Object.values(starterRelics)) expect(relicPool().some(r => r.id === id)).toBe(false);
     const shops = relicPool('shop');
     expect(relicPool('shop', [shops[0].id])).toEqual(shops.slice(1));

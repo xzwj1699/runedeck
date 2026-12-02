@@ -127,6 +127,14 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
   }
   const drawn = preview.events.filter(e => e.kind === 'draw').reduce((n,e) => n + (e.amount ?? 0), 0);
   if (drawn) text.push(t('抽牌','Draw') + ' +' + drawn);
+  if(preview.drawnCards) text.push(t('抽到 ','Drawn ')+(preview.drawnCards.map(c=>c.name[lang]).join(' / ')||'0'));
+  for(const card of preview.upgradedCards??[]){
+    const before=state.hand.find(c=>c.id===card.id && !c.upgraded);
+    const rule=before && before.cost===0?t('，额外格挡 +3',', +3 Block'):'';
+    text.push(t('本战升级 ','Upgraded for battle ')+card.name[lang]+t('（费用 ',' (cost ')+(before?.cost??card.cost)+'→'+card.cost+rule+t('）',')'));
+  }
+  if(preview.charmEchoAfter!==undefined) text.push(preview.charmEchoAfter?
+    t('待用回响：下一张牌重复结算，伤害和格挡为 60%。','Echo ready: the next card repeats at 60% damage and Block.'):t('待用回响已消耗','Echo consumed'));
   if (preview.landingStrikeAfter!==undefined) {
     text.push(t('待用穿甲加伤','Next piercing hit bonus')+' '+(state.landingStrike??0)+'→'+preview.landingStrikeAfter);
   }

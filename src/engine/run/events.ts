@@ -4,6 +4,8 @@ import { copyCard, type Card } from '../cards/types';
 import { PRNG } from '../prng';
 import { relicPool } from '../relics/catalog';
 import { events } from './eventStories';
+import type { CharmId } from '../charms/catalog';
+import { hasBeltSpace, stowCharm } from './charmLoot';
 export { events, type EventDef } from './eventStories';
 
 export interface EventWallet {
@@ -12,6 +14,7 @@ export interface EventWallet {
   gold: number;
   deck: Card[];
   relics: string[];
+  belt?: CharmId[];
   rng: number;
 }
 export const eventCatalog = new Map(events.map(event => [event.id, event]));
@@ -23,6 +26,7 @@ export function canChooseEvent(run: EventWallet, eventId: string, index: number)
   if (!result || run.gold + (result.gold ?? 0) < 0 || run.hp + (result.hp ?? 0) < 1) return false;
   if (run.maxHp + (result.maxHp ?? 0) < 1) return false;
   if (result.card && !cardCatalog.has(result.card)) return false;
+  if (result.charm && !hasBeltSpace(run)) return false;
   if (result.relic && !availableRelics(run).length) return false;
   if (result.fuse && materials(run.deck).length < 2) return false;
   if (result.removeCurse && !run.deck.some(card => card.type === 'curse')) return false;
@@ -34,6 +38,7 @@ export function chooseEvent(run: EventWallet, eventId: string, index: number): b
   if (!canChooseEvent(run, eventId, index)) return false;
   const result = eventCatalog.get(eventId)!.choices[index].outcome;
   const rng = new PRNG(run.rng);
+  if (result.charm) stowCharm(run,result.charm);
   if (result.removeCurse) run.deck.splice(run.deck.findIndex(card => card.type === 'curse'), 1);
   if (result.fuse) {
     const [a, b] = rng.shuffle(materials(run.deck));

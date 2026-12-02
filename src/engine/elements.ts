@@ -12,7 +12,7 @@ export const reactionNames: Record<Reaction, Text> = {
   SHATTER: { zh: '碎冰', en: 'Shatter' },
 };
 
-type Element = 'FIRE' | 'FROST' | 'SHOCK' | 'POISON';
+export type Element = 'FIRE' | 'FROST' | 'SHOCK' | 'POISON';
 type PaintReaction = Exclude<Reaction, 'SHATTER'>;
 
 const matrix: Record<Element, Partial<Record<Element, PaintReaction>>> = {
@@ -22,11 +22,11 @@ const matrix: Record<Element, Partial<Record<Element, PaintReaction>>> = {
   POISON: { FIRE: 'DETONATE' },
 };
 
-function isElement(tile: Tile): tile is Element {
+export function isElement(tile: Tile): tile is Element {
   return Object.hasOwn(matrix, tile);
 }
 
-function paintReaction(old: Tile, incoming: Element, unit?: Unit): PaintReaction | undefined {
+export function paintReaction(old: Tile, incoming: Element, unit?: Unit): PaintReaction | undefined {
   const prior: Element[] = isElement(old) ? [old] : [];
   if (unit?.status?.poison) prior.push('POISON');
   if (unit?.status?.chill) prior.push('FROST');

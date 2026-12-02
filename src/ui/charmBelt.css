@@ -1,0 +1,27 @@
+.charm-belt { display:flex; align-items:center; flex-wrap:wrap; gap:5px 11px; margin:8px 0; padding:6px 9px; border:1px solid #56513f; border-radius:5px; color:#d3d5c3; background:#252923; }
+.belt-label { display:flex; align-items:baseline; gap:6px; font-size:12px; }
+.belt-label span { color:#d7bc83; font:11px/1 ui-monospace,monospace; }
+.charm-slots { display:grid; grid-template-columns:repeat(var(--slots),minmax(0,1fr)); gap:4px; flex:1 1 270px; }
+.charm-pocket { display:flex; align-items:stretch; min-width:0; border:1px solid #736c52; border-radius:3px; background:#30352c; overflow-wrap:anywhere; }
+.charm-pocket.empty { border-style:dashed; opacity:.62; }
+.charm-pocket details { flex:1; min-width:0; }
+.charm-pocket [data-charm-slot] { display:flex; align-items:center; justify-content:flex-start; gap:4px; min-width:0; width:100%; min-height:29px; border:0; border-radius:2px; background:transparent; color:#e6d6ab; font:600 11px/1.25 system-ui; padding:3px 4px; text-align:left; cursor:pointer; }
+.charm-pocket [data-charm-slot]:disabled { cursor:default; }
+.charm-pocket [data-charm-slot][aria-pressed=true] { background:#485b4a; box-shadow:inset 0 0 0 1px #b9d7b6; }
+.charm-pocket [data-charm-rarity=rare] { color:#ebc57e; }
+.charm-pocket [data-charm-rarity=uncommon] { color:#b7d6cd; }
+.charm-pocket .charm-art,.charm-offer .charm-art { width:23px; height:23px; flex:none; }
+.charm-pocket .discard-charm { flex:0 0 24px; min-height:28px; border:0; border-left:1px solid #6a6654; background:transparent; border-radius:0; padding:0; color:#c9b3a1; }
+.charm-pocket details>p { padding:3px 5px; margin:0; font:11px/1.4 system-ui; }
+.charm-belt>[data-charm-detail],.charm-belt>[data-belt-full] { width:100%; font:12px/1.5 system-ui; color:#d2dcc4; }
+.charm-offer { margin:8px 0; }
+.charm-offer .charm-art { vertical-align:middle; margin-right:5px; }
+.tile[data-charm-target] { border-color:#9ac6a0; }
+@media(max-width:640px) {
+ .charm-belt { gap:4px; padding:5px; }
+ .charm-slots { flex-basis:100%; }
+ .charm-pocket [data-charm-slot] { flex-direction:column; justify-content:center; align-items:center; font-size:10px; text-align:center; gap:1px; min-height:35px; }
+ .charm-pocket .charm-art { width:16px; height:16px; }
+ .charm-pocket .discard-charm { flex-basis:24px; }
+ .charm-pocket.empty [data-charm-slot] { flex-direction:row; }
+}

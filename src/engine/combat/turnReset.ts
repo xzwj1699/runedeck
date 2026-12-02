@@ -21,7 +21,7 @@ export function recoverLegacyTurnStart(state: CombatState): void {
   if (state.turnStart || state.turnResetUsed || state.outcome !== 'active') return;
   for (let i=state.log.length-1; i>=0; i--) {
     const event=state.log[i];
-    if (event.kind==='play' || event.kind==='free-step') return;
+    if (event.kind==='play' || event.kind==='free-step' || event.kind==='charm' || event.kind==='discard-charm') return;
     if (event.kind==='turn') {
       if (event.amount===state.turn) captureTurnStart(state);
       return;

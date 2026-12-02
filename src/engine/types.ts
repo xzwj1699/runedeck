@@ -61,7 +61,7 @@ export interface Unit {
 }
 
 export interface CombatEvent {
-  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw' | 'reaction' | 'tile' | 'status' | 'summon' | 'relic' | 'phase' | 'affix' | 'vanish' | 'free-step' | 'backstab' | 'resonance' | 'boss' | 'afterimage';
+  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw' | 'reaction' | 'tile' | 'status' | 'summon' | 'relic' | 'phase' | 'affix' | 'vanish' | 'free-step' | 'backstab' | 'resonance' | 'boss' | 'afterimage' | 'charm' | 'discard-charm';
   unitId?: string;
   targetId?: string;
   amount?: number;

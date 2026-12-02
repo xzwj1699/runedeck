@@ -1,3 +1,4 @@
+import { beltCapacity, isCharmId, type CharmId } from '../charms/catalog';
 import { captureTurnStart, type TurnStart } from './turnReset';
 import { beginBossTurn, enterBossPhase, isBossPiece } from './bosses/rules';
 import { processRelicEvents, triggerRelics } from '../relics/hooks';
@@ -16,6 +17,8 @@ export const TURN_DRAW = 5;
 
 export interface CombatState extends BoardState {
   /** Immutable position captured after the current turn's draw and opening triggers. */
+  belt?: CharmId[];
+  charmEcho?: true;
   turnStart?: TurnStart;
   turnResetUsed?: true;
   landingStrike?: number;
@@ -40,6 +43,7 @@ export interface CombatState extends BoardState {
 }
 
 export interface CombatOptions {
+  belt?: readonly CharmId[];
   maxFreeSteps?: number;
   maxEnergy?: number;
   collisionMultiplier?: number;
@@ -73,7 +77,7 @@ export type CombatPosition = Omit<CombatState, 'log' | 'turnStart' | 'turnResetU
 
 export function clonePosition<T extends CombatPosition>(state: T): T {
   return {
-    ...state, ...(state.afterimages && { afterimages: state.afterimages.map(p => ({...p})) }),
+    ...state, ...(state.belt && {belt:[...state.belt]}), ...(state.afterimages && { afterimages: state.afterimages.map(p => ({...p})) }),
     relics: [...state.relics], relicCharges: { ...state.relicCharges }, tiles: [...state.tiles], units: state.units.map(copyUnit),
     ...(state.crucibleMaterials && { crucibleMaterials: [...state.crucibleMaterials] }),
     hand: [...state.hand], drawPile: [...state.drawPile], discardPile: [...state.discardPile],
@@ -161,6 +165,8 @@ export function startTurn(state: CombatState, checkpoint = true): void {
 }
 
 export function createCombat(seed = 1, options: CombatOptions = {}): CombatState {
+  if (options.belt && (options.belt.length>beltCapacity(options.relics) || !options.belt.every(isCharmId)))
+    throw new RangeError('Invalid combat charm belt');
   const rng = new PRNG(seed);
   const shuffled = rng.shuffle([...(options.deck ?? starterDeck())]);
   // The top of the draw pile is the array tail. Preserve the seeded order within each group.
@@ -174,6 +180,7 @@ export function createCombat(seed = 1, options: CombatOptions = {}): CombatState
   if (!Number.isSafeInteger(maxFreeSteps) || maxFreeSteps < 0) throw new RangeError('Invalid free step allowance');
   const state: CombatState = {
     freeSteps: 0, maxFreeSteps,
+    ...(options.belt && {belt:[...options.belt]}),
     tiles: options.tiles ? [...options.tiles] : Array<Tile>(WIDTH * HEIGHT).fill('NORMAL'),
     relics: [...new Set(options.relics ?? [])], relicCharges: {},
     units: [hero, ...(options.enemies?.map(copyUnit) ?? makeStarterEnemies())], log: [],

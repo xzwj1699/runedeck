@@ -2,7 +2,7 @@ import { performance } from 'node:perf_hooks';
 import { allCards } from '../src/engine/cards/catalog';
 import { createCombat } from '../src/engine/combat/state';
 import { endTurn, playCard, validTargets } from '../src/engine/combat/resolver';
-import { deadCardAudit, mergeCards, pairedSeeds, runBatch, summarizeRuns } from '../src/engine/ai/runner';
+import { deadCardAudit, mergeCards, mergeCharms, pairedSeeds, runBatch, summarizeRuns } from '../src/engine/ai/runner';
 import { summarizeBosses } from '../src/engine/ai/bossAudit';
 
 const sampleArg=process.argv.find(arg=>arg.startsWith('--seeds='));
@@ -28,6 +28,7 @@ const control=process.argv.includes('--compare-steps') ? runBatch(highSeeds,0,'f
 const stepComparison=control && {seeds:highSeeds,planned:summarizeRuns(runs.filter(r=>highSeeds.includes(r.seed))),
   fallback:summarizeRuns(control),runs:control};
 const allRuns=[...runs,...ascensions.flatMap(cohort=>cohort.runs),...riftCohorts.flatMap(cohort=>cohort.runs),...(control??[])];
+const charmLedger=mergeCharms(allRuns);
 const summary=summarizeRuns(runs);
 // Check paired seed identity as well as totals so one duplicated expedition cannot mask a missing hero.
 const requiredHeroes=['vanguard','elementalist','artificer','chronoblade'] as const;
@@ -99,13 +100,15 @@ if (allRuns.some(r=>r.bossOpeningKills>0)) failures.push('A boss unit died on tu
 if (riftCohorts.some(c=>c.minDeathTurn!==null && c.minDeathTurn<3)) failures.push('The Sovereign fell before turn three.');
 if (allRuns.some(r=>r.bossEncounters.some(f=>f.outcome==='victory' && f.deathTurn===null))) failures.push('Missing boss death event in a won fight.');
 if (seeds.length>=50) {
+  const deployed=Object.values(charmLedger);
+  if(!deployed.some(c=>c.eliteUses) || !deployed.some(c=>c.bossUses)) failures.push('Missing real charm plays in elite or boss rooms.');
   const chrono=a0Cohorts.find(c=>c.hero==='chronoblade')!;
   if (!chrono.imagesPlaced || !chrono.imageHits || !chrono.rewinds) failures.push('Missing resolved Chronoblade placement, copied attack or rewind in its A0 cohort.');
   if (regularBosses.some(f=>!f.wins)) failures.push('At least one regular boss has no victory in a full difficulty cohort.');
   if (riftCohorts.some(f=>!f.wins || f.encounters<3)) failures.push('Insufficient Sovereign encounters or no Sovereign victory in a full difficulty cohort.');
   if ([...regularBosses,...riftCohorts].some(f=>!Object.keys(f.counters).length)) failures.push('No resolved counterplay recorded for a sampled boss and difficulty.');
 }
-if(process.argv.includes('--json')) console.log(JSON.stringify({seeds,summary,diagnostic,cards,audit,runs,coldCards,ascensions,stepComparison,regularBosses,riftCohorts,guardTotals,a0Cohorts,failures}));
+if(process.argv.includes('--json')) console.log(JSON.stringify({seeds,summary,diagnostic,cards,audit,runs,coldCards,ascensions,stepComparison,regularBosses,riftCohorts,guardTotals,a0Cohorts,charmLedger,failures}));
 else {
   if(stepComparison) {
     console.log('Paired A0 wins with proactive or fallback steps');
@@ -117,6 +120,8 @@ else {
   console.log('A0 acceptance · '+runs.length+' ordinary expeditions · actions counted from committed plays and resolved events');
   console.table(a0Cohorts);
   console.log('Run and throughput metrics',diagnostic);
+  console.log('Charm offers, acquisitions and actual committed uses across '+allRuns.length+' expeditions');
+  console.table(charmLedger);
   console.log('Defeat encounters',Object.fromEntries(summary.map(h=>[h.hero,h.defeatsByFoe])));
   console.log('Most picked cards (rewards and purchases)');console.table(picks.slice(0,8));
   console.log('Least picked offered cards');console.table([...picks].reverse().slice(0,8));

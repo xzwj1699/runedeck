@@ -1,3 +1,4 @@
+import { charmCatalog } from '../engine/charms/catalog';
 import { getHero,type CombatState } from '../engine/combat/state';
 import { combatDifference } from '../engine/combat/preview';
 import type { BattleReplay } from '../engine/replay/recording';
@@ -26,6 +27,8 @@ export function currentFrame(view:ReplayViewState,lang:Lang):string {
   const input=record.actions[cursor-1];
   const action=!input?t('起始局面','Opening position'):input.kind==='end'?t('结束回合','End turn'):
     input.kind==='reset'?t('重置本回合','Reset turn'):
+    input.kind==='charm'?t('使用','Use')+' '+charmCatalog.get(input.charmId)!.name[lang]+' → '+coord(input.pos):
+    input.kind==='discard-charm'?t('丢弃','Discard')+' '+charmCatalog.get(input.charmId)!.name[lang]:
     input.kind==='step'?t('战术步移','Free step')+' → '+coord(input.pos):
     (previous?.hand[input.index]?.name[lang]??input.cardId)+' → '+coord(input.pos);
   const summary=input?.kind==='reset'?t('已还原回合起点，本场重置次数已用尽。','Turn opening restored. This battle’s reset has been spent.'):

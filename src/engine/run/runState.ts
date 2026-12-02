@@ -1,3 +1,4 @@
+import { canUpgrade, upgradeCard } from '../cards/upgrade';
 import { canElevate, elevateCard, fuseDeck, imprintDeck } from '../cards/fusion';
 import { copyCard, type Card, type HeroId, type Refinement, type SigilId } from '../cards/types';
 import { heroCatalog } from '../heroes';
@@ -10,11 +11,13 @@ import { dailyChallenge, difficulty, hasMutator, type DailyChallenge } from './c
 import { chooseEvent, events } from './events';
 import { generateMap, riftKeys, type RiftKey, type MapNode } from './mapGen';
 import { generateShop, rewardPool, type Shop } from './shop';
+import type { CharmId } from '../charms/catalog';
+import { bossBelt, charmLoot, stowCharm } from './charmLoot';
 
 export type { RiftKey } from './mapGen';
 
 export type Phase = 'map' | 'combat' | 'reward' | 'event' | 'shop' | 'campfire' | 'forge' | 'treasure' | 'victory' | 'defeat';
-export interface Reward { gold: number; cards: Card[]; relic?: string }
+export interface Reward { gold: number; cards: Card[]; relic?: string; charm?:CharmId }
 export interface TowerProgress { cycle:number; rooms:number; retired?:boolean }
 export interface RunState {
   version: 1;
@@ -31,6 +34,7 @@ export interface RunState {
   phase: Phase;
   deck: Card[];
   relics: string[];
+  belt?: CharmId[];
   map: MapNode[];
   visited: string[];
   nodeId: string | null;
@@ -55,7 +59,7 @@ export function createRun(seed: number, hero: HeroId = 'vanguard', options: Chal
   const run: RunState = {
     version: 1, ascension, ...(daily && { daily }), seed: seed >>> 0, rng: new PRNG(seed).getState(), act: 1, hero,
     hp: maxHp, maxHp, gold: settings.initialGold + (hasMutator(daily, 'purse') ? 40 : 0), phase: 'map', deck: def.starterDeck(), relics: [def.starterRelic],
-    map: generateMap(seed, 1), visited: [], nodeId: null,
+    map: generateMap(seed, 1), visited: [], nodeId: null, belt:[],
   };
   if (hasMutator(daily, 'forge')) run.map[0].type = 'forge';
   if (hasMutator(daily, 'swift')) imprintDeck(run.deck, 0, 'SWIFT');
@@ -93,8 +97,10 @@ function startBattle(run: RunState, row: number, rank: EncounterRank, rng: PRNG)
     if (strength) enemy.strength = strength;
   }
   if (hasMutator(run.daily, 'conduit')) encounter.tiles.fill('SHOCK');
-  run.combat = createCombat(rng.nextU32(), {
-    ...encounter, hero, deck: run.deck, relics: run.relics,
+  const battleSeed=rng.nextU32();
+  const belt=rank==='boss'?bossBelt(run,battleSeed):run.belt;
+  run.combat = createCombat(battleSeed, {
+    ...encounter, hero, deck: run.deck, relics: run.relics, ...(belt?.length && {belt}),
     maxEnergy: hasMutator(run.daily, 'surge') ? 4 : 3,
     collisionMultiplier: hasMutator(run.daily, 'impact') ? 2 : undefined,
   });
@@ -128,6 +134,7 @@ export function finishBattle(run: RunState): boolean {
   const battle = run.combat;
   if (run.phase !== 'combat' || !battle || battle.outcome === 'active') return false;
   run.hp = getHero(battle).hp;
+  run.belt=[...(battle.belt??[])];
   delete run.combat;
   if (battle.outcome === 'defeat') { run.phase = 'defeat'; return true; }
   if (run.act === 4) { run.phase = 'victory'; return true; }
@@ -139,9 +146,24 @@ export function finishBattle(run: RunState): boolean {
       difficulty(run.ascension).lootPenalty + (hasMutator(run.daily, 'bounty') ? 10 : 0),
   };
   if (type !== 'battle') reward.relic = roomRelic(rng, run, type === 'boss' ? 'boss' : 'rare');
+  const stone=charmLoot(rng.getState(),type==='boss'?'boss':type==='elite'?'elite':'battle');
+  if(stone) reward.charm=stone.id;
   run.rng = rng.getState();
   run.reward = reward;
   run.phase = 'reward';
+  return true;
+}
+
+export function claimRewardCharm(run:RunState):boolean {
+  const reward=run.reward;
+  if(run.phase!=='reward' || !reward?.charm || !stowCharm(run,reward.charm))return false;
+  delete reward.charm;
+  return true;
+}
+
+export function discardRunCharm(run:RunState,slot:number):boolean {
+  if(run.phase==='combat' || !Number.isInteger(slot) || !run.belt?.[slot]) return false;
+  run.belt.splice(slot,1);
   return true;
 }
 
@@ -253,17 +275,8 @@ export function rest(run: RunState): boolean {
 
 export function upgrade(run: RunState, index: number): boolean {
   const original = run.deck[index];
-  if (run.phase !== 'campfire' || !original || original.temporary || original.upgraded || original.type === 'status' || original.type === 'curse') return false;
-  const card = copyCard(original);
-  card.upgraded = true;
-  card.name = { zh: card.name.zh + '＋', en: card.name.en + '+' };
-  if (card.cost > 0) card.cost--;
-  else {
-    card.effects.push({ kind: 'BLOCK', amount: 3 });
-    card.description.zh += ' 获得 3 点格挡。';
-    card.description.en += ' Gain 3 Block.';
-  }
-  run.deck[index] = card;
+  if (run.phase !== 'campfire' || !original || !canUpgrade(original)) return false;
+  run.deck[index] = upgradeCard(original);
   return leaveRoom(run);
 }
 

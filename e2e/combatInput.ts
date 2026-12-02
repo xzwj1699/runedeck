@@ -8,6 +8,27 @@ export async function activate(control:Locator,touch:boolean):Promise<void> {
 
 /** Use the normal number, target and confirmation controls. Touch always previews before committing. */
 export async function submitCombatInput(page:Page,input:CombatInput,touch:boolean):Promise<void> {
+  if(input.kind==='discard-charm') {
+    await activate(page.locator('[data-charm-slot="'+input.slot+'"]'),touch);
+    await activate(page.locator('[data-charm-discard="'+input.slot+'"]'),touch);
+    return;
+  }
+  if(input.kind==='charm') {
+    const slot=page.locator('[data-charm-slot="'+input.slot+'"]');
+    const cell=page.locator('[data-cell="'+(input.pos.y*5+input.pos.x)+'"]');
+    if(touch) {
+      await slot.tap();
+      await cell.tap(); await cell.tap();
+    } else {
+      await page.keyboard.press('c');
+      await slot.focus();
+      await page.keyboard.press('Enter');
+      for(let n=0;n<15 && !(await cell.getAttribute('class'))?.split(' ').includes('aim');n++) await page.keyboard.press('ArrowRight');
+      await expect(cell).toHaveClass(/\baim\b/);
+      await page.keyboard.press('Enter');
+    }
+    return;
+  }
   if(input.kind==='reset') {
     if(touch) await page.locator('[data-turn-reset]').tap();
     else await page.keyboard.press('z');

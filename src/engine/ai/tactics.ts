@@ -107,6 +107,11 @@ function bestPlay(state: CombatState, recent: Map<string, number>, canRetreat=fa
 
 export type StepPolicy = 'plan' | 'fallback';
 
+/** Price the known hand after a consumable changes it; newly revealed draws are valued separately. */
+export function visibleActionValue(state:CombatState,considerCard:boolean):number {
+  return considerCard && state.outcome==='active' ? bestPlay(state,new Map()).score : evaluate(cloneCombat(state),state.hand.length);
+}
+
 export function chooseCombatAction(state: CombatState, playsThisTurn=0, steps:StepPolicy='plan'): CombatChoice {
   const choice=planAction(state,steps);
   // Record an intervention only if the policy would actually play a seventeenth card.

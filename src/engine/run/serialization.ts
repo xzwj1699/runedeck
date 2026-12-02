@@ -16,6 +16,7 @@ export function deserializeRun(raw: string): RunState | undefined {
       Object.assign(data, { ascension: 0 });
     }
     if (!isRunState(data)) return;
+    data.belt ??= [];
     const restore = (card: Card) => {
       if (card.range === undefined) restoreCardRange(card);
     };

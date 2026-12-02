@@ -1,3 +1,4 @@
+import { beltCapacity, isCharmId } from '../charms/catalog';
 import { heroes as heroRegistry } from '../heroes';
 import { allCards } from '../cards/catalog';
 import { rangeNames } from '../cards/range';
@@ -88,9 +89,15 @@ function unit(value: unknown): boolean {
       integer(intent.range) && option(intent.direction, ['left', 'right', 'up', 'down'])));
 }
 
+function validBelt(belt:unknown, relics:unknown):boolean {
+  if (belt === undefined) return true;
+  return Array.isArray(relics) && list(belt,isCharmId) && belt.length <= beltCapacity(relics.filter(string));
+}
+
 function savedEvent(value:unknown):boolean {
   if(!record(value) || !string(value.kind) || (value.from!==undefined && !position(value.from)) ||
     (value.to!==undefined && !position(value.to))) return false;
+  if(value.kind==='charm' || value.kind==='discard-charm') return isCharmId(value.detail);
   if(value.kind!=='afterimage') return true;
   if(value.detail==='place') return position(value.to);
   if(value.detail==='replace') return position(value.from);
@@ -102,7 +109,8 @@ function savedEvent(value:unknown):boolean {
 
 function combatShape(value:unknown):value is Record<string,unknown> {
   if (!record(value) || !list(value.units, unit) || value.units.filter(u => record(u) && u.kind === 'hero').length !== 1) return false;
-  return (value.collisionMultiplier === undefined || between(value.collisionMultiplier, 1, 2)) && (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
+  return validBelt(value.belt,value.relics) && (value.charmEcho===undefined || value.charmEcho===true) &&
+    (value.collisionMultiplier === undefined || between(value.collisionMultiplier, 1, 2)) && (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
     (value.afterimages === undefined || (list(value.afterimages,position) && value.afterimages.length<=2 &&
       new Set(value.afterimages.filter(record).map(p=>String(p.x)+','+String(p.y))).size===value.afterimages.length)) &&
     (value.hourglassTurn === undefined || between(value.hourglassTurn,1,value.turn)) &&
@@ -128,19 +136,19 @@ export function hasSavedCombatShape(value:unknown):boolean {
     opening.turn !== value.turn || opening.outcome !== 'active' || !combatShape({...opening, log: []})) return false;
   for (let i = frame.logLength - 1; i >= 0; i--) {
     const event:unknown = value.log[i];
-    if (!record(event) || event.kind === 'play' || event.kind === 'free-step') return false;
+    if (!record(event) || event.kind === 'play' || event.kind === 'free-step' || event.kind === 'charm' || event.kind === 'discard-charm') return false;
     if (event.kind === 'turn') return event.amount === value.turn;
   }
   return false;
 }
 
 function reward(value: unknown): boolean {
-  return record(value) && integer(value.gold) && list(value.cards, permanentCard) && (value.relic === undefined || string(value.relic));
+  return record(value) && (value.charm===undefined || isCharmId(value.charm)) && integer(value.gold) && list(value.cards, permanentCard) && (value.relic === undefined || string(value.relic));
 }
 
 function shop(value: unknown): boolean {
   return record(value) && list(value.offers, offer => record(offer) && string(offer.id) && integer(offer.price) && typeof offer.sold === 'boolean' &&
-    ((offer.kind === 'card' && permanentCard(offer.card)) || (offer.kind === 'relic' && string(offer.relic)) ||
+    ((offer.kind === 'charm' && isCharmId(offer.charm)) || (offer.kind === 'card' && permanentCard(offer.card)) || (offer.kind === 'relic' && string(offer.relic)) ||
       (offer.kind === 'imprint' && option(offer.sigil, sigilIds)) || offer.kind === 'remove'));
 }
 
@@ -163,7 +171,7 @@ function towerProgress(value:Record<string,unknown>,nodes:Record<string,unknown>
 export function isRunState(value: unknown): value is RunState {
   if (!record(value) || value.version !== 1 ||
       (value.journalId !== undefined && (!integer(value.journalId) || value.journalId < 1)) || !between(value.ascension, 0, 10) || !option(value.hero, heroes) || !between(value.act, 1, 4) ||
-      !integer(value.maxHp) || !between(value.hp, 0, value.maxHp) || !integer(value.gold) ||
+      !validBelt(value.belt,value.relics) || !integer(value.maxHp) || !between(value.hp, 0, value.maxHp) || !integer(value.gold) ||
       !optionalBoolean(value.mythicUsed) || !integer(value.seed) || !integer(value.rng) || !list(value.deck, permanentCard) || !value.deck.length ||
       !list(value.relics, id => string(id) && relicCatalog.has(id)) || !list(value.visited, string) || !list(value.map, node => record(node) &&
         string(node.id) && between(node.row, 0, 11) && between(node.lane, 0, 3) &&

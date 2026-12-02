@@ -31,6 +31,9 @@ export interface ActionPreview {
   energyDelta: number;
   freeStepsDelta?: number;
   landingStrikeAfter?: number;
+  drawnCards?: Card[];
+  upgradedCards?: Card[];
+  charmEchoAfter?: boolean;
   generatedCard?: { card: Card; pile: 'hand' | 'drawPile' };
   blockDelta: number;
   goldDelta: number;
@@ -79,6 +82,13 @@ export function combatDifference(state: CombatState, simulated: CombatState): Ac
     energyDelta: simulated.energy - state.energy, blockDelta: getHero(simulated).block - getHero(state).block,
     goldDelta: (simulated.bonusGold ?? 0) - (state.bonusGold ?? 0),
   };
+  if (!!state.charmEcho!==!!simulated.charmEcho) forecast.charmEchoAfter=!!simulated.charmEcho;
+  if (forecast.events.some(e=>e.kind==='charm')) {
+    const drawn=simulated.hand.slice(state.hand.length);
+    const upgraded=simulated.hand.slice(0,state.hand.length).filter((c,i)=>c.upgraded && !state.hand[i].upgraded);
+    if(drawn.length) forecast.drawnCards=drawn;
+    if(upgraded.length) forecast.upgradedCards=upgraded;
+  }
   const beforeImages=state.afterimages??[], afterImages=simulated.afterimages??[];
   if(beforeImages.length!==afterImages.length || afterImages.some((p,i)=>!samePos(beforeImages[i],p))) {
     forecast.afterimagesAfter=afterImages.map(p=>({...p}));

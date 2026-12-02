@@ -2,14 +2,14 @@ import { isCombatInput, type CombatInput } from '../combat/input';
 import { HAND_CAP, type CombatState } from '../combat/state';
 import { hasSavedCombatShape } from '../run/saveValidation';
 import type { CombatEvent } from '../types';
-import { LEGACY_RULES, MAX_ACTIONS, REPLAY_RULES, type BattleReplay } from './format';
+import { LEGACY_RULES, MAX_ACTIONS, REPLAY_RULES, RESET_RULES, type BattleReplay } from './format';
 
 const record=(v:unknown):v is Record<string,unknown>=>!!v && typeof v==='object' && !Array.isArray(v);
 const bound=(v:unknown,min:number,max:number)=>typeof v==='number' && Number.isSafeInteger(v) && v>=min && v<=max;
 const identifier=(v:unknown)=>typeof v==='string' && /^[A-Za-z0-9_.:+-]{1,200}$/.test(v);
 const receipt=(v:unknown)=>typeof v==='string' && /^[0-9a-f]{16}$/.test(v);
 const events:ReadonlySet<CombatEvent['kind']>=new Set(['move','collision','damage','death','turn','play','intent',
-  'block','draw','reaction','tile','status','summon','relic','phase','affix','vanish','free-step','backstab','resonance','boss','afterimage']);
+  'block','draw','reaction','tile','status','summon','relic','phase','affix','vanish','free-step','backstab','resonance','boss','afterimage','charm','discard-charm']);
 
 /** Inspect the parsed wire tree before it reaches a recursive serializer or the combat resolver. */
 export function boundedTree(value:unknown):boolean {
@@ -60,11 +60,17 @@ export function validStart(value:unknown):value is CombatState {
 }
 
 export function validReplayShape(value:unknown):value is BattleReplay {
-  if(!record(value) || Object.keys(value).length!==7 || value.version!==1 || (value.rules!==REPLAY_RULES && value.rules!==LEGACY_RULES) || !bound(value.act,1,4) ||
+  if(!record(value) || Object.keys(value).length!==7 || value.version!==1 || (value.rules!==REPLAY_RULES && value.rules!==LEGACY_RULES && value.rules!==RESET_RULES) || !bound(value.act,1,4) ||
     !Array.isArray(value.actions) || value.actions.length>MAX_ACTIONS ||
     !Array.isArray(value.checks) || value.checks.length!==value.actions.length+1 || !value.checks.every(receipt) ||
     !record(value.final) || Object.keys(value.final).length!==3 || !receipt(value.final.digest) || !bound(value.final.turn,1,1_000_000) ||
     !['active','victory','defeat'].includes(String(value.final.outcome)) || !validStart(value.initial)) return false;
+  if (value.rules!==REPLAY_RULES) {
+    const initial=value.initial;
+    if ([initial,initial.turnStart?.position].some(s=>s && (s.belt!==undefined || s.charmEcho!==undefined)) ||
+      initial.log.some(e=>e.kind==='charm' || e.kind==='discard-charm') ||
+      value.actions.some(a=>record(a) && (a.kind==='charm' || a.kind==='discard-charm'))) return false;
+  }
   if (value.rules===LEGACY_RULES && (value.initial.turnStart || value.initial.turnResetUsed ||
     value.actions.some(a=>record(a) && a.kind==='reset'))) return false;
   return value.actions.every(validReplayInput);
@@ -74,6 +80,8 @@ export function validReplayInput(a:unknown):a is CombatInput {
   if(!isCombatInput(a)) return false;
   const keys=Object.keys(a);
   if(a.kind==='end' || a.kind==='reset') return keys.length===1;
+  if(a.kind==='discard-charm') return keys.length===3;
   if(Object.keys(a.pos).length!==2) return false;
+  if(a.kind==='charm') return keys.length===4;
   return a.kind==='step'?keys.length===2:keys.length===4 && a.index<HAND_CAP && identifier(a.cardId);
 }

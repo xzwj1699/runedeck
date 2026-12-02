@@ -98,7 +98,7 @@ test('bilingual catalog lookup, discovered entries and the achievement wall use 
   const toast = page.locator('.achievement-toast').filter({hasText:'第一步'});
   await expect(toast).toBeVisible();
   await page.locator('[data-open-codex]').click();
-  await expect(page.locator('[data-codex-results] .codex-count')).toContainText('300 项');
+  await expect(page.locator('[data-codex-results] .codex-count')).toContainText('325 项');
   await page.locator('[data-codex-category]').selectOption('reaction');
   const search=page.locator('[data-codex-search]');
   await search.fill('Melt');

@@ -168,8 +168,10 @@ export function playCard(state: CombatState, handIndex: number, pos: Pos): boole
   const logStart = state.log.length;
   chronoCard(state,card);
   resolveEffects(context, logStart);
-  if ((card.sigils.includes('ECHO') || card.resonance === 'colossus') && state.echoTurn !== state.turn) {
-    state.echoTurn = state.turn;
+  const nativeEcho=(card.sigils.includes('ECHO') || card.resonance==='colossus') && state.echoTurn!==state.turn;
+  if (nativeEcho || state.charmEcho) {
+    if(nativeEcho) state.echoTurn=state.turn;
+    delete state.charmEcho;
     resolveEffects({ ...context, scale: 0.6 }, logStart);
   }
   finishResonance(context);
