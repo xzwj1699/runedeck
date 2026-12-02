@@ -51,7 +51,7 @@ describe('legal three-act hero victories',()=>{
     expect(report.bossTurns).toBeGreaterThanOrEqual(report.bossFights);
     expect(report.bossOpeningKills).toBeLessThanOrEqual(report.bossWins);
     expect(report.rooms).toBe(36);
-    expect(report.lastFoes).toContain('astral-grandmaster');
+    expect(report.lastFoes.some(id => ['astral-grandmaster', 'chrono-maw'].includes(id))).toBe(true);
     expect(report.turns).toBeGreaterThan(0);
     expect(Object.values(report.cards).some(c=>c.plays>0)).toBe(true);
   },30000);

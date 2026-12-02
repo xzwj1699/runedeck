@@ -1,7 +1,11 @@
 import type { CombatState } from '../state';
 import type { BoardState, Pos, Unit } from '../../types';
 import { astralCard, astralCut, astralEnd, astralPhase, astralStart, laserTiles } from './astral';
+import { chronoStart } from './chrono';
+import { sovereignEnd, sovereignPhase, sovereignStart } from './sovereign';
 import { stoneStart } from './stone';
+import { chainStart } from './chain';
+import { loomEnd, loomStart } from './loom';
 import { twinEnd, twinStart } from './twin';
 
 interface BossHooks {
@@ -13,6 +17,10 @@ interface BossHooks {
 
 const rules:Record<string,BossHooks|undefined> = {
   'monolith-warden': {start:(state,boss)=>{if(state.turn===1) stoneStart(state,boss);}},
+  'chain-warden': {start:chainStart},
+  'voltaic-loom': {start:loomStart,end:loomEnd},
+  'chrono-maw': {start:chronoStart},
+  'rift-sovereign': {start:sovereignStart,end:sovereignEnd,phase:sovereignPhase},
   'twin-crucible': {start:twinStart,end:twinEnd},
   'astral-grandmaster': {start:astralStart,end:astralEnd,phase:astralPhase,card:astralCard},
 };

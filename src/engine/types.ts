@@ -40,7 +40,15 @@ export interface Unit {
   block: number;
   boss?: boolean;
   stoneOpenUntil?: number;
+  lockedRow?: number;
+  circuitNode?: Pos;
   interruptedTurn?: number;
+  timeRift?: Pos;
+  chronoBrokenTurn?: number;
+  riftAnchor?: Pos;
+  riftBudgetTurn?: number;
+  riftWounds?: number;
+  riftClaimTurn?: number;
   polarity?: 'FIRE' | 'FROST';
   seals?: Pos[];
   phase?: number;

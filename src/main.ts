@@ -12,7 +12,7 @@ import { heroes } from './engine/heroes';
 import type { HeroId } from './engine/cards/types';
 import { heroView } from './ui/heroView';
 import { sigilIds } from './engine/cards/sigils';
-import { createRun, enterRoom, finishBattle, takeReward, resolveEvent, rest, upgrade, forgeFuse, forgeImprint, forgeElevate, leaveRoom, type RunState } from './engine/run/runState';
+import { createRun, enterRoom, finishBattle, takeReward, claimKey, resolveEvent, rest, upgrade, forgeFuse, forgeImprint, forgeElevate, leaveRoom, type RunState } from './engine/run/runState';
 import { deserializeRun, importRun, serializeRun, shareRun } from './engine/run/serialization';
 import { purchase } from './engine/run/shop';
 import { createBattleControls } from './ui/battleControls';
@@ -49,6 +49,7 @@ let choosingHero = false;
 let chosenHero: HeroId = 'vanguard';
 let chosenSeed = '';
 let forge = defaultChoice();
+let riftReward:number|null=null;
 type Panel = 'draw' | 'discard' | 'deck' | 'share' | 'settings' | 'codex';
 let panel: Panel | null = null;
 
@@ -75,6 +76,7 @@ function afterAction(keepAim=false): void {
       journal.observe(run, lang);
     }
   }
+  riftReward=null;
   save(); render();
 }
 function overlay(): string {
@@ -101,7 +103,7 @@ function render(): void {
   else if (run.phase === 'combat' && run.combat) body = battleView(run.combat,run.act,lang);
   else {
     if (run.phase === 'forge' || run.phase === 'campfire') forge = roomChoice(run,forge);
-    body = roomView(run,lang,forge);
+    body = roomView(run,lang,forge,riftReward);
   }
   root.innerHTML = `<header class="mast"><div class="mast-inner"><button class="brand home-brand" data-home aria-label="${t('弈界牌阵 · 主界面','RuneDeck · Main menu')}">${icon('brand')}<span>弈界牌阵<small>RUNEDECK</small></span></button>
     <div class="header-actions"><button data-open-codex>${t('图鉴','Codex')}</button><button data-settings>${t('设置','Settings')}</button>${run ? `<button data-share>${t('分享','Share')}</button><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
@@ -154,6 +156,10 @@ root.addEventListener('change',e=>{
     return;
   }
   if (!(select instanceof HTMLSelectElement) || !run) return;
+  if('riftCard' in select.dataset){
+    riftReward=select.value==='skip'?null:Number(select.value);
+    render(); root.querySelector<HTMLElement>('[data-rift-card]')?.focus(); return;
+  }
   const input=select.dataset.forgeInput;
   if (input === 'sigil') {
     const sigil=sigilIds.find(id=>id===select.value);
@@ -221,6 +227,8 @@ root.addEventListener('click',e=>{
   }
   let changed=false;
   if (d.node) { changed=enterRoom(run,d.node); forge=defaultChoice(); }
+  else if (d.key==='red' || d.key==='blue' || d.key==='gold') changed=claimKey(run,d.key);
+  else if (d.ending==='rift' || d.ending==='standard') changed=takeReward(run,riftReward,d.ending==='rift');
   else if (d.reward!==undefined) changed=takeReward(run,d.reward==='skip'?null:Number(d.reward));
   else if (d.event!==undefined) changed=resolveEvent(run,Number(d.event));
   else if ('leave' in d) changed=leaveRoom(run);

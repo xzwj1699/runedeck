@@ -1,5 +1,6 @@
 import { stoneDirectMultiplier } from './combat/bosses/stone';
 import { twinDamageMultiplier } from './combat/bosses/twin';
+import { cappedRiftLoss } from './combat/bosses/riftLaw';
 import type { BoardState, CombatEvent, DamageType, Direction, Pos, Unit } from './types';
 
 export const WIDTH = 5;
@@ -65,7 +66,7 @@ export function damage(state: BoardState, unit: Unit, amount: number, pierce = f
   const shell = type === 'direct' ? stoneDirectMultiplier(state, unit) : 1;
   const incoming = Math.floor((amount + star) * shell * twinDamageMultiplier(state, unit, type) * (vulnerable ? 1.5 : 1));
   const blocked = pierce ? 0 : Math.min(unit.block, incoming);
-  const lost = Math.min(unit.hp, incoming - blocked);
+  const lost = cappedRiftLoss(state, unit, Math.min(unit.hp, incoming - blocked));
   unit.block -= blocked;
   unit.hp -= lost;
   state.log.push({ kind: 'damage', unitId: unit.id, amount: lost });

@@ -8,8 +8,10 @@ import { relicPool } from '../relics/catalog';
 import type { Unit } from '../types';
 import { dailyChallenge, difficulty, hasMutator, type DailyChallenge } from './challenges';
 import { chooseEvent, events } from './events';
-import { generateMap, type MapNode } from './mapGen';
+import { generateMap, riftKeys, type RiftKey, type MapNode } from './mapGen';
 import { generateShop, rewardPool, type Shop } from './shop';
+
+export type { RiftKey } from './mapGen';
 
 export type Phase = 'map' | 'combat' | 'reward' | 'event' | 'shop' | 'campfire' | 'forge' | 'treasure' | 'victory' | 'defeat';
 export interface Reward { gold: number; cards: Card[]; relic?: string }
@@ -37,6 +39,7 @@ export interface RunState {
   shop?: Shop;
   forgeUsed?: { fusion: boolean; imprint: boolean };
   mythicUsed?: boolean;
+  keys?: RiftKey[];
 }
 
 export interface ChallengeOptions { ascension?: number; daily?: string }
@@ -122,6 +125,7 @@ export function finishBattle(run: RunState): boolean {
   run.hp = getHero(battle).hp;
   delete run.combat;
   if (battle.outcome === 'defeat') { run.phase = 'defeat'; return true; }
+  if (run.act === 4) { run.phase = 'victory'; return true; }
   const rng = new PRNG(run.rng);
   const type = run.map.find(node => node.id === run.nodeId)!.type;
   const reward: Reward = {
@@ -142,14 +146,37 @@ function collectReward(run: RunState, reward: Reward): void {
   delete run.reward;
 }
 
-export function takeReward(run: RunState, index: number | null): boolean {
+export function canClaimKey(run: RunState, key: RiftKey): boolean {
+  if (run.act > 3 || run.keys?.includes(key)) return false;
+  if (key === 'gold') return run.phase === 'campfire';
+  if (key === 'blue') return run.phase === 'treasure' && !!run.reward?.relic;
+  return key === 'red' && run.phase === 'reward' && !!run.reward &&
+    run.map.some(node => node.id === run.nodeId && node.type === 'elite');
+}
+
+export function claimKey(run: RunState, key: RiftKey): boolean {
+  if (!canClaimKey(run, key)) return false;
+  run.keys = [...(run.keys ?? []), key];
+  if (key === 'red') return true;
+  if (key === 'blue' && run.reward) delete run.reward.relic;
+  return leaveRoom(run);
+}
+
+export function canEnterRift(run: RunState): boolean {
+  return run.act === 3 && run.phase === 'reward' && !!run.reward &&
+    run.map.some(node => node.id === run.nodeId && node.type === 'boss') &&
+    riftKeys.every(key => run.keys?.includes(key));
+}
+
+export function takeReward(run: RunState, index: number | null, openRift = false): boolean {
+  if (openRift && !canEnterRift(run)) return false;
   const reward = run.reward;
   if (run.phase !== 'reward' || !reward || (index !== null && (!Number.isInteger(index) || !reward.cards[index]))) return false;
   if (index !== null) run.deck.push(copyCard(reward.cards[index]));
   collectReward(run, reward);
   run.phase = 'map';
   if (run.map.find(node => node.id === run.nodeId)?.type === 'boss') {
-    if (run.act === 3) run.phase = 'victory';
+    if (run.act >= 3 && !openRift) run.phase = 'victory';
     else {
       run.act++;
       run.map = generateMap(run.seed, run.act);

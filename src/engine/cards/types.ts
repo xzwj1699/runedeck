@@ -49,6 +49,7 @@ export interface Card extends RangeSpec {
   refinement?: Refinement;
   mythic?: boolean;
   temporary?: boolean;
+  shardDue?: number;
   endTurnPenalty?: { hp?: number; energy?: number };
 }
 

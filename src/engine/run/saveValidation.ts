@@ -10,7 +10,7 @@ import { tileNames } from '../terrain';
 import { relicCatalog } from '../relics/catalog';
 import { dailyChallenge, validDailyDate } from './challenges';
 import { events } from './events';
-import { roomNames } from './mapGen';
+import { riftKeys, roomNames } from './mapGen';
 import type { RunState } from './runState';
 
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -34,9 +34,15 @@ const rangeFields = (value: Record<string, unknown>) =>
 
 export function isSavedCard(value: unknown): value is Card {
   if (!record(value) || !string(value.id) || !localized(value.name) || !localized(value.description)) return false;
+  const shard = value.id === 'time-shard';
+  if (shard && !(value.temporary === true && value.type === 'status' && value.rarity === 'common' &&
+      value.cost === 1 && value.hero === 'neutral' && value.targeting === 'SELF' && value.range === 'AROUND_HERO' &&
+      Array.isArray(value.effects) && !value.effects.length && Array.isArray(value.sigils) && !value.sigils.length &&
+      !value.fusedFrom && !value.upgraded && integer(value.shardDue) && value.shardDue >= 1)) return false;
+  if (!shard && value.shardDue !== undefined) return false;
   const hybrid = value.rarity === 'fused' && Array.isArray(value.fusedFrom);
   if (!optionalBoolean(value.mythic) || !optionalBoolean(value.temporary) ||
-      ((value.mythic || value.temporary || value.resonance || value.refinement) && !hybrid) ||
+      ((value.mythic || (value.temporary && !shard) || value.resonance || value.refinement) && !hybrid) ||
       (value.mythic && value.temporary) ||
       (value.resonance !== undefined && !option(value.resonance, Object.keys(resonanceCatalog))) ||
       (value.refinement !== undefined && !option(value.refinement,['discount','power']))) return false;
@@ -65,7 +71,12 @@ function unit(value: unknown): boolean {
     (value.affix === undefined || option(value.affix, Object.keys(affixes))) &&
     (value.ownerId === undefined || string(value.ownerId)) &&
     (value.stoneOpenUntil === undefined || integer(value.stoneOpenUntil)) &&
+    (value.lockedRow === undefined || between(value.lockedRow,0,2)) &&
+    (value.circuitNode === undefined || position(value.circuitNode)) &&
     (value.interruptedTurn === undefined || integer(value.interruptedTurn)) &&
+    (value.timeRift === undefined || position(value.timeRift)) &&
+    (value.riftAnchor === undefined || position(value.riftAnchor)) &&
+    [value.chronoBrokenTurn,value.riftBudgetTurn,value.riftWounds,value.riftClaimTurn].every(v=>v===undefined || integer(v)) &&
     (value.seals === undefined || (list(value.seals,position) && value.seals.length===2)) &&
     (value.polarity === undefined || option(value.polarity,['FIRE','FROST'])) &&
     (value.charge === undefined || integer(value.charge)) &&
@@ -103,12 +114,14 @@ function shop(value: unknown): boolean {
 
 export function isRunState(value: unknown): value is RunState {
   if (!record(value) || value.version !== 1 ||
-      (value.journalId !== undefined && (!integer(value.journalId) || value.journalId < 1)) || !between(value.ascension, 0, 10) || !option(value.hero, heroes) || !between(value.act, 1, 3) ||
+      (value.journalId !== undefined && (!integer(value.journalId) || value.journalId < 1)) || !between(value.ascension, 0, 10) || !option(value.hero, heroes) || !between(value.act, 1, 4) ||
       !integer(value.maxHp) || !between(value.hp, 0, value.maxHp) || !integer(value.gold) ||
       !optionalBoolean(value.mythicUsed) || !integer(value.seed) || !integer(value.rng) || !list(value.deck, permanentCard) || !value.deck.length ||
       !list(value.relics, id => string(id) && relicCatalog.has(id)) || !list(value.visited, string) || !list(value.map, node => record(node) &&
         string(node.id) && between(node.row, 0, 11) && between(node.lane, 0, 3) &&
         option(node.type, Object.keys(roomNames)) && list(node.next, string))) return false;
+  if (value.keys !== undefined && (!list(value.keys, k => option(k, riftKeys)) || new Set(value.keys).size !== value.keys.length)) return false;
+  if (value.act === 4 && (!Array.isArray(value.keys) || value.keys.length !== riftKeys.length)) return false;
   if (value.daily !== undefined) {
     const daily = value.daily;
     if (!record(daily) || typeof daily.date !== 'string' || !validDailyDate(daily.date) || value.ascension !== 0) return false;
@@ -121,6 +134,8 @@ export function isRunState(value: unknown): value is RunState {
       (value.reward !== undefined && !reward(value.reward)) ||
       (value.shop !== undefined && !shop(value.shop))) return false;
   const nodes = value.map.filter(record);
+  if (value.act === 4 && (nodes.length !== 1 || nodes[0].id !== 'a4r0l1' || nodes[0].type !== 'boss' ||
+    nodes[0].row !== 0 || nodes[0].lane !== 1 || !Array.isArray(nodes[0].next) || nodes[0].next.length !== 0)) return false;
   const ids = new Set(nodes.map(node => node.id));
   if (!nodes.length || ids.size !== nodes.length || (value.nodeId !== null && !ids.has(value.nodeId)) ||
       nodes.some(node => !list(node.next, id => ids.has(id)))) return false;

@@ -159,8 +159,9 @@ export function imprintDeck(deck: Card[], index: number, sigil: SigilId): Card |
 
 /** Prefer the original square, then the nearest eligible catalyst aim in board reading order. */
 export function adaptCatalyst(state: BoardState, hero: Unit, targetPos: Pos, rule: TargetRule,
-  spec: RangeSpec = { range:'GLOBAL' }): Pos | undefined {
-  const choices=legalCardTargets(state,hero,{...spec,targeting:rule});
+  spec: RangeSpec = { range:'GLOBAL' }, allowed?: (pos:Pos)=>boolean): Pos | undefined {
+  const candidates=legalCardTargets(state,hero,{...spec,targeting:rule});
+  const choices=allowed ? candidates.filter(allowed) : candidates;
   const original=choices.find(pos=>samePos(pos,targetPos));
   if(original) return original;
   return choices.sort((a,b)=>manhattan(a,targetPos)-manhattan(b,targetPos) || a.y-b.y || a.x-b.x)[0];

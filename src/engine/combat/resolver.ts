@@ -1,5 +1,7 @@
+import { chronoCard, expireShards } from './bosses/chrono';
 import { afterBossCard, checkLaser, finishBossTurn, trackLaser } from './bosses/rules';
 import { pulseConstructs, summonConstruct } from './constructs';
+import { chainAllowsAim, chainAllowsCrossing } from './bosses/chain';
 import { afterMove, afterPull, afterSummon, beginResonance, elementalContact, finishResonance, resonantHit, resonantPush, type ResonantContext } from './resonanceEffects';
 import { detonateConstruct } from './constructImpact';
 import { intentTiles } from './enemies/intentGeometry';
@@ -23,7 +25,11 @@ export function cardEnergyCost(state: CombatState, card: Card): number {
 export function validTargets(state: CombatState, handIndex: number): Pos[] {
   const card = state.hand[handIndex];
   if (!card || state.outcome !== 'active' || state.energy < cardEnergyCost(state, card)) return [];
-  return legalCardTargets(state,getHero(state),card);
+  const hero=getHero(state);
+  const targets=legalCardTargets(state,hero,card);
+  if (!state.units.some(u=>u.lockedRow!==undefined && u.hp>0)) return targets;
+  const baseEffects=card.effects.filter(step=>!step.targeting);
+  return targets.filter(pos=>chainAllowsAim(state,hero,pos,baseEffects));
 }
 
 interface EffectContext extends ResonantContext {
@@ -90,7 +96,7 @@ const effects: Record<EffectStep['kind'], EffectHandler> = {
     hero.block += amount;
     state.log.push({ kind: 'block', unitId: hero.id, amount });
   },
-  MOVE: ctx => { if (moveUnit(ctx.state, ctx.hero, ctx.pos)) afterMove(ctx); },
+  MOVE: ctx => { if (chainAllowsCrossing(ctx.state,ctx.hero.pos,ctx.pos) && moveUnit(ctx.state, ctx.hero, ctx.pos)) afterMove(ctx); },
   PUSH: (ctx, effect) => {
     if (ctx.target) resonantPush(ctx, ctx.target, effect.amount + Number(ctx.card.sigils.includes('FORCE')), effect.domino);
   },
@@ -100,7 +106,7 @@ const effects: Record<EffectStep['kind'], EffectHandler> = {
     pull(ctx.state, ctx.target, ctx.hero.pos, effect.amount);
     afterPull(ctx, ctx.target, previous);
   },
-  SWAP: ({ state, hero, target }) => { if (target) swap(state, hero, target); },
+  SWAP: ({ state, hero, target }) => { if (target && chainAllowsCrossing(state,hero.pos,target.pos,target)) swap(state, hero, target); },
   GAIN_ENERGY: ({ state }, effect) => { state.energy += effect.amount; },
   DRAW: ({ state }, effect) => { drawCards(state, effect.amount); },
 };
@@ -124,7 +130,9 @@ function resolveEffects(context: EffectContext, logStart: number): void {
         catalyst = { ...context, geometry, materialTarget:catalystRule };
       } else {
         const origin = lock && context.target ? context.target.pos : context.pos;
-        const pos = adaptCatalyst(context.state, context.hero, origin, catalystRule, geometry);
+        const catalystSteps=context.card.effects.filter(e=>e.targeting===catalystRule);
+        const pos = adaptCatalyst(context.state, context.hero, origin, catalystRule, geometry,
+          p=>chainAllowsAim(context.state,context.hero,p,catalystSteps));
         catalyst = pos ? { ...context, geometry, materialTarget:catalystRule, pos: { ...pos }, target: unitAt(context.state, pos) } : undefined;
       }
     }
@@ -144,6 +152,7 @@ export function playCard(state: CombatState, handIndex: number, pos: Pos): boole
   state.energy -= spent;
   state.log.push({ kind: 'play', unitId: context.hero.id, detail: card.id, to: { ...pos } });
   const logStart = state.log.length;
+  chronoCard(state,card);
   resolveEffects(context, logStart);
   if ((card.sigils.includes('ECHO') || card.resonance === 'colossus') && state.echoTurn !== state.turn) {
     state.echoTurn = state.turn;
@@ -170,6 +179,8 @@ export function endTurn(state: CombatState, observeIntent?: IntentObserver): voi
   if (state.outcome !== 'active') return;
   const hero = getHero(state);
   const start = state.log.length;
+  expireShards(state);
+  if (hero.hp <= 0) { refreshOutcome(state); return; }
   triggerRelics(state, 'onTurnEnd');
   state.playerAction = true;
   pulseConstructs(state);

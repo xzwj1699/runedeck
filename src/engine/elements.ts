@@ -1,4 +1,5 @@
 import { twinReaction } from './combat/bosses/twin';
+import { loomPaint } from './combat/bosses/loom';
 import { damage, inBounds, push, samePos, toward, unitAt, WIDTH } from './grid';
 import { addStatus, enterTerrain, neighbors, setTerrain, tileAt } from './terrain';
 import type { BoardState, Pos, Reaction, Text, Tile, Unit } from './types';
@@ -104,6 +105,7 @@ export function paintTile(state: BoardState, pos: Pos, tile: Tile, shockPower = 
   const reaction = isElement(tile) ? paintReaction(old, tile, target) : undefined;
   const surface = reaction === 'MELT' && tile === 'FROST' ? 'NORMAL' : tile;
   setTerrain(state, pos, surface);
+  loomPaint(state,pos,tile);
   if (reaction) {
     state.log.push({ kind: 'reaction', detail: reaction, to: { ...pos }, unitId: target?.id });
     twinReaction(state, target, tile, reaction);

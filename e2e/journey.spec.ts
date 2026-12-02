@@ -191,18 +191,18 @@ test('event choice resolves its displayed risk and reward once and advances the 
   await fits(page);
 });
 
-function beforeGrandmasterFinisher() {
+function beforeActThreeFinisher() {
   const run = createRun(2654393344,'elementalist');
   let plays = 0;
   for (let step = 0; step < 1500; step++) {
     const action = nextBotAction(run,plays);
     const battle = run.combat;
-    if (run.act === 3 && battle && action.kind === 'play' &&
-        battle.units.some(u=>u.templateId==='astral-grandmaster' && u.hp>0)) {
+    const boss = battle?.units.find(u => u.boss && u.hp > 0);
+    if (run.act === 3 && battle && boss && action.kind === 'play') {
       let winsBattle = false;
       const preview = previewCardPlay(battle,action.index,action.pos,next => { winsBattle = next.outcome==='victory'; });
-      if (winsBattle && preview?.units.some(u=>u.id==='astral-grandmaster' && u.lethal)) {
-        return { run, battle, action };
+      if (winsBattle && preview?.units.some(u=>u.id===boss.id && u.lethal)) {
+        return { run, battle, action, boss };
       }
     }
     if (!applyBotAction(run,action)) break;
@@ -213,11 +213,11 @@ function beforeGrandmasterFinisher() {
 }
 
 test('a keyboard finisher defeats the Act III boss, records a victory and unlocks A1 for its hero only', async ({page}) => {
-  const {run,battle,action} = beforeGrandmasterFinisher();
+  const {run,battle,action,boss} = beforeActThreeFinisher();
   expect(run.visited).toHaveLength(36);
   await page.goto('/');
   await restore(page,shareRun(run));
-  await expect(page.locator('.enemy-row[data-inspect="astral-grandmaster"]')).toContainText('星穹织弈者');
+  await expect(page.locator(`.enemy-row[data-inspect="${boss.id}"]`)).toContainText(boss.name.zh);
   const target = validTargets(battle,action.index).findIndex(p=>p.x===action.pos.x && p.y===action.pos.y);
   expect(target).toBeGreaterThanOrEqual(0);
   await page.keyboard.press(String(action.index+1));

@@ -92,5 +92,10 @@ export function intentDescription(state: BoardState, enemy: Unit): Text {
     .replaceAll('{dir}', facing[intent.direction][lang]).replaceAll('{range}', String(intent.range))
     .replaceAll('{power}', String(attackPower(state, enemy, intent))).replaceAll('{amount}', String(intent.amount))
     .replaceAll('{tile}', tileNames[intent.tile ?? 'FIRE'][lang]);
+  if (enemy.templateId==='chain-warden' && intent.kind==='line') {
+    const n=enemy.phase===2?2:1;
+    return {zh:render('zh')+` 将命中的单位拉近最多 ${n} 格，止于身前。`,
+      en:render('en')+` Pull the struck unit up to ${n} tiles, stopping adjacent.`};
+  }
   return { zh: render('zh'), en: render('en') };
 }

@@ -40,3 +40,5 @@
 .hall-cards p,.hall-cards small {font-size:11px;line-height:1.6}
 .journal-tools {display:flex;align-items:center;gap:5px}
 .journal-tools [data-book-lang] {font:11px system-ui;padding:4px 6px}
+.rift-badge {display:inline-flex;align-items:center;gap:7px;margin:8px 0 0;padding:4px 8px;border:1px solid #8b794d;background:#343124;border-radius:3px;font-size:12px}
+.rift-badge small {color:#d5c79d}

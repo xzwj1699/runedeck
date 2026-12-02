@@ -1,5 +1,7 @@
 import { toward } from '../../board';
 import type { Pos, Unit } from '../../types';
+import { alternateBosses } from './alternates';
+import { riftBosses } from './riftBosses';
 import { bosses } from './bosses';
 import { crucible } from './crucible';
 import { gallery } from './gallery';
@@ -7,7 +9,7 @@ import type { EnemyDef, Rank } from './library';
 import { sanctum } from './sanctum';
 export type { EnemyDef, Rank } from './library';
 
-export const enemies: EnemyDef[] = [...gallery, ...crucible, ...sanctum, ...bosses];
+export const enemies: EnemyDef[] = [...gallery, ...crucible, ...sanctum, ...bosses, ...alternateBosses, ...riftBosses];
 export const enemyCatalog = new Map(enemies.map(enemy => [enemy.id, enemy]));
 
 export function enemyPool(act: number, rank: Rank): EnemyDef[] {

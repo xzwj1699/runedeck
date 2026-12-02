@@ -1,6 +1,9 @@
 import { PRNG } from '../prng';
 import type { Text } from '../types';
 
+export const riftKeys = ['red', 'blue', 'gold'] as const;
+export type RiftKey = typeof riftKeys[number];
+
 export type RoomType = 'battle' | 'elite' | 'event' | 'shop' | 'campfire' | 'forge' | 'treasure' | 'boss';
 export interface MapNode {
   id: string;
@@ -21,6 +24,7 @@ export const actNames: Text[] = [
   { zh: '碎石回廊', en: 'The Shattered Gallery' },
   { zh: '元素熔炉', en: 'The Elemental Crucible' },
   { zh: '星穹圣殿', en: 'The Astral Sanctum' },
+  { zh: '弈界本源', en: 'Origin of the Rift' },
 ];
 
 const layout: RoomType[][] = [
@@ -40,6 +44,7 @@ const layout: RoomType[][] = [
 
 /** The center start fans into four lanes. Each lane retains its own backbone to the boss. */
 export function generateMap(seed: number, act: number): MapNode[] {
+  if (act === 4) return [{ id: 'a4r0l1', row: 0, lane: 1, type: 'boss', next: [] }];
   const rng = new PRNG(seed ^ Math.imul(act, 0x9e3779b1));
   const rows = layout.map((types, row) => rng.shuffle([...types]).map((type, i): MapNode => {
     const lane = types.length === 1 ? 1 : i;

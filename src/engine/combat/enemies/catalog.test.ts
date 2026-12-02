@@ -8,15 +8,15 @@ import { enemies, enemyPool, makeEnemy, prepareEnemyIntent } from './catalog';
 import { executeIntent, intentDescription, intentTiles } from './intents';
 
 describe('bestiary', () => {
-  it('assigns 10 regular foes, 3 differently affixed elites and one two-phase boss to each chapter', () => {
+  it('assigns 10 regular foes, 3 differently affixed elites and two distinct two-phase bosses to each chapter', () => {
     expect(new Set(enemies.map(def => def.id)).size).toBe(enemies.length);
     for (const act of [1,2,3]) {
       expect(enemyPool(act,'normal')).toHaveLength(10);
       const elites = enemyPool(act,'elite');
       expect(elites).toHaveLength(3);
       expect(new Set(elites.map(elite => elite.affix))).toEqual(new Set(['armored','volatile','barbed']));
-      expect(enemyPool(act,'boss')).toHaveLength(1);
-      expect(enemyPool(act,'boss')[0].phaseTwo!.length).toBeGreaterThan(1);
+      expect(enemyPool(act,'boss')).toHaveLength(2);
+      expect(enemyPool(act,'boss').every(b => (b.phaseTwo?.length ?? 0) > 1)).toBe(true);
     }
   });
 
@@ -68,6 +68,10 @@ describe('bestiary', () => {
       enemy.hp = Math.ceil(enemy.maxHp / 2) + 3;
       const state = createCombat(7, { enemies: [enemy], deck: [vanguardCards[0], vanguardCards[0]] });
       const boss = state.units[1];
+      // Isolate the HP threshold after the opening wards. Individual boss suites exercise those wards.
+      state.turn = 3;
+      boss.block = 0;
+      state.hand = [vanguardCards[0],vanguardCards[0]];
       getHero(state).pos = { x: boss.pos.x - 1, y: boss.pos.y };
       expect(boss.phase).toBe(1);
       expect(playCard(state, 0, boss.pos)).toBe(true);

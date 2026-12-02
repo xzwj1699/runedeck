@@ -1,3 +1,4 @@
+import { keyRing, riftMap } from './riftView';
 import { mutators } from '../engine/run/challenges';
 import { actNames, roomNames, type MapNode } from '../engine/run/mapGen';
 import { availableNodes, type RunState } from '../engine/run/runState';
@@ -11,7 +12,7 @@ export function runBar(run: RunState,lang: Lang): string {
   const hero = run.combat?.units.find(u => u.kind === 'hero');
   const daily=run.daily;
   const challenge=daily ? `<details class="run-challenge"><summary>${t('每日','Daily')} · ${escape(daily.date)}</summary><ul>${daily.mutators.map(id=>`<li><b>${escape(mutators[id].name[lang])}</b> · ${escape(mutators[id].description[lang])}</li>`).join('')}</ul></details>` : run.ascension ? `<span>${t('进阶','Ascension')} ${run.ascension}</span>` : '';
-  return `<div class="run-bar">${challenge}<span>${icon('heart')} ${hero?.hp ?? run.hp} / ${run.maxHp}</span><span>◈ ${run.gold} ${t('金币','gold')}</span><details class="relic-bar"><summary>${icon('rune')} ${t('遗物','Relics')} · ${run.relics.length}</summary><ul>${run.relics.map(id => {
+  return `<div class="run-bar">${challenge}<span>${icon('heart')} ${hero?.hp ?? run.hp} / ${run.maxHp}</span><span>◈ ${run.gold} ${t('金币','gold')}</span>${keyRing(run,lang)}<details class="relic-bar"><summary>${icon('rune')} ${t('遗物','Relics')} · ${run.relics.length}</summary><ul>${run.relics.map(id => {
     const relic = relicCatalog.get(id);
     return relic ? `<li><b>${escape(relic.name[lang])}</b> ${escape(relic.description[lang])}</li>` : '';
   }).join('')}</ul></details></div>`;
@@ -21,6 +22,7 @@ export function roomLabel(type:MapNode['type'],act:number,lang:Lang):string {
   return type==='forge' && act>=2 ? tr(lang)('远古熔炉','Ancient Forge') : roomNames[type][lang];
 }
 export function mapView(run: RunState,lang: Lang): string {
+  if(run.act===4) return riftMap(run,lang);
   const t = tr(lang);
   const available = new Set(availableNodes(run).map(n => n.id));
   const nodes = new Map(run.map.map(n => [n.id,n]));

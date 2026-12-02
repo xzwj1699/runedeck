@@ -44,7 +44,7 @@ it('enters and restores each stage boss with its own template and live telegraph
     entrance.type = 'boss';
     expect(enterRoom(run, entrance.id)).toBe(true);
     const boss = run.combat!.units.find(unit => unit.boss)!;
-    expect(boss.templateId).toBe(enemyPool(act, 'boss')[0].id);
+    expect(enemyPool(act, 'boss').map(b => b.id)).toContain(boss.templateId);
     expect(boss.intent).toBeDefined();
     expect(deserializeRun(serializeRun(run))).toEqual(run);
   }

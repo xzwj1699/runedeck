@@ -18,11 +18,11 @@ describe('expedition journal and challenge setup',()=>{
     expect(en).toContain('Reactions · Undiscovered');
     expect(en).toContain('data-codex-results');
   });
-  it('renders all twenty achievements and an empty ledger with a localized explanation',()=>{
+  it('renders all twenty-one achievements and an empty ledger with a localized explanation',()=>{
     const profile=createProfile();
     profile.achievements.push(achievements[0].id);
-    expect(codexView(profile,'en','achievements').match(/data-achievement=/g)).toHaveLength(20);
-    expect(codexView(profile,'zh','achievements')).toContain('1 / 20');
+    expect(codexView(profile,'en','achievements').match(/data-achievement=/g)).toHaveLength(21);
+    expect(codexView(profile,'zh','achievements')).toContain('1 / 21');
     expect(codexView(profile,'en','daily')).toContain('best score');
     expect(codexView(profile,'zh','history')).toContain('战绩');
   });

@@ -1,7 +1,7 @@
 import { stoneQuake } from '../bosses/stone';
 import type { SigilId } from '../../cards/types';
 import { paintTile, setTerrain, tileAt } from '../../elements';
-import { damage, moveUnit, push, samePos, toward, unitAt, WIDTH } from '../../grid';
+import { damage, moveUnit, pull, push, samePos, toward, unitAt, WIDTH } from '../../grid';
 import type { Intent, Pos, Tile, Unit } from '../../types';
 import type { CombatState } from '../state';
 import { attackPower, barbDamage, cells, intentTiles } from './intentGeometry';
@@ -24,6 +24,14 @@ const lineAttack: Execute = (state, enemy, intent, tiles) => {
     const target = unitAt(state, pos);
     if (target) {
       strike(state, enemy, intent, target);
+      if (enemy.hp>0 && target.hp>0 && enemy.templateId==='chain-warden' && intent.kind==='line') {
+        const distance=Math.abs(target.pos.x-enemy.pos.x)+Math.abs(target.pos.y-enemy.pos.y);
+        const length=Math.min(distance-1,enemy.phase===2?2:1);
+        if (length>0) {
+          state.log.push({kind:'boss',detail:'chain-hook',unitId:enemy.id,targetId:target.id,to:{...target.pos}});
+          pull(state,target,enemy.pos,length);
+        }
+      }
       if (intent.kind === 'push' && enemy.hp > 0) push(state, target, intent.direction, 1);
       return;
     }

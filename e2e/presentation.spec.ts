@@ -107,7 +107,7 @@ test('bilingual catalog lookup, discovered entries and the achievement wall use 
   await search.fill('玄铁护腕');
   await expect(page.locator('[data-entry] summary')).toContainText('已发现');
   await page.locator('[data-codex-tab=achievements]').click();
-  await expect(page.locator('[data-achievement]')).toHaveCount(20);
+  await expect(page.locator('[data-achievement]')).toHaveCount(21);
   await expect(page.locator('[data-achievement=trailhead]')).toContainText('已解锁');
   await page.keyboard.press('Escape');
   await page.locator('[data-lang]').click();

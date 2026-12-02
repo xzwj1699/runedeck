@@ -28,13 +28,13 @@ function completed(profile: Profile, run: RunState, won: boolean): void {
 
 describe('progress journal', () => {
   it('indexes the complete bilingual catalogs and normalizes multi-word queries and category filters', () => {
-    expect(codexEntries).toHaveLength(259);
-    expect(new Set(codexEntries.map(e=>e.key)).size).toBe(259);
+    expect(codexEntries).toHaveLength(263);
+    expect(new Set(codexEntries.map(e=>e.key)).size).toBe(263);
     expect(searchCodex('','card')).toHaveLength(120);
     expect(searchCodex('','relic')).toHaveLength(66);
     expect(searchCodex('','sigil')).toHaveLength(12);
     expect(searchCodex('','reaction')).toHaveLength(5);
-    expect(searchCodex('','enemy')).toHaveLength(42);
+    expect(searchCodex('','enemy')).toHaveLength(46);
     expect(searchCodex(' ｍＥＬＴ ','reaction').map(e=>e.id)).toEqual(['MELT']);
     expect(searchCodex('易伤','reaction').map(e=>e.id)).toContain('SUPERCONDUCT');
     expect(searchCodex('Vanguard Strike','card').map(e=>e.id)).toContain('strike');
@@ -122,7 +122,7 @@ describe('progress journal', () => {
     }
   });
 
-  it('covers all 20 achievement predicates across combat events, deck building, exploration and completion', () => {
+  it('covers all 21 achievement predicates across combat events, deck building, exploration and completion', () => {
     const profile=createProfile(), run=encounter(), battle=run.combat!;
     expect(observeRun(createProfile(),createRun(101))).toEqual([]);
     run.deck[0]=fuseCards(vanguardCards[0],vanguardCards[1]);
@@ -144,7 +144,10 @@ describe('progress journal', () => {
     completed(profile,run,true);
     for(const hero of heroes) completed(profile,createRun(1,hero.id,{ascension:10}),true);
     completed(profile,createRun(0,heroCatalog.vanguard.id,{daily:'20261202'}),true);
-    expect(achievements).toHaveLength(20);
+    const trueEnding=createRun(71);
+    trueEnding.act=4;trueEnding.phase='victory';
+    observeRun(profile,trueEnding);
+    expect(achievements).toHaveLength(21);
     expect(new Set(profile.achievements)).toEqual(new Set(achievements.map(rule=>rule.id)));
     expect(readProfile(writeProfile(profile)).achievements).toEqual(profile.achievements);
   });

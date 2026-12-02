@@ -1,4 +1,5 @@
 import { checkLaser, trackLaser } from './bosses/rules';
+import { chainAllowsCrossing } from './bosses/chain';
 import { moveSurcharge, neighbors, tileAt } from '../elements';
 import { moveUnit, samePos, unitAt } from '../grid';
 import { processRelicEvents } from '../relics/hooks';
@@ -14,7 +15,8 @@ export function freeStepCost(state: CombatState): number {
 
 export function freeStepTargets(state: CombatState): Pos[] {
   if (state.outcome !== 'active' || state.freeSteps <= 0 || state.energy < freeStepCost(state)) return [];
-  return neighbors(getHero(state).pos).filter(pos => !unitAt(state, pos));
+  const from=getHero(state).pos;
+  return neighbors(from).filter(pos => !unitAt(state,pos) && chainAllowsCrossing(state,from,pos));
 }
 
 /** A player action consumes its allowance even when landing on a lethal trap or bouncing from a chasm. */

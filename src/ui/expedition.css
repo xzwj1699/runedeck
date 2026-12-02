@@ -112,3 +112,21 @@ textarea {width:100%;margin:10px 0;resize:vertical;overflow-wrap:anywhere}
 .forge-refines button {display:grid;gap:2px;flex:1}
 .forge-refines button[aria-pressed=true] {border-color:var(--gold);background:#3c3829;color:#f1d59e}
 .forge-inputs select {max-width:100%;min-width:0;width:100%}
+.key-ring summary,.key-ring li {display:flex;align-items:center;gap:4px}
+.key-ring summary {cursor:pointer;list-style:none;color:var(--gold)}
+.key-icon {width:16px;height:16px;flex:none}
+.key-icon.red {color:#ed9a8d}.key-icon.blue {color:#88bedb}.key-icon.gold {color:#ebca77}
+.key-ring i {line-height:0;filter:grayscale(1);opacity:.48}
+.key-ring .owned {filter:none;opacity:1}
+.key-ring>div {position:absolute;top:100%;left:0;width:min(295px,100%);padding:12px;z-index:6;background:#292e25;border:1px solid #78775d;border-radius:4px}
+.key-ring p,.key-ring li small {line-height:1.5}.key-ring ul {list-style:none;padding:0;margin:8px 0 0}
+.key-ring li {align-items:flex-start;gap:7px;margin-top:6px}.key-ring li small {display:block;color:var(--faint)}
+.key-choice {display:inline-flex;gap:9px;align-items:center;text-align:left;max-width:100%}
+.key-choice .key-icon {width:23px;height:23px}.key-choice small,.rift-reward-preview small {display:block;color:var(--faint);line-height:1.5}
+.rift-gate,.rift-map {min-width:0;border:1px solid #858055;background:radial-gradient(ellipse at top left,#38382a,#242a24 70%);border-radius:5px;padding:14px}
+.rift-gate {display:grid;gap:10px}.rift-gate label {display:grid;gap:4px;max-width:360px;font-size:13px}.rift-gate select {width:100%;min-width:0}
+.rift-routes {display:flex;flex-wrap:wrap;gap:8px}.rift-routes .primary {margin:0}
+.rift-reward-preview {display:grid;grid-template-columns:64px 1fr;gap:3px 8px;align-items:center}.rift-reward-preview .card-art {grid-row:span 3;height:42px}
+.rift-reward-preview .range-badge {justify-self:start}
+.rift-map {display:grid;place-items:center;text-align:center;gap:14px;padding:30px 18px}.rift-map p {line-height:1.7;color:var(--faint);max-width:36em}.rift-map .primary {margin:0}
+.ending-seal,.rift-badge {color:#eed5a0}

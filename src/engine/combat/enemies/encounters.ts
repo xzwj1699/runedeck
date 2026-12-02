@@ -19,6 +19,10 @@ const sanctum: Tile[] = [
 ];
 
 export function createEncounter(rng: PRNG, act: number, row: number, rank: EncounterRank): Encounter {
+  if (act === 4) {
+    if (rank !== 'boss') throw new RangeError('The rift contains only its Sovereign');
+    return { tiles: [...sanctum], enemies: [makeEnemy(enemyPool(4, 'boss')[0], { x: 3, y: 1 })] };
+  }
   const blueprint = [galleryTiles, crucible, sanctum][act - 1];
   const tiles = rng.chance(0.5) ? [...blueprint] : [...blueprint.slice(10), ...blueprint.slice(5,10), ...blueprint.slice(0,5)];
   // Rotate the opening approach: the first foe can start on ice, copper or neutral stone.
@@ -31,7 +35,7 @@ export function createEncounter(rng: PRNG, act: number, row: number, rank: Encou
   const flankRow = rng.chance(.5) ? 0 : 2;
   if (rank === 'boss') {
     // Offset the boss from its escort so one free step cannot simply sidestep both lanes.
-    const boss = makeEnemy(enemyPool(act, 'boss')[0], center);
+    const boss = makeEnemy(rng.pick(enemyPool(act, 'boss')), center);
     const flank = { x: 1, y: flankRow };
     const escort = makeEnemy(rng.pick(enemyPool(act, 'elite')), flank);
     const enemies = [boss, escort];

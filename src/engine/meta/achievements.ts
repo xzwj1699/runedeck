@@ -31,6 +31,8 @@ export const achievements: Rule[] = [
   rule('kiln','熔炉访客','Into the Crucible','进入第二幕。','Reach Act II.',r=>r.act>=2),
   rule('sanctum','圣殿访客','At the Sanctum','进入第三幕。','Reach Act III.',r=>r.act>=3),
   rule('victory','破局','Checkmate','击败第三幕首领并完成远征。','Finish a victorious three-act expedition.',r=>r.phase==='victory'),
+  rule('riftfall','裂隙归寂','Riftfall','击败隐藏第四幕的裂隙主宰，达成真结局。','Defeat the Rift Sovereign in the hidden fourth act and reach the true ending.',
+    r=>r.phase==='victory' && r.act===4),
   rule('trinity','三途同归','Three Paths','使用三个职业各完成一次胜利远征。','Win an expedition with each hero.',
     (_,p)=>new Set(p.history.filter(h=>h.outcome==='victory').map(h=>h.hero)).size>=3),
   rule('daily-laurel','当日桂冠','Daily Laurel','赢得一场每日挑战。','Win a daily challenge.',r=>!!r.daily && r.phase==='victory'),

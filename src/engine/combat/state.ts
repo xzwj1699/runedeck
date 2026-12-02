@@ -53,7 +53,15 @@ export function getHero(state: BoardState): Unit {
 }
 
 function copyUnit(unit: Unit): Unit {
-  return { ...unit, ...(unit.seals && {seals:unit.seals.map(p=>({...p}))}), pos: { ...unit.pos }, ...(unit.status && { status: { ...unit.status } }), ...(unit.intent && { intent: { ...unit.intent } }) };
+  return {
+    ...unit, pos: { ...unit.pos },
+    ...(unit.timeRift && { timeRift: { ...unit.timeRift } }),
+    ...(unit.riftAnchor && { riftAnchor: { ...unit.riftAnchor } }),
+    ...(unit.circuitNode && { circuitNode: { ...unit.circuitNode } }),
+    ...(unit.seals && { seals: unit.seals.map(p => ({ ...p })) }),
+    ...(unit.status && { status: { ...unit.status } }),
+    ...(unit.intent && { intent: { ...unit.intent } }),
+  };
 }
 
 /** Cards, localized labels, and past log entries are immutable during combat. */

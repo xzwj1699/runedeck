@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: Milestone 15
+- **Next Milestone**: Milestone 16
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -22,7 +22,7 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 13**: 战术 AI、A0 与高阶调优、混沌与生产 Chrome 回归
 
 - [x] **Milestone 14** 三大首领棋盘破局
-- [ ] **Milestone 15** 双首领池、三枚秘钥与隐藏终局
+- [x] **Milestone 15** 双首领池、三枚秘钥与隐藏终局
 - [ ] **Milestone 16** 首领演出、AI 与生产验收
 
 ## Changelog & Metrics
@@ -167,3 +167,10 @@ A0 从 2,252 次主动步移增至 4,309 次，背刺命中从 183 次增至 412
 - `npm run typecheck`（含纯 ECMAScript 引擎）、`npm test`、`npm run build` 通过。55 个 Vitest 文件共 602 项，包括 9 项岩壳、22 项炉核、14 项星轨专项。5,000 个回合独立重放匹配，包括 10,688 次出牌、3,238 次步移与 153 次背刺。
 - `npm run bench:balance` 完成 A0 150 局、A5/A10 各 30 局。整局胜场为 147、27、12，各种行动护栏触发 0 次。A0 共 1,886 战、446 次首领胜利；元素织者有 9 次首回合结束首领战，作为 M16 破局与难度验收的基线。
 - `npm run test:e2e` 在生产构建和 Google Chrome 上通过桌面、390px 触屏共 34 项，包含从真实第三幕战局按键斩杀、记录胜利和解锁进阶的流程。
+
+## Milestone 15 · 双首领池与弈界本源
+
+- M14 提交为 `0e52fe4`。前三幕各有两位首领，由远征 PRNG 抽取；活跃战斗连同首领、护盾额度、节点和碎片期限完整保存。铁链典狱长可断锚眩晕，雷霆织机开场铺满 15 格铜网，可用冰火断路；时砂吞噬者公开两拍连招，碎片可拆除，传奇或推入裂隙可破盾反噬。
+- 红钥额外领取；蓝钥以宝箱遗物换取并保留金币；金钥消耗营地服务。第三幕领奖时可自选普通结局或打开第四幕。裂隙主宰的双阶段承伤额度覆盖所有伤害来源，前两回合有公开血线。步移占锚点可破盾并取消星盘移位，击败后直接解锁「裂隙归寂」并记录第四幕战史。
+- 双重类型检查、61 个 Vitest 文件共 651 项、生产构建通过。路线测试穷举 100 个种子的连通分支，固定种子 2654393344 的元素织者完整走过 37 个房间并达成真结局。覆盖三种取钥代价、旧档、RD1、普通结局和真结局持久化。
+- 平衡脚本通过。A0 150 局共有 1,908 战、4,560 回合、448 场首领战胜利；整局胜场分别为 A0 148/150、A5 30/30、A10 14/30，护栏触发为 0。生产 Chrome 的桌面与 390px 触屏回归 34/34 通过。

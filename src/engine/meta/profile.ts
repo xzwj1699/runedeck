@@ -79,7 +79,13 @@ function recordCompletion(profile: Profile, run: RunState): void {
   const level = run.ascension ?? 0;
   const date = run.daily?.date;
   const id = [run.hero,run.seed,level,date ?? 'standard',run.journalId ?? 'legacy'].join('/');
-  if (profile.history.some(entry=>entry.id===id)) return;
+  const previous=profile.history.findIndex(entry=>entry.id===id);
+  if(previous>=0){
+    const recorded=profile.history[previous];
+    if(run.phase!=='victory' || run.act!==4 || (recorded.act===4 && recorded.outcome==='victory')) return;
+    // A reopened branch can improve the same attempt to the true ending.
+    profile.history.splice(previous,1);
+  }
   const row: HistoryEntry = {
     id, hero:run.hero, seed:run.seed, act:run.act, rooms:run.visited.length, ascension:level,
     outcome:run.phase, ...(date && { dailyDate:date }),
@@ -116,7 +122,7 @@ const heroIds = heroes.map(h=>String(h.id));
 const knownAchievements = new Set(achievements.map(a=>a.id));
 function historyRow(value: unknown): boolean {
   return record(value) && typeof value.id==='string' && heroIds.includes(String(value.hero)) &&
-    integer(value.seed) && integer(value.act) && value.act>=1 && value.act<=3 &&
+    integer(value.seed) && integer(value.act) && value.act>=1 && value.act<=4 &&
     integer(value.rooms) && integer(value.score) && levels(value.ascension) &&
     (value.outcome==='victory' || value.outcome==='defeat') &&
     (value.dailyDate===undefined || (typeof value.dailyDate==='string' && /^\d{8}$/.test(value.dailyDate)));

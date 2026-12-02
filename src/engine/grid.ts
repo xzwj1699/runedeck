@@ -1,4 +1,7 @@
 import { triggerCoreImpact } from './combat/constructImpact';
+import { chainDisplaced } from './combat/bosses/chain';
+import { chronoForcedLanding } from './combat/bosses/chrono';
+import { claimRiftAnchor } from './combat/bosses/sovereign';
 import { stoneCollision } from './combat/bosses/stone';
 import { twinCollision } from './combat/bosses/twin';
 import { damage, inBounds, samePos, step, toward, unitAt } from './board';
@@ -10,13 +13,16 @@ function relocate(state: BoardState, unit: Unit, pos: Pos): void {
   const from = { ...unit.pos };
   unit.pos = { ...pos };
   state.log.push({ kind: 'move', unitId: unit.id, from, to: { ...pos } });
+  chainDisplaced(state,unit,from);
 }
 
-export function moveUnit(state: BoardState, unit: Unit, pos: Pos): boolean {
+export function moveUnit(state: BoardState, unit: Unit, pos: Pos, forced = false): boolean {
   if (unit.hp <= 0 || !inBounds(pos) || unitAt(state, pos)) return false;
   const from = unit.pos;
   relocate(state, unit, pos);
   enterTerrain(state, unit, from);
+  if (forced) chronoForcedLanding(state,unit);
+  claimRiftAnchor(state,unit);
   return true;
 }
 
@@ -28,6 +34,10 @@ export function swap(state: BoardState, a: Unit, b: Unit): boolean {
   relocate(state, b, origin);
   enterTerrain(state, a, origin);
   enterTerrain(state, b, otherOrigin);
+  chronoForcedLanding(state,a);
+  chronoForcedLanding(state,b);
+  claimRiftAnchor(state,a);
+  claimRiftAnchor(state,b);
   return true;
 }
 
@@ -54,11 +64,11 @@ export function push(state: BoardState, unit: Unit, dir: Direction, distance: nu
       triggerCoreImpact(state, unit, obstacle);
       if (domino && obstacle.hp > 0) {
         push(state, obstacle, dir, 1, true);
-        moveUnit(state, unit, next);
+        moveUnit(state, unit, next, true);
       }
       return;
     }
-    moveUnit(state, unit, next);
+    moveUnit(state, unit, next, true);
     if (!samePos(unit.pos, next)) return;
   }
 }
