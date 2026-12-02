@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: Milestone 6
+- **Next Milestone**: Milestone 7
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -12,7 +12,7 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 3**: 卡牌融合炉、12 种符文印记与阵纹剑士全套 36 张牌
 - [x] **Milestone 4**: 三幕分支星图、60 种遗物、商店/奇遇事件与自动存档
 - [x] **Milestone 5**: 30+ 多意图怪物、精英词缀与三大关底多阶段 Boss
-- [ ] **Milestone 6**: 第二职业「元素织者」与第三职业「秘术机关师」（总计 110+ 张牌）
+- [x] **Milestone 6**: 第二职业「元素织者」与第三职业「秘术机关师」（总计 110+ 张牌）
 - [ ] **Milestone 7**: 视觉演出升级、程序化卡牌纹章与 Web Audio 音效/配乐
 - [ ] **Milestone 8**: 每日挑战、进阶难度（Ascension 1–10）、全图鉴与 20 项成就
 - [ ] **Milestone 9**: 蒙特卡洛 AI 牌手自动平衡压测与边界大审计
@@ -37,6 +37,10 @@ Update this file at the end of every milestone with completed items, test counts
 
 双类型检查、198 项 Vitest、生产构建通过。50 种子 × 3 幕验证所有节点可达且可抵达首领；60 件遗物逐件验证，26 个双语事件逐分支重放。种子 221 以合法行动走完 36 房间。Chrome 147 中从星图进入战斗并出牌，刷新后单位、手牌和完整序列化状态一致。
 
-### M5
+### M5 · `f9a8286`
 
 双类型检查、262 项 Vitest、生产构建通过。30 种普通敌人、9 种精英、3 位双阶段首领，逐个验证各阶段意图执行与完整章节池覆盖。Chrome 147 导入从正常路线抵达的第一幕首领存档：聚焦巨岩守卫时正确高亮 D2，显示落石柱 10 HP 及数量上限。
+
+### M6
+
+双类型检查、357 项 Vitest、生产构建通过。三职业各 36 张牌，另有 12 张中立牌，共 120 张逐张预览与执行；覆盖五类机关的占位、位移、反射、充能、引爆和地形交互。元素织者的 X 费牌按实际能量投射伤害。Chrome 147 逐一确认三职业开局各 10 张牌、专属遗物及机关师前格炮台。

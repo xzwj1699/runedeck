@@ -11,6 +11,7 @@ export interface Pos {
 export type Direction = 'left' | 'right' | 'up' | 'down';
 
 export type Tile = 'NORMAL' | 'FIRE' | 'FROST' | 'SHOCK' | 'POISON' | 'SPIKE' | 'RUNE_AMP' | 'CHASM';
+export type ConstructKind = 'turret' | 'frost-beacon' | 'shock-coil' | 'explosive-core' | 'shield-pillar';
 export type Status = 'burn' | 'chill' | 'poison' | 'vulnerable';
 export type Reaction = 'MELT' | 'SUPERCONDUCT' | 'DETONATE' | 'OVERLOAD' | 'SHATTER';
 
@@ -40,6 +41,7 @@ export interface Unit {
   affix?: Affix;
   strength?: number;
   ownerId?: string;
+  charge?: number;
   status?: Partial<Record<Status, number>>;
   intent?: Intent;
 }

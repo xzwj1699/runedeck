@@ -1,5 +1,5 @@
 import { samePos, WIDTH } from '../grid';
-import type { CombatEvent, Pos, Status, Tile, Unit } from '../types';
+import type { CombatEvent, Pos, Status, Text, Tile, Unit } from '../types';
 import { playCard } from './resolver';
 import { cloneCombat, getHero, type CombatState } from './state';
 
@@ -8,6 +8,7 @@ export interface UnitDelta {
   from: Pos;
   to: Pos;
   hpDelta: number;
+  chargeDelta?: number;
   blockDelta: number;
   lethal: boolean;
   statusBefore: Unit['status'];
@@ -22,6 +23,7 @@ export interface TileDelta {
 
 export interface ActionPreview {
   units: UnitDelta[];
+  summons?: { id: string; name: Text; pos: Pos; hp: number }[];
   tiles: TileDelta[];
   events: CombatEvent[];
   energyDelta: number;
@@ -45,9 +47,10 @@ export function previewCardPlay(state: CombatState, handIndex: number, pos: Pos)
     const after = simulated.units[index];
     const hpDelta = after.hp - before.hp;
     const blockDelta = after.block - before.block;
-    if (!hpDelta && !blockDelta && samePos(before.pos, after.pos) && sameStatus(before, after)) continue;
+    const chargeDelta = (after.charge ?? 0) - (before.charge ?? 0);
+    if (!chargeDelta && !hpDelta && !blockDelta && samePos(before.pos, after.pos) && sameStatus(before, after)) continue;
     units.push({
-      id: before.id, from: { ...before.pos }, to: { ...after.pos }, hpDelta, blockDelta,
+      id: before.id, from: { ...before.pos }, to: { ...after.pos }, hpDelta, blockDelta, ...(chargeDelta && { chargeDelta }),
       lethal: before.hp > 0 && after.hp === 0, statusBefore: before.status && { ...before.status },
       statusAfter: after.status && { ...after.status },
     });
@@ -58,6 +61,7 @@ export function previewCardPlay(state: CombatState, handIndex: number, pos: Pos)
     if (before !== after) tiles.push({ pos: { x: i % WIDTH, y: Math.floor(i / WIDTH) }, before, after });
   }
   return {
+    summons: simulated.units.slice(state.units.length).map(u => ({ id: u.id, name: u.name, pos: { ...u.pos }, hp: u.hp })),
     units, tiles, events: simulated.log.slice(state.log.length),
     energyDelta: simulated.energy - state.energy, blockDelta: getHero(simulated).block - getHero(state).block,
     goldDelta: (simulated.bonusGold ?? 0) - (state.bonusGold ?? 0),

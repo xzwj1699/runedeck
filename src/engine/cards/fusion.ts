@@ -38,7 +38,7 @@ function alloyName(base: Card, catalyst: Card): Text {
 
 function fusedId(base: Card, catalyst: Card): string {
   // Upgrades and permanent imprints can produce different hybrids of the same two templates.
-  const variant = JSON.stringify([base, catalyst].map(c => [c.cost, c.upgraded, c.effects, c.sigils]));
+  const variant = JSON.stringify([base, catalyst].map(c => [c.cost, c.upgraded, c.effects, c.sigils, ...(c.xCost ? [true] : [])]));
   let hash = 2166136261;
   for (let i = 0; i < variant.length; i++) hash = Math.imul(hash ^ variant.charCodeAt(i), 16777619);
   return 'fusion:' + base.id + '+' + catalyst.id + ':' + (hash >>> 0).toString(36);
@@ -53,7 +53,7 @@ export function fuseCards(base: Card, catalyst: Card): Card {
   const converted = base.targeting !== catalyst.targeting;
   return {
     ...copyCard(base), id: fusedId(base, catalyst), name: alloyName(base, catalyst),
-    rarity: 'fused', cost, fusedFrom: [base.id, catalyst.id], upgraded: false,
+    rarity: 'fused', cost, ...(base.xCost || catalyst.xCost ? { xCost: true } : {}), fusedFrom: [base.id, catalyst.id], upgraded: false,
     effects: [
       ...base.effects.map(step => ({ ...step })),
       ...catalyst.effects.map(step => converted ? { ...step, targeting: catalyst.targeting } : { ...step }),
@@ -99,6 +99,7 @@ export function adaptCatalyst(state: BoardState, hero: Unit, targetPos: Pos, rul
   for (const pos of cells) {
     const target = unitAt(state, pos);
     if (rule === 'ANY_ENEMY' && target?.kind !== 'enemy') continue;
+    if (rule === 'ANY_CONSTRUCT' && target?.kind !== 'construct') continue;
     if (rule === 'EMPTY_TILE' && target) continue;
     if (rule === 'ROW' && !state.units.some(unit => unit.hp > 0 && unit.kind === 'enemy' && unit.pos.y === pos.y)) continue;
     if ((rule === 'ADJACENT' || rule === 'DIRECTION') && manhattan(pos, hero.pos) !== 1) continue;

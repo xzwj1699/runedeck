@@ -1,5 +1,6 @@
 import { allCards } from '../cards/catalog';
 import { sigilIds } from '../cards/sigils';
+import { constructKinds } from '../combat/constructs';
 import { affixes, intentKinds } from '../combat/enemies/intentGeometry';
 import { inBounds } from '../board';
 import { tileNames } from '../terrain';
@@ -19,17 +20,19 @@ const localized = (value: unknown) => record(value) && string(value.zh) && strin
 const option = (value: unknown, values: readonly string[]) => string(value) && values.includes(value);
 const position = (value: unknown) => record(value) && integer(value.x) && integer(value.y) && inBounds({ x: value.x, y: value.y });
 const heroes = ['vanguard', 'elementalist', 'artificer'];
-const rules = ['SELF', 'ANY_ENEMY', 'ANY_TILE', 'EMPTY_TILE', 'ADJACENT', 'ROW', 'DIRECTION', 'NONE'];
+const rules = ['SELF', 'ANY_ENEMY', 'ANY_CONSTRUCT', 'ANY_TILE', 'EMPTY_TILE', 'ADJACENT', 'ROW', 'DIRECTION', 'NONE'];
 const kinds = new Set(allCards.flatMap(card => card.effects.map(step => String(step.kind))));
 const tiles = Object.keys(tileNames);
 
 function card(value: unknown): boolean {
   if (!record(value) || !string(value.id) || !localized(value.name) || !localized(value.description)) return false;
-  return option(value.hero, [...heroes, 'neutral']) && between(value.cost, 0, 3) && option(value.targeting, rules) &&
+  return option(value.hero, [...heroes, 'neutral']) && between(value.cost, 0, 3) && (value.xCost === undefined || typeof value.xCost === 'boolean') && option(value.targeting, rules) &&
     option(value.rarity, ['starter', 'common', 'uncommon', 'rare', 'fused']) &&
     option(value.type, ['attack', 'skill', 'construct', 'power', 'status', 'curse']) && typeof value.upgraded === 'boolean' &&
     list(value.sigils, id => option(id, sigilIds)) && value.sigils.length <= 2 &&
-    list(value.effects, step => record(step) && string(step.kind) && kinds.has(step.kind) && integer(step.amount) &&
+    list(value.effects, step => record(step) && string(step.kind) && kinds.has(step.kind) && integer(step.amount) && (step.perEnergy === undefined || typeof step.perEnergy === 'boolean') &&
+      (step.kind !== 'SUMMON' || option(step.construct, constructKinds)) &&
+      (step.shape === undefined || option(step.shape, ['row', 'cross'])) &&
       (step.targeting === undefined || option(step.targeting, rules)) && (step.tile === undefined || option(step.tile, tiles))) &&
     (value.fusedFrom === undefined || (list(value.fusedFrom, string) && value.fusedFrom.length === 2)) &&
     (value.endTurnPenalty === undefined || (record(value.endTurnPenalty) &&
@@ -39,11 +42,13 @@ function card(value: unknown): boolean {
 function unit(value: unknown): boolean {
   if (!record(value) || !string(value.id) || !string(value.templateId) || !localized(value.name) || !position(value.pos)) return false;
   const intent = value.intent;
-  return option(value.kind, ['hero', 'enemy', 'construct']) && integer(value.maxHp) && between(value.hp, 0, value.maxHp) &&
+  return option(value.kind, ['hero', 'enemy', 'construct']) &&
+    (value.kind !== 'construct' || value.templateId === 'glimmer-turret' || option(value.templateId, constructKinds)) && integer(value.maxHp) && between(value.hp, 0, value.maxHp) &&
     integer(value.block) && (value.boss === undefined || typeof value.boss === 'boolean') &&
     (value.phase === undefined || between(value.phase, 1, 2)) &&
     (value.affix === undefined || option(value.affix, Object.keys(affixes))) &&
     (value.ownerId === undefined || string(value.ownerId)) &&
+    (value.charge === undefined || integer(value.charge)) &&
     (value.strength === undefined || integer(value.strength)) &&
     (value.status === undefined || (record(value.status) && Object.values(value.status).every(integer))) &&
     (intent === undefined || (record(intent) && option(intent.kind, intentKinds) &&

@@ -1,3 +1,4 @@
+import { constructCatalog, constructKind } from '../engine/combat/constructs';
 import { affixes, attackPower, intentDescription, intentTiles } from '../engine/combat/enemies/intentGeometry';
 import type { CombatState } from '../engine/combat/state';
 import { HEIGHT, WIDTH } from '../engine/grid';
@@ -21,6 +22,11 @@ export function rankText(unit: Unit, lang: Lang): string {
   return unit.affix ? tr(lang)('精英 · ','Elite · ') + affixes[unit.affix].name[lang] : '';
 }
 export function inspectIntent(state: CombatState,unit: Unit,lang: Lang): {tiles: number[],summary:string} {
+  const construct = constructKind(unit);
+  if (construct) {
+    const charge = tr(lang)('过载','Charge') + ' ' + (unit.charge ?? 0);
+    return {tiles:[],summary:[unit.name[lang],coord(unit.pos),unit.hp+'/'+unit.maxHp+' HP',charge,constructCatalog[construct].description[lang]].join(' · ')};
+  }
   const tiles = intentTiles(state,unit);
   const parts = [unit.name[lang],rankText(unit,lang),unit.intent?.name[lang] ?? '',intentDescription(state,unit)[lang]];
   if (unit.affix) parts.push(affixes[unit.affix].description[lang]);

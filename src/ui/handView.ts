@@ -14,12 +14,15 @@ export function sigilList(card: Card, lang: Lang, describe = false): string {
     return `<span title="${escape(def.description[lang])}">✧ ${escape(def.name[lang])}${describe ? ' · ' + escape(def.description[lang]) : ''}</span>`;
   }).join('')}</span>`;
 }
+export function printedCost(card: Card): string {
+  return card.xCost ? (card.cost ? 'X≥' + card.cost : 'X') : String(card.cost);
+}
 export function cardName(card: Card, lang: Lang): string {
   return escape(card.name[lang]) + (card.rarity === 'fused' ? ` <em>${tr(lang)('融合','Fused')}</em>` : '');
 }
 export function handView(cards: readonly Card[], energy: number, lang: Lang, costFor: (card: Card) => number = card => card.cost): string {
   return cards.map((card, i) => `<button type="button" data-card="${i}" aria-pressed="false" class="card ${card.type} ${card.rarity}" ${energy < costFor(card) ? 'disabled' : ''}>
-    <span class="card-top"><b class="cost">${costFor(card)}</b><span>${types[card.type][lang]}</span><kbd>${i+1}</kbd></span>
+    <span class="card-top"><b class="cost">${card.xCost ? 'X·' + costFor(card) : costFor(card)}</b><span>${types[card.type][lang]}</span><kbd>${i+1}</kbd></span>
     ${glyph(card.id, card.type === 'attack')}<strong>${cardName(card,lang)}</strong><small>${escape(card.description[lang])}</small>${sigilList(card,lang)}
   </button>`).join('');
 }

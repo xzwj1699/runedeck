@@ -1,10 +1,10 @@
 import { fuseDeck, imprintDeck } from '../cards/fusion';
 import { copyCard, type Card, type HeroId, type SigilId } from '../cards/types';
-import { starterDeck } from '../cards/vanguard';
+import { heroCatalog } from '../heroes';
 import { createEncounter, type EncounterRank } from '../combat/enemies/encounters';
 import { createCombat, getHero, type CombatState } from '../combat/state';
 import { PRNG } from '../prng';
-import { relicPool, starterRelics } from '../relics/catalog';
+import { relicPool } from '../relics/catalog';
 import type { Unit } from '../types';
 import { chooseEvent, events } from './events';
 import { generateMap, type MapNode } from './mapGen';
@@ -34,11 +34,11 @@ export interface RunState {
   forgeUsed?: { fusion: boolean; imprint: boolean };
 }
 
-export function createRun(seed: number): RunState {
-  const hero = 'vanguard';
+export function createRun(seed: number, hero: HeroId = 'vanguard'): RunState {
+  const def = heroCatalog[hero];
   return {
     version: 1, seed: seed >>> 0, rng: new PRNG(seed).getState(), act: 1, hero,
-    hp: 64, maxHp: 64, gold: 65, phase: 'map', deck: starterDeck(), relics: [starterRelics[hero]],
+    hp: def.maxHp, maxHp: def.maxHp, gold: 65, phase: 'map', deck: def.starterDeck(), relics: [def.starterRelic],
     map: generateMap(seed, 1), visited: [], nodeId: null,
   };
 }
@@ -57,7 +57,7 @@ function roomRelic(rng: PRNG, run: RunState, tier: 'boss' | 'rare' | 'common'): 
 }
 
 function startBattle(run: RunState, row: number, rank: EncounterRank, rng: PRNG): void {
-  const hero: Unit = { id: 'hero', kind: 'hero', templateId: run.hero, name: { zh: '阵纹剑士', en: 'Vanguard' },
+  const hero: Unit = { id: 'hero', kind: 'hero', templateId: run.hero, name: heroCatalog[run.hero].name,
     pos: { x: 1, y: 1 }, hp: run.hp, maxHp: run.maxHp, block: 0 };
   const encounter = createEncounter(rng, run.act, row, rank);
   run.combat = createCombat(rng.nextU32(), { ...encounter, hero, deck: run.deck, relics: run.relics });

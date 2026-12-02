@@ -1,3 +1,4 @@
+import { triggerCoreImpact } from './combat/constructImpact';
 import { damage, inBounds, samePos, step, toward, unitAt } from './board';
 import { enterTerrain, impactDamage } from './terrain';
 import type { BoardState, Direction, Pos, Unit } from './types';
@@ -46,6 +47,7 @@ export function push(state: BoardState, unit: Unit, dir: Direction, distance: nu
       });
       damage(state, unit, amount);
       damage(state, obstacle, amount);
+      triggerCoreImpact(state, unit, obstacle);
       if (domino && obstacle.hp > 0) {
         push(state, obstacle, dir, 1, true);
         moveUnit(state, unit, next);

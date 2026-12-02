@@ -6,7 +6,7 @@ import type { RunState } from '../engine/run/runState';
 import type { Card } from '../engine/cards/types';
 import { relicCatalog } from '../engine/relics/catalog';
 import { forgeView, type ForgeChoice } from './forgeView';
-import { cardName, sigilList } from './handView';
+import { printedCost, cardName, sigilList } from './handView';
 import { escape, tr, type Lang } from './i18n';
 import { actName } from './mapView';
 import { icon } from './runes';
@@ -38,7 +38,7 @@ export function roomView(run: RunState,lang: Lang,choice: ForgeChoice): string {
     const r = run.reward;
     const relic = r?.relic && relicCatalog.get(r.relic);
     body = `<p>◈ ${r?.gold ?? 0} ${t('金币','gold')} ${relic ? ' · ' + escape(relic.name[lang]) + ' — ' + escape(relic.description[lang]) : ''}</p>`;
-    body += run.phase === 'treasure' ? `<button class="primary" data-leave>${t('领取宝藏','Claim treasure')}</button>` : `<div class="room-options">${r?.cards.map((c,i)=>`<button data-reward="${i}"><strong>${cardName(c,lang)} · ${c.cost}</strong><small>${escape(c.description[lang])}</small>${sigilList(c,lang)}</button>`).join('') ?? ''}</div><button data-reward="skip">${t('跳过选牌','Skip card')}</button>`;
+    body += run.phase === 'treasure' ? `<button class="primary" data-leave>${t('领取宝藏','Claim treasure')}</button>` : `<div class="room-options">${r?.cards.map((c,i)=>`<button data-reward="${i}"><strong>${cardName(c,lang)} · ${printedCost(c)}</strong><small>${escape(c.description[lang])}</small>${sigilList(c,lang)}</button>`).join('') ?? ''}</div><button data-reward="skip">${t('跳过选牌','Skip card')}</button>`;
   } else if (run.phase === 'campfire' || run.phase === 'forge') {
     const camp = run.phase === 'campfire';
     const canUpgrade = (card: Card) => !card.upgraded && card.type !== 'curse' && card.type !== 'status';

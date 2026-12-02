@@ -1,7 +1,8 @@
 import type { Card } from '../cards/types';
 import { drawCards, getHero, type CombatState } from '../combat/state';
 import { addStatus, neighbors } from '../elements';
-import { damage, inBounds, step, unitAt } from '../grid';
+import { summonConstruct } from '../combat/constructs';
+import { inBounds, step, unitAt } from '../grid';
 import type { CombatEvent, Unit } from '../types';
 import { relicCatalog, type Relic, type RelicHook, type RelicReward } from './catalog';
 
@@ -32,21 +33,7 @@ function nearestEnemy(state: CombatState, unit: Unit): Unit | undefined {
 function glimmerTurret(state: CombatState, hero: Unit): void {
   const pos = [step(hero.pos, 'right'), ...neighbors(hero.pos)].find(p => inBounds(p) && !unitAt(state, p));
   if (!pos) return;
-  const turret: Unit = {
-    id: 'glimmer-' + state.units.length, templateId: 'glimmer-turret', kind: 'construct',
-    name: { zh: '微光炮台', en: 'Glimmer Turret' }, pos, hp: 12, maxHp: 12, block: 0,
-  };
-  state.units.push(turret);
-  state.log.push({ kind: 'summon', unitId: turret.id, to: { ...pos } });
-}
-
-export function fireStarterTurrets(state: CombatState): void {
-  for (const turret of state.units) {
-    if (turret.hp <= 0 || turret.templateId !== 'glimmer-turret') continue;
-    const enemies = state.units.filter(unit => unit.kind === 'enemy' && unit.hp > 0 && unit.pos.y === turret.pos.y);
-    const target = enemies.sort((a, b) => Math.abs(a.pos.x - turret.pos.x) - Math.abs(b.pos.x - turret.pos.x))[0];
-    if (target) damage(state, target, 4);
-  }
+  summonConstruct(state, pos, 'turret', 0, true);
 }
 
 type ApplyReward = (state: CombatState, hero: Unit, amount: number) => void;

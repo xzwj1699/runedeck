@@ -1,14 +1,17 @@
-import type { Text, Tile } from '../types';
+import type { ConstructKind, Text, Tile } from '../types';
 
 export type HeroId = 'vanguard' | 'elementalist' | 'artificer';
 export type Rarity = 'starter' | 'common' | 'uncommon' | 'rare' | 'fused';
 export type CardType = 'attack' | 'skill' | 'power' | 'construct' | 'status' | 'curse';
-export type TargetRule = 'SELF' | 'ANY_ENEMY' | 'ANY_TILE' | 'EMPTY_TILE' | 'ADJACENT' | 'ROW' | 'DIRECTION' | 'NONE';
+export type TargetRule = 'SELF' | 'ANY_CONSTRUCT' | 'ANY_ENEMY' | 'ANY_TILE' | 'EMPTY_TILE' | 'ADJACENT' | 'ROW' | 'DIRECTION' | 'NONE';
 export type SigilId = 'ECHO' | 'SWIFT' | 'REFUND' | 'RETAIN' | 'PIERCE' | 'SPLASH' | 'IGNITE' | 'CHILL' | 'VOLT' | 'FORCE' | 'LEECH' | 'INNATE';
 
 export interface EffectStep {
-  kind: 'DAMAGE' | 'BLOCK' | 'MOVE' | 'PUSH' | 'PULL' | 'SWAP' | 'DRAW' | 'GAIN_ENERGY' | 'ROW_DAMAGE' | 'BLOCK_SLAM' | 'SET_TILE' | 'COUNTER';
+  kind: 'DAMAGE' | 'BLOCK' | 'MOVE' | 'PUSH' | 'PULL' | 'SWAP' | 'DRAW' | 'GAIN_ENERGY' | 'ROW_DAMAGE' | 'BLOCK_SLAM' | 'SET_TILE' | 'COUNTER' | 'SUMMON' | 'OVERCHARGE' | 'DETONATE_CONSTRUCTS';
+  construct?: ConstructKind;
+  shape?: 'row' | 'cross';
   amount: number;
+  perEnergy?: boolean;
   domino?: boolean;
   tile?: Tile;
   targeting?: TargetRule;
@@ -22,6 +25,7 @@ export interface Card {
   rarity: Rarity;
   type: CardType;
   cost: number;
+  xCost?: boolean;
   targeting: TargetRule;
   effects: EffectStep[];
   sigils: SigilId[];

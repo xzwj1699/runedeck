@@ -32,6 +32,10 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
       const label = (e.detail === 'wall' ? t('撞墙', 'Wall') : t('相撞', 'Impact')) + ' +' + e.amount;
       add(e.to, '✷ ' + label);
       text.push(coord(e.to) + ' ' + label);
+    } else if (e.kind === 'status' && e.detail === 'detonate-construct' && e.to) {
+      const label = t('引爆','Detonate') + ' ' + e.amount;
+      add(e.to,'✷ '+label);
+      text.push(coord(e.to)+' '+label);
     } else if (e.kind === 'reaction' && e.to) {
       const entry = Object.entries(reactionNames).find(([id]) => id === e.detail)?.[1];
       if (entry) {
@@ -40,13 +44,24 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
       }
     }
   }
+  for (const summoned of preview.summons ?? []) {
+    const label = t('召唤','Summon') + ' ' + summoned.name[lang] + ' · ' + summoned.hp + ' HP';
+    add(summoned.pos,'+ '+summoned.name[lang]);
+    text.push(coord(summoned.pos)+' '+label);
+  }
   for (const delta of preview.units) {
     const unit = state.units.find(u => u.id === delta.id);
     if (!unit) continue;
     const changes: string[] = [];
+    const lethal = unit.kind === 'construct' ? t('机关报废','Destroyed') : unit.kind === 'hero' ? t('阵亡','Defeated') : t('斩杀','Lethal');
+    if (delta.chargeDelta) {
+      const before = unit.charge ?? 0;
+      changes.push(t('过载','Charge')+' '+before+'→'+(before+delta.chargeDelta));
+      add(delta.from,'ϟ '+signed(delta.chargeDelta));
+    }
     if (delta.hpDelta) {
       changes.push(t('生命', 'HP') + ' ' + unit.hp + '→' + (unit.hp + delta.hpDelta));
-      add(delta.from, delta.lethal ? t('☠ 斩杀','☠ Lethal') : signed(delta.hpDelta) + ' HP');
+      add(delta.from, delta.lethal ? '☠ '+lethal : signed(delta.hpDelta) + ' HP');
     }
     if (delta.blockDelta) {
       changes.push(t('格挡', 'Block') + ' ' + unit.block + '→' + (unit.block + delta.blockDelta));
@@ -58,7 +73,7 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
       const a = delta.statusBefore?.[status] ?? 0, b = delta.statusAfter?.[status] ?? 0;
       if (a !== b) changes.push(statuses[status] + ' ' + a + '→' + b);
     }
-    if (delta.lethal) changes.push(t('斩杀','Lethal'));
+    if (delta.lethal) changes.push(lethal);
     if (changes.length) text.push(unit.name[lang] + ' ' + changes.join(' / '));
   }
   for (const tile of preview.tiles) {

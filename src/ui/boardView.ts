@@ -24,10 +24,11 @@ export function boardView(state: CombatState, lang: Lang): string {
     const terrain = tileAt(state, pos);
     const symbols = { NORMAL: '·', FIRE: '♨', FROST: '❄', SHOCK: 'ϟ', POISON: '♧', SPIKE: '▲', RUNE_AMP: '✦', CHASM: '◈' };
     const terrainName = tileNames[terrain][lang];
-    const label = coord(pos) + ' ' + terrainName + ' ' + (unit ? unit.name[lang] + ' ' + unit.hp + '/' + unit.maxHp + ' ' + (unit.kind === 'enemy' ? inspectIntent(state,unit,lang).summary : '') + ' ' + statusText(unit,lang) : t('空地', 'Empty'));
-    return `<button type="button" class="tile ${unit?.kind ?? ''}" data-cell="${index}" ${unit?.kind === 'enemy' ? `data-inspect="${escape(unit.id)}"` : ''} data-terrain="${terrain}" aria-label="${escape(label)}" title="${escape(label)} · ${escape(terrainHelp[terrain][lang])}">
+    const label = coord(pos) + ' ' + terrainName + ' ' + (unit ? unit.name[lang] + ' ' + unit.hp + '/' + unit.maxHp + ' ' + (unit.kind !== 'hero' ? inspectIntent(state,unit,lang).summary : '') + ' ' + statusText(unit,lang) : t('空地', 'Empty'));
+    return `<button type="button" class="tile ${unit?.kind ?? ''}" data-cell="${index}" ${unit && unit.kind !== 'hero' ? `data-inspect="${escape(unit.id)}"` : ''} data-terrain="${terrain}" aria-label="${escape(label)}" title="${escape(label)} · ${escape(terrainHelp[terrain][lang])}">
       <span class="coordinate">${coord(pos)}</span>
       ${unit ? `<span class="piece" data-unit="${escape(unit.id)}" data-hp="${unit.hp}">${tokenArt(unit.templateId, unit.kind === 'hero')}<b class="unit-hp">${unit.hp}</b></span>` : '<span class="etch">✧</span>'}
+      ${unit?.kind === 'construct' ? `<span class="construct-charge">ϟ ${unit.charge ?? 0}</span>` : ''}
       ${unit?.status && statusText(unit, lang) ? `<span class="status-mark" aria-hidden="true">✥</span>` : ''}
       ${terrain !== 'NORMAL' ? `<span class="ground-label"><i>${symbols[terrain]}</i><span>${terrainName}</span></span>` : ''}
       ${intent ? `<span class="intent-marker">${intentBadge(state,unit!)}</span>` : ''}

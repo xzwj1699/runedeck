@@ -1,5 +1,8 @@
 import './style.css';
 import './ui/expedition.css';
+import { heroes } from './engine/heroes';
+import type { HeroId } from './engine/cards/types';
+import { heroView } from './ui/heroView';
 import { sigilIds } from './engine/cards/sigils';
 import { endTurn, playCard, validTargets } from './engine/combat/resolver';
 import { previewCardPlay } from './engine/combat/preview';
@@ -11,7 +14,7 @@ import type { Pos } from './engine/types';
 import { battleView } from './ui/battleView';
 import { coord } from './ui/boardView';
 import { defaultChoice, legalChoice } from './ui/forgeView';
-import { cardName, sigilList } from './ui/handView';
+import { printedCost, cardName, sigilList } from './ui/handView';
 import { escape, tr, type Lang } from './ui/i18n';
 import { nextBoardFocus, paintIntent } from './ui/intentView';
 import { mapView, runBar } from './ui/mapView';
@@ -31,6 +34,9 @@ try {
   if (sessionStorage.getItem('runedeck.screen') === 'run') run = saved;
   lang = localStorage.getItem('runedeck.language') === 'en' ? 'en' : 'zh';
 } catch { storageFailed = true; }
+let choosingHero = false;
+let chosenHero: HeroId = 'vanguard';
+let chosenSeed = '';
 let forge = defaultChoice();
 let inspected: string | undefined;
 let selected = -1;
@@ -96,13 +102,13 @@ function overlay(): string {
   const t = tr(lang);
   const groups = {draw:t('抽牌堆','Draw pile'),discard:t('弃牌堆','Discard pile'),deck:t('整副牌组','Full deck')};
   const cards = panel === 'deck' ? run.deck : panel === 'draw' ? run.combat?.drawPile ?? [] : run.combat?.discardPile ?? [];
-  return `<dialog class="pile-dialog" aria-labelledby="pile-title"><div class="section-head"><h2 id="pile-title">${icon('deck')}${t('牌组','Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${run.phase==='combat' ? `<div class="tabs">${Object.entries(groups).map(([id,label])=>`<button data-pile="${id}" aria-pressed="${id===panel}">${label}</button>`).join('')}</div>` : ''}<div class="pile-list">${cards.map(c=>`<div><strong>${cardName(c,lang)}</strong><small>${escape(c.description[lang])}${sigilList(c,lang,true)}</small><b>${c.cost}</b></div>`).join('') || t('暂无卡牌','No cards')}</div></dialog>`;
+  return `<dialog class="pile-dialog" aria-labelledby="pile-title"><div class="section-head"><h2 id="pile-title">${icon('deck')}${t('牌组','Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${run.phase==='combat' ? `<div class="tabs">${Object.entries(groups).map(([id,label])=>`<button data-pile="${id}" aria-pressed="${id===panel}">${label}</button>`).join('')}</div>` : ''}<div class="pile-list">${cards.map(c=>`<div><strong>${cardName(c,lang)}</strong><small>${escape(c.description[lang])}${sigilList(c,lang,true)}</small><b>${printedCost(c)}</b></div>`).join('') || t('暂无卡牌','No cards')}</div></dialog>`;
 }
 function render(): void {
   const t = tr(lang);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   let body: string;
-  if (!run) body = titleView(lang,!!saved);
+  if (!run) body = choosingHero ? heroView(chosenHero,lang) : titleView(lang,!!saved);
   else if (run.phase === 'map') body = mapView(run,lang);
   else if (run.phase === 'combat' && run.combat) body = battleView(run.combat,run.act,lang);
   else {
@@ -115,7 +121,9 @@ function render(): void {
   }
   root.innerHTML = `<header class="mast"><div class="mast-inner"><button class="brand home-brand" data-home aria-label="${t('弈界牌阵 · 主界面','RuneDeck · Main menu')}">${icon('brand')}<span>弈界牌阵<small>RUNEDECK</small></span></button>
     <div class="header-actions">${run ? `<button data-share>${t('分享','Share')}</button><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
-    <main class="shell" data-screen="${run?.phase ?? 'title'}">${run ? runBar(run,lang) : ''}${body}${storageFailed ? `<p role="status">${t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
+    <main class="shell" data-screen="${run?.phase ?? (choosingHero ? 'heroes' : 'title')}">${run ? runBar(run,lang) : ''}${body}${storageFailed ? `<p role="status">${t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
+  const seedInput = root.querySelector<HTMLInputElement>('[data-seed]');
+  if (seedInput) seedInput.value = chosenSeed;
   renderSelection();
   if (run?.combat) paintIntent(root,run.combat,inspected,lang);
   root.querySelector('dialog')?.showModal();
@@ -134,8 +142,16 @@ function serviceIndex(id: string): number {
   const field = [...root.querySelectorAll<HTMLSelectElement>('[data-service]')].find(s=>s.dataset.service === id);
   return field ? Number(field.value) : -1;
 }
+root.addEventListener('input',e=>{
+  if(e.target instanceof HTMLInputElement && e.target.hasAttribute('data-seed')) chosenSeed=e.target.value;
+});
 root.addEventListener('change',e=>{
   const select=e.target;
+  if (select instanceof HTMLInputElement && choosingHero) {
+    const hero=heroes.find(h=>h.id===select.dataset.hero);
+    if(hero){chosenHero=hero.id;render();root.querySelector<HTMLElement>(`[data-hero="${chosenHero}"]`)?.focus();}
+    return;
+  }
   if (!(select instanceof HTMLSelectElement) || !run) return;
   const input=select.dataset.forgeInput;
   if (input === 'sigil') {
@@ -155,17 +171,24 @@ root.addEventListener('click',e=>{
     try { localStorage.setItem('runedeck.language',lang); } catch { storageFailed=true; }
     render(); root.querySelector<HTMLElement>('[data-lang]')?.focus(); return;
   }
-  if ('home' in d) {
-    run=undefined; clearSelection(); panel=null;
+  if ('home' in d || 'backTitle' in d) {
+    choosingHero=false;run=undefined; clearSelection(); panel=null;
     try { sessionStorage.setItem('runedeck.screen','menu'); } catch { storageFailed=true; }
     render(); return;
   }
   if ('new' in d) {
     const field=root.querySelector<HTMLInputElement>('[data-seed]');
     if (field && !field.reportValidity()) return;
+    chosenSeed=field?.value ?? '';
+    choosingHero=true;
+    render();
+    root.querySelector<HTMLElement>(`[data-hero="${chosenHero}"]`)?.focus();
+    return;
+  }
+  if ('start' in d && choosingHero) {
     if (saved && !['victory','defeat'].includes(saved.phase) && !window.confirm(t('开始新的远征将覆盖当前存档。继续？','Replace the current save with a new expedition?'))) return;
-    const seed=field?.value ? Number(field.value) : crypto.getRandomValues(new Uint32Array(1))[0];
-    run=createRun(seed); forge=defaultChoice(); afterAction(); return;
+    const seed=chosenSeed ? Number(chosenSeed) : crypto.getRandomValues(new Uint32Array(1))[0];
+    run=createRun(seed,chosenHero); choosingHero=false; forge=defaultChoice(); afterAction(); return;
   }
   if ('continue' in d && saved) { run=saved; afterAction(); return; }
   if ('share' in d) { panel='share'; render(); root.querySelector<HTMLTextAreaElement>('[data-code]')?.select(); return; }

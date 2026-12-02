@@ -103,6 +103,9 @@ export function startTurn(state: CombatState): void {
   delete state.counter;
   state.log.push({ kind: 'turn', amount: state.turn });
   turnStartTerrain(state, hero);
+  for (const unit of state.units) {
+    if (unit.kind === 'construct' && unit.hp > 0) turnStartTerrain(state, unit);
+  }
   refreshOutcome(state);
   if (state.outcome !== 'active') return;
   for (const unit of state.units) {

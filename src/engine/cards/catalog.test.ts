@@ -3,20 +3,24 @@ import { previewCardPlay } from '../combat/preview';
 import { playCard, validTargets } from '../combat/resolver';
 import { createCombat } from '../combat/state';
 import { allCards, cardCatalog } from './catalog';
+import { artificerCards } from './artificer';
+import { elementalistCards } from './elementalist';
 import { neutralCards } from './neutral';
 import { vanguardCards } from './vanguard';
 
 describe('registered card library', () => {
-  it('has exactly 36 Vanguard and 12 neutral entries including curses and statuses', () => {
-    expect(vanguardCards.length).toBe(36);
+  it('has 36 cards for each hero plus 12 neutrals including curses and statuses', () => {
+    for (const deck of [vanguardCards, elementalistCards, artificerCards]) expect(deck).toHaveLength(36);
     expect(neutralCards.length).toBe(12);
     expect(cardCatalog.size).toBe(allCards.length);
     expect(neutralCards.map(c => c.type)).toEqual(expect.arrayContaining(['status', 'curse']));
   });
   it.each(allCards)('can preview and resolve $id through the legal combat API', card => {
-    const state = createCombat(43, { deck: [card] });
+    const state = createCombat(43, { deck: [card], relics: ['clockwork-core'] });
     const target = validTargets(state, 0)[0];
     expect(card.name.zh).toMatch(/[\u3400-\u9fff]/);
+    expect(card.name.en).toMatch(/[a-z]/i);
+    expect(card.description.zh).toMatch(/[\u3400-\u9fff]/);
     expect(card.description.en.length).toBeGreaterThan(5);
     expect(card.sigils.length).toBeLessThanOrEqual(2);
     expect(target).toBeDefined();
