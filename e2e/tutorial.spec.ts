@@ -16,6 +16,7 @@ test('初次可跳过并重温实战教程，以免费步移、撞墙和融合�
   if(touch) {await page.locator('[data-card="0"]').tap();await target.tap();}
   else await page.keyboard.press('1');
   await expect(page.locator('.aim-readout')).toContainText('撞墙');
+  await expect(page.locator('.aim-readout')).toContainText('生命 13→0 (4 + 5 + 4)');
   await expect(target.locator('[data-vital-stripe="hp"]')).toHaveAttribute('data-after','0');
   if(touch) await target.tap();else await page.keyboard.press('Enter');
   await expect(page.locator('[data-tutorial-forge]')).toBeVisible();
@@ -28,4 +29,44 @@ test('初次可跳过并重温实战教程，以免费步移、撞墙和融合�
   await expect(page.locator('[data-tutorial-complete]')).toBeVisible();
   expect(await page.evaluate(()=>localStorage.getItem('runedeck.run.v1'))).toBeNull();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('教程独立恢复步移、已交换的炉料与试牌，退出后原远征棋局可继续',async({page},info)=>{
+  const touch=!!info.project.use.hasTouch;
+  await page.goto('/');
+  await page.locator('[data-seed]').fill('33');
+  await activate(page.locator('[data-new]'),touch);
+  await activate(page.locator('[data-start]'),touch);
+  await activate(page.locator('[data-node]:enabled').first(),touch);
+  const save=()=>page.evaluate(()=>localStorage.getItem('runedeck.run.v1'));
+  const expedition=await save();
+  expect(expedition).toBeTruthy();
+  await activate(page.locator('header [data-home]'),touch);
+  await activate(page.locator('[data-tutorial]'),touch);
+  const approach=page.locator('[data-cell="7"][data-tutorial-approach]');
+  await expect(approach).toHaveAttribute('data-tutorial-range','');
+  if(touch){await approach.tap();await approach.tap();}else await page.keyboard.press('d');
+  await page.reload();
+  await expect(page.locator('[data-tutorial-phase="shove"] [data-cell="7"] [data-unit="hero"]')).toBeVisible();
+  await activate(page.locator('main [data-home]'),touch);
+  await expect(page.locator('[data-tutorial]')).toContainText('继续实战教程');
+  await activate(page.locator('[data-continue]'),touch);
+  expect(await save()).toBe(expedition);
+  await activate(page.locator('header [data-home]'),touch);
+  await activate(page.locator('[data-tutorial]'),touch);
+  await submitCombatInput(page,{kind:'play',index:0,cardId:'shove',pos:{x:3,y:1}},touch);
+  await activate(page.locator('[data-tutorial-swap]'),touch);
+  const product=await page.locator('[data-tutorial-product] h2').innerText();
+  await page.reload();
+  await expect(page.locator('[data-tutorial-product] h2')).toHaveText(product);
+  await activate(page.locator('[data-tutorial-fuse]'),touch);
+  await page.reload();
+  await expect(page.locator('[data-tutorial-phase="fusion"] [data-card="0"] strong')).toContainText(product);
+  await activate(page.locator('[data-lang]'),touch);
+  await expect(page.getByRole('heading',{name:'Trigger Melt with your fusion'})).toBeVisible();
+  await activate(page.locator('main [data-home]'),touch);
+  await activate(page.locator('[data-tutorial]'),touch);
+  await activate(page.locator('[data-tutorial-retry]'),touch);
+  await expect(page.locator('[data-tutorial-phase="forge"]')).toBeVisible();
+  expect(await save()).toBe(expedition);
 });

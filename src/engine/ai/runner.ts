@@ -15,9 +15,9 @@ export type CardLedger = Record<string,CardStats>;
 const emptyCard = ():CardStats=>({rewardOffers:0,shopOffers:0,rewardPicks:0,purchases:0,handChecks:0,legalChecks:0,plays:0});
 const counter = (cards:CardLedger,id:string):CardStats => cards[id] ??= emptyCard();
 
-export interface CharmCounts {offered:number;drops:number;purchases:number;events:number;satchels:number;used:number;eliteUses:number;bossUses:number}
+export interface CharmCounts {offered:number;drops:number;purchases:number;events:number;satchels:number;remaining:number;used:number;eliteUses:number;bossUses:number}
 export type CharmLedger=Partial<Record<CharmId,CharmCounts>>;
-const forCharm=(ledger:CharmLedger,id:CharmId)=>ledger[id]??={offered:0,drops:0,purchases:0,events:0,satchels:0,used:0,eliteUses:0,bossUses:0};
+const forCharm=(ledger:CharmLedger,id:CharmId)=>ledger[id]??={offered:0,drops:0,purchases:0,events:0,satchels:0,remaining:0,used:0,eliteUses:0,bossUses:0};
 export function mergeCharms(reports:readonly RunReport[]):CharmLedger {
   const all:CharmLedger={};
   for(const r of reports) for(const [id,counts] of Object.entries(r.charms)) {
@@ -145,6 +145,7 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
   if(run.phase==='victory' || run.phase==='defeat') report.outcome=run.phase;
   const unfinished=run.combat && auditBoss(run.combat);
   if (unfinished) report.bossEncounters.push(unfinished);
+  for(const id of (run.combat ? run.combat.belt : run.belt)??[]) forCharm(report.charms,id).remaining++;
   report.keys=[...(run.keys??[])];
   for(const f of report.bossEncounters){
     report.bossFights++;

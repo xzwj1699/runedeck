@@ -1,0 +1,54 @@
+import { test,expect } from './fixtures';
+import { activate,submitCombatInput } from './combatInput';
+import { defaultWorkshop,verifyWorkshop,workshopBudgets } from '../src/engine/puzzles/workshop';
+import { exportWorkshop } from '../src/engine/puzzles/workshopCode';
+
+test('RP1 后台深搜可取消，恢复旧稿后重新验题，刷新续解五步最短路线',async({page},info)=>{
+  const touch=!!info.project.use.hasTouch;
+  const design=defaultWorkshop();
+  design.name='城墙外的五步';design.energy=8;
+  design.enemies=[{at:9,species:'brute',hp:28,intent:0,direction:'left'}];
+  design.hand=['venom-script','dash','guard',...Array<string>(5).fill('strike')];
+  const solution=verifyWorkshop(design,workshopBudgets[1]);
+  expect(solution.status).toBe('solved');
+  if(solution.status!=='solved') throw new Error('Authored puzzle has no verified solution');
+  expect(solution.actions).toHaveLength(5);
+  const code=exportWorkshop(design,solution)!;
+  await page.goto('/');
+  await activate(page.locator('[data-puzzles]'),touch);
+  await activate(page.locator('[data-workshop]'),touch);
+  const draft=await page.locator('[data-ws-name]').inputValue();
+  const importPuzzle=async()=>{
+    await page.locator('[data-ws-code]').fill(code);
+    await activate(page.locator('[data-ws-import]'),touch);
+    await expect(page.locator('[data-ws-status="limit"]')).toContainText('已达搜索上限');
+  };
+  await importPuzzle();
+  const deeper=page.locator('[data-ws-deepen]');
+  await expect(deeper).toContainText('12,000');
+  const deeperWorker=page.waitForEvent('worker');
+  await activate(deeper,touch);
+  const worker=await deeperWorker;
+  const closed=worker.waitForEvent('close');
+  await activate(page.locator('[data-ws-cancel]'),touch);
+  await closed;
+  await expect(page.locator('[data-ws-status="draft"]')).toBeVisible();
+  await expect(page.locator('[data-ws-name]')).toHaveValue(draft);
+  await expect(page.locator('[data-ws-play]')).toBeDisabled();
+
+  await importPuzzle();
+  await activate(deeper,touch);
+  await expect(page.getByRole('heading',{name:design.name})).toBeVisible();
+  await submitCombatInput(page,solution.actions[0],touch);
+  await expect(page.locator('[data-cell="4"] [data-unit="hero"]')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('[data-cell="4"] [data-unit="hero"]')).toBeVisible();
+  for(const input of solution.actions.slice(1)) await submitCombatInput(page,input,touch);
+  const end=page.locator('[data-ws-result="won"]');
+  await expect(end).toContainText('本次行动 5');
+  await expect(end).toContainText('最短解 5');
+  await activate(page.locator('[data-ws-edit]'),touch);
+  await expect(page.locator('[data-ws-minimum="5"]')).toBeVisible();
+  await activate(page.locator('[data-ws-export]'),touch);
+  expect(await page.locator('[data-ws-code]').inputValue()).toBe(code);
+});

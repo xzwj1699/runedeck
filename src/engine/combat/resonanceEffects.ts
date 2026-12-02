@@ -1,4 +1,4 @@
-import { damage, push, toward, unitAt } from '../grid';
+import { damage, damageScale, push, toward, unitAt } from '../grid';
 import { addStatus, detonatePoison, neighbors, paintTile, visitConduit } from '../elements';
 import { manhattan } from '../cards/range';
 import type { SigilContext } from '../cards/sigils';
@@ -40,7 +40,9 @@ function impactBonus(ctx: ResonantContext, collisions: CombatEvent[], fraction: 
   const extra = ctx.frame!.multiplier - 1;
   if (extra <= 0) return;
   for (const collision of collisions) {
-    const amount = Math.floor((collision.amount ?? 0) * fraction * extra + 1e-9);
+    // The visible collision already includes Glass Cannon. damage() applies it to this bonus hit.
+    const base = (collision.amount ?? 0) / damageScale(ctx.state);
+    const amount = Math.floor(base * fraction * extra + 1e-9);
     for (const unit of ctx.state.units) {
       if (unit.id === collision.unitId || unit.id === collision.targetId) damage(ctx.state, unit, amount);
     }

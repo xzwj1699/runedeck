@@ -18,7 +18,7 @@ const tileStatus:Partial<Record<Tile,Status>>={FIRE:'burn',FROST:'chill',POISON:
 type Rule={name:Text;description:Text};
 const make=(zh:string,en:string,rule:string,text:string):Rule=>({name:{zh,en},description:{zh:rule,en:text}});
 const tactics:Partial<Record<EffectStep['kind'],Rule>>={
-  PUSH:make('击退','Push','将目标向外推。撞墙造成 4 点碰撞伤害，撞上单位则双方各受 5 点。','Push the target away. A wall impact deals 4 collision damage. Two colliding pieces take 5 each.'),
+  PUSH:make('击退','Push','将目标向外推。基础碰撞伤害为撞墙 4 点，单位相撞双方各 5 点。','Push the target away. Base impact damage is 4 against a wall or 5 to each colliding piece.'),
   PULL:make('牵引','Pull','将目标向英雄拉近。若撞上单位，双方各受 5 点基础碰撞伤害。','Pull toward the hero. A collision with another piece deals 5 base damage to each.'),
   SWAP:make('易位','Swap','与目标交换位置，双方均触发新落点地形。','Exchange positions. Both pieces trigger their landing terrain.'),
   AFTERIMAGE:make('时间残影','Time afterimage','战场最多保留两个残影。下一次直接攻击从残影格复刻首段；也可消耗一个残影回溯。','Keep up to two afterimages. They repeat the next direct attack’s first hit from their squares, or serve as rewind destinations.'),

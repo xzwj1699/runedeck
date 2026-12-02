@@ -206,6 +206,11 @@ test('棋子用四色和不同图形标出状态，融合牌关键词可用键�
   await inspectStatus(8,'chill','冰缓',1,(r,g,b)=>b>g && g>r);
   await submitCombatInput(page,{kind:'play',index:0,cardId:'spark-script',pos:target},touch);
   await inspectStatus(8,'vulnerable','易伤',2,(r,g,b)=>b>r && r>g);
+  const hp=page.locator('[data-cell="8"] [data-hp-bar]');
+  const committedHP=await hp.getAttribute('data-current');
+  await page.reload();
+  await inspectStatus(8,'vulnerable','易伤',2,(r,g,b)=>b>r && r>g);
+  await expect(hp).toHaveAttribute('data-current',committedHP!);
   await puzzle(page,'p18',touch);
   await inspectStatus(0,'poison','中毒',1,(r,g,b)=>g>r && r>b);
   expect(geometry.size).toBe(4);

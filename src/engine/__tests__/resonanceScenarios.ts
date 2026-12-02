@@ -1,6 +1,7 @@
 import { cardCatalog } from '../cards/catalog';
 import type { ResonanceId } from '../cards/resonances';
 import { copyCard, type Card } from '../cards/types';
+import type { CombatInput } from '../combat/input';
 import { createCombat, type CombatState } from '../combat/state';
 import { heroCatalog } from '../heroes';
 import { createRun, enterRoom, forgeElevate, forgeFuse } from '../run/runState';
@@ -67,12 +68,10 @@ export function recipeEncounter(recipe:ResonanceId, mythic:boolean):CombatState 
   return createCombat(100+scriptedRecipes.indexOf(recipe),{hero:actor,deck:run.deck,tiles,enemies:foes});
 }
 
-export interface CardAction { index:number; card:string; pos:Pos }
-
-export function recipeAction(state:CombatState,recipe:ResonanceId,ordinal:number):CardAction|'end' {
+export function recipeAction(state:CombatState,recipe:ResonanceId,ordinal:number):CombatInput {
   const setup=recipe==='flow' && ordinal < 2;
-  if (!setup && ordinal > (recipe==='flow'?2:0)) return 'end';
+  if (!setup && ordinal > (recipe==='flow'?2:0)) return {kind:'end'};
   const index=state.hand.findIndex(card=>setup ? card.id==='measured-breath' : card.resonance===recipe);
   if (index<0) throw new Error('Missing dealt material for ' + recipe);
-  return {index,card:state.hand[index].id,pos:{...(setup ? center : cases[recipe].aim)}};
+  return {kind:'play',index,cardId:state.hand[index].id,pos:{...(setup ? center : cases[recipe].aim)}};
 }

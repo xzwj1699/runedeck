@@ -1,3 +1,5 @@
+import { writeFileSync } from 'node:fs';
+import { releaseFailures, summarizeRelease } from '../src/engine/ai/releaseAudit';
 import { performance } from 'node:perf_hooks';
 import { allCards } from '../src/engine/cards/catalog';
 import { createCombat } from '../src/engine/combat/state';
@@ -27,7 +29,10 @@ const riftCohorts=[0,5,10].map(level=>{
 const control=process.argv.includes('--compare-steps') ? runBatch(highSeeds,0,'fallback') : undefined;
 const stepComparison=control && {seeds:highSeeds,planned:summarizeRuns(runs.filter(r=>highSeeds.includes(r.seed))),
   fallback:summarizeRuns(control),runs:control};
-const allRuns=[...runs,...ascensions.flatMap(cohort=>cohort.runs),...riftCohorts.flatMap(cohort=>cohort.runs),...(control??[])];
+const standard=[{level:0,seeds,runs},...ascensions];
+const cohorts=[...standard.map(c=>({...c,route:'standard' as const})),...riftCohorts.map(c=>({...c,route:'rift' as const}))];
+const evidence=summarizeRelease(cohorts,highSeeds);
+const allRuns=cohorts.flatMap(c=>c.runs);
 const charmLedger=mergeCharms(allRuns);
 const summary=summarizeRuns(runs);
 // Check paired seed identity as well as totals so one duplicated expedition cannot mask a missing hero.
@@ -85,30 +90,20 @@ const diagnostic={
   rewinds:runs.reduce((n,r)=>n+r.rewinds,0),
   collisions:runs.reduce((s,r)=>s+r.collisions,0),reactions:runs.reduce((s,r)=>s+r.reactions,0),
 };
-const guardTotals={
-  turnPlays:allRuns.reduce((n,r)=>n+r.guardedEnds,0),
-  combat:allRuns.filter(r=>r.failure==='combat turn limit').length,
-  room:allRuns.filter(r=>r.failure==='room action limit').length,
-  expedition:allRuns.filter(r=>r.failure==='run action limit').length,
-};
-const failures:string[]=[];
-if (runs.length!==4*seeds.length || a0Cohorts.some(c=>!c.paired || !c.cardPlays))
-  failures.push('The four heroes must each complete the same A0 seed cohort and play cards.');
-if (sampleArg===undefined && runs.length!==200) failures.push('The default ordinary A0 benchmark requires 200 expeditions.');
-if (allRuns.some(r=>r.failure || r.guardedEnds>0)) failures.push('An expedition reached a guard or attempted an illegal action.');
-if (allRuns.some(r=>r.bossOpeningKills>0)) failures.push('A boss unit died on turn one.');
-if (riftCohorts.some(c=>c.minDeathTurn!==null && c.minDeathTurn<3)) failures.push('The Sovereign fell before turn three.');
-if (allRuns.some(r=>r.bossEncounters.some(f=>f.outcome==='victory' && f.deathTurn===null))) failures.push('Missing boss death event in a won fight.');
-if (seeds.length>=50) {
-  const deployed=Object.values(charmLedger);
-  if(!deployed.some(c=>c.eliteUses) || !deployed.some(c=>c.bossUses)) failures.push('Missing real charm plays in elite or boss rooms.');
+const guardTotals=evidence.guards;
+const failures=releaseFailures(evidence,seeds.length);
+if(sampleArg===undefined && evidence.expeditions!==400) failures.push('Default release acceptance requires exactly 400 expeditions.');
+if(control?.some(r=>r.failure || r.guardedEnds || r.bossOpeningKills)) failures.push('Optional fallback step control violated a guard.');
+if(seeds.length>=50) {
   const chrono=a0Cohorts.find(c=>c.hero==='chronoblade')!;
-  if (!chrono.imagesPlaced || !chrono.imageHits || !chrono.rewinds) failures.push('Missing resolved Chronoblade placement, copied attack or rewind in its A0 cohort.');
-  if (regularBosses.some(f=>!f.wins)) failures.push('At least one regular boss has no victory in a full difficulty cohort.');
-  if (riftCohorts.some(f=>!f.wins || f.encounters<3)) failures.push('Insufficient Sovereign encounters or no Sovereign victory in a full difficulty cohort.');
-  if ([...regularBosses,...riftCohorts].some(f=>!Object.keys(f.counters).length)) failures.push('No resolved counterplay recorded for a sampled boss and difficulty.');
+  if(!chrono.imagesPlaced || !chrono.imageHits || !chrono.rewinds) failures.push('Missing a resolved Chronoblade placement, copied attack or rewind.');
+  if(regularBosses.some(b=>!b.wins || !b.counterFights)) failures.push('Missing a standard-route boss victory or counterplay.');
 }
-if(process.argv.includes('--json')) console.log(JSON.stringify({seeds,summary,diagnostic,cards,audit,runs,coldCards,ascensions,stepComparison,regularBosses,riftCohorts,guardTotals,a0Cohorts,charmLedger,failures}));
+const release={...evidence,failures};
+const outputPath=process.argv.find(arg=>arg.startsWith('--evidence='))?.slice('--evidence='.length);
+if(outputPath) writeFileSync(outputPath,JSON.stringify(release,null,2)+'\n');
+if(process.argv.includes('--summary-json')) console.log(JSON.stringify(release));
+else if(process.argv.includes('--json')) console.log(JSON.stringify({seeds,summary,diagnostic,cards,audit,runs,coldCards,ascensions,stepComparison,regularBosses,riftCohorts,guardTotals,a0Cohorts,charmLedger,release,failures}));
 else {
   if(stepComparison) {
     console.log('Paired A0 wins with proactive or fallback steps');
@@ -136,6 +131,12 @@ else {
   console.log('Independent three-key expeditions and Sovereign encounters');
   console.table(riftCohorts.map(({runs,seeds,counters,...f})=>({...f,winRate:f.winRate===null?'—':(f.winRate*100).toFixed(1)+'%',
     meanBattleTurns:f.meanBattleTurns?.toFixed(2)??'—', meanDeathTurn:f.meanDeathTurn?.toFixed(2)??'—',counterEvents:JSON.stringify(counters)})));
+  console.log('Release expeditions · '+evidence.terminals+'/'+evidence.expeditions+' terminal runs. Paired wins use the same seeds at each difficulty.');
+  console.table(evidence.cohorts.map(({byHero,invalidEndings,...c})=>c));
+  console.log('Seven bosses across both routes. Counter fights count encounters with a resolved counter. Death turns measure the boss unit itself.');
+  console.table(evidence.bosses.map(b=>({level:b.level,boss:b.boss,fights:b.encounters,wins:b.wins,losses:b.losses,
+    winRate:b.winRate===null?'—':(100*b.winRate).toFixed(1)+'%',deaths:b.deaths,meanDeathTurn:b.meanDeathTurn?.toFixed(2)??'—',
+    range:b.minDeathTurn===null?'—':b.minDeathTurn+'–'+b.maxDeathTurn,counterFights:b.counterFights,charmUses:b.charmUses})));
   console.log('All expedition guard totals',guardTotals);
   for(const report of allRuns.filter(r=>r.failure || r.guardedEnds)) {
     console.error('A'+report.ascension,report.hero,report.seed,report.failure??'per-turn play guard',report.guardedEnds,report.lastFoes);

@@ -45,6 +45,18 @@ function cast(state: CombatState, target: Pos) {
 }
 
 describe('fusion resonance matching', () => {
+  it('applies Glass Cannon once to both the collision and its Resonance Fork bonus', () => {
+    const hitAmounts = (glass: boolean) => {
+      const state = setup(fused('frost-ram'),enemy('target',2,1),enemy('obstacle',3,1));
+      state.relics.push('resonance-fork');
+      if (glass) state.custom=['glass-cannon'];
+      const events = cast(state,pos(2,1)).events;
+      return events.filter(e=>e.kind==='damage' && e.unitId==='obstacle').map(e=>e.amount);
+    };
+    const standard = hitAmounts(false);
+    expect(standard.slice(0,2)).toEqual([10,1]);
+    expect(hitAmounts(true)).toEqual(standard.map(amount=>amount! * 2));
+  });
   it('provides localized recipe, rules and Mythic text for all 14 recipes', () => {
     expect(new Set(resonances.map(r => r.id))).toEqual(new Set(Object.keys(samples)));
     for (const r of resonances) for (const text of [r.name,r.recipe,r.description,r.mythic]) {

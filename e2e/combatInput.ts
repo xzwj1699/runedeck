@@ -21,7 +21,8 @@ export async function submitCombatInput(page:Page,input:CombatInput,touch:boolea
       await cell.tap(); await cell.tap();
     } else {
       await page.keyboard.press('c');
-      await slot.focus();
+      for(let i=0;i<input.slot;i++) await page.keyboard.press('ArrowRight');
+      await expect(slot).toBeFocused();
       await page.keyboard.press('Enter');
       for(let n=0;n<15 && !(await cell.getAttribute('class'))?.split(' ').includes('aim');n++) await page.keyboard.press('ArrowRight');
       await expect(cell).toHaveClass(/\baim\b/);

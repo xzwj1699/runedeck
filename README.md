@@ -29,6 +29,11 @@ Open the address printed by Vite. Choose **New expedition**, or enter a numeric 
 | `M` | 依次预览可步移格，按 `Enter` 确认 | Inspect possible steps and press `Enter` to move |
 | `R` | 查看射程外敌人与接敌落点 | Inspect distant enemies and tiles that bring them into reach |
 | `Esc` | 取消选牌或关闭弹窗 | Cancel selection or close a dialog |
+| `K` | 选牌后聚焦关键词，`Esc` 返回卡牌 | Focus the selected card’s keyword panel, then press `Esc` to return |
+| `Z` | 回溯至本回合开局，每战一次 | Restore this turn’s opening position once per battle |
+| `C` | 浏览腰带，方向键选槽，`Enter` 瞄准，再确认使用 | Browse belt slots, aim with Enter, then confirm |
+| `F1` / `F2` / `F3` | 直接瞄准对应符石。Mac 功能键被系统占用时可用 `C` | Aim a charm directly. Use `C` on Macs with system function keys |
+| `0` / `-` | 「深谋广握」下选第十、十一张手牌 | Select hand slots ten and eleven with Deep Hand |
 | `E` | 结束回合，执行敌方预告 | End the turn and resolve enemy intents |
 | `U` | 打开或关闭牌堆，可切换牌组、抽牌堆和弃牌堆 | Open or close the deck inspector and choose a pile |
 
@@ -44,8 +49,35 @@ Open the address printed by Vite. Choose **New expedition**, or enter a numeric 
 | 棋盘 / Board | 撞墙基础伤害为 4，单位相撞时双方各受 5 点伤害。冰面或冰缓会让碰撞伤害翻倍。聚焦敌人查看预告，再用位移改变其命中对象。 | Wall impacts deal 4 base damage. A collision between units deals 5 to each. Ice or Chill doubles the impact. Inspect an enemy's intent, then move pieces to change who it hits. |
 | 预览 / Preview | 选牌和目标后，引擎复制当前状态并模拟整次出牌，显示血量、格挡、位移、碰撞、反应与击杀。 | The preview resolves the entire play on a copy of the current state. Check health, block, destination, impacts, reactions and lethal hits before committing. |
 | 熔炉 / Forge | 主牌决定瞄准射程，副牌一般随后结算。两张素材永久合成一张牌，普通牌有两枚印记槽，传奇牌有三枚。 | The base sets the aiming range. The catalyst usually resolves second. Two materials become one permanent hybrid. Standard cards hold two distinct sigils, mythic cards three. |
-| 远征 / Expedition | 在战斗、商店、事件、营地和熔炉间选路。四职业各 36 张专属牌，另有 12 张中立牌、67 件遗物与 12 种印记。 | Choose a route through battles, shops, events, camps and forges. The card pool spans 156 base cards across four hero sets and the neutral pool, with 67 relics and 12 sigils. |
+| 远征 / Expedition | 在战斗、商店、事件、营地和熔炉间选路。四职业各 36 张专属牌，另有 12 张中立牌、72 件遗物、20 种符石与 12 种印记。 | Choose a route through battles, shops, events, camps and forges. The card pool spans 156 base cards across four hero sets and the neutral pool, with 72 relics, 20 charms and 12 sigils. |
 | 挑战 / Challenges | 每日挑战用本地日期决定种子与两项变律，成绩保存在本机。通关第三幕可为该职业解锁下一阶进阶，最高十阶。 | Each local calendar date sets a seed and two daily modifiers. Scores stay in the browser. Clear Act III to unlock the next Ascension for that hero, up to 10. |
+
+### 棋子上的战报 · Reading a move
+
+血条与蓝色格挡条旁显示当前数值。选牌或选石后，斜纹标出预计失去或增加的区段，☠ 标记斩杀。火焰、雪花、毒滴和易伤图形各自显示层数。关键词随目标更新，包含本次实际触发的元素反应。预览不会推进随机数。
+
+Each piece shows its current HP, Block and status stacks. Stripes show the exact change and a skull marks a lethal hit. Focus a card to read its range, sigils and resonance. Target-specific rules appear when a move will trigger them. Previews simulate a copy of the board.
+
+**回溯与连击。** 按 Z 会恢复本回合抽牌与开场效果结算后的牌堆顺序、随机数、腰带、残影和棋盘。使用次数随战斗保存。旧存档若已在回合中行动，下一回合起可以回溯。碰撞、背刺、反应、共鸣、残影命中或首领破防会累积本回合的连击数。静音和减少动态均可在设置中调整。
+
+**Reset and combo.** Press Z once per battle to restore the position after that turn’s opening effects and draw. The reset charge stays spent after a reload. A mid-turn save from an older version gains a checkpoint at its next turn opening. A collision, backstab, reaction, resonance, afterimage hit or boss-break raises the current turn’s combo. Reduced motion keeps a static readout and a single chord per action.
+
+### 战术符石腰带 · Tactical charm belt
+
+每枚符石使用一次，消耗 0 能量。普通战、精英战、首领战的战后掉落率分别为 35%、75%、100%。领取符石与选择奖励牌可分别操作。商店基础售价依稀有度为 20、28、40 金，进阶会调整价格。腰带满时可先弃置一枚。图鉴的「战术符石」分类可搜到全部 20 种效果。
+
+A charm takes one belt slot. Select it, inspect the preview and confirm to use it for zero Energy. Unused charms carry into the next room. Battle, elite and boss rewards roll a charm at 35%, 75% and 100% respectively. Shops and some events also supply them. Discard a charm to free a slot.
+
+| 试用 / Try | 预览时留意 / What to inspect |
+| --- | --- |
+| 推浪石 / Tidal Stone | 全体敌人从右向左依次向右推 2 格，查看撞墙或连撞的实际损血。 · Push each enemy two tiles right, starting with the rightmost. Check the impact on each piece. |
+| 回响石 / Echo Stone | 下一张牌回响一次，伤害与格挡按 60% 结算。 · Your next card echoes once with damage and Block at 60%. |
+| 锻造石 / Forge Stone | 查看将升级的最多两张手牌，本战结束后恢复。 · Inspect which two eligible hand cards will be upgraded for this battle. |
+| 熔解石 / Melting Stone | 预览当前地形与状态能引爆的反应和伤害，注意范围内的友军。 · Inspect the reactions the current terrain and statuses can ignite, including their effects on allies. |
+
+**五件遗物 / Five relics.** 宽纹腰带将容量扩至五格。炼金扩增器将可放大的符石数值提高 50%，向下取整。星辉石袋在首领战开局向空槽放入一枚稀有符石。御印扣每次用石获得 3 格挡，抄录扣在本战首次用石后抽一张。
+
+Wide Runic Belt expands capacity from three to five. Alchemical Amplifier increases scalable charm values by 50%, rounded down. Starlight Satchel fills a free slot with a rare charm on boss entry. Ward Clasp grants 3 Block per use and Scribe Clasp draws once on the first use in a battle.
 
 ### 射程与步移 · Range and movement
 
@@ -146,6 +178,27 @@ The Sovereign shifts every piece and rewrites a strip of terrain. Claim the anch
 
 **Endless Star Tower.** After a standard or true victory, continue with your existing deck, mythics and relics. Every three acts advance a cycle. Each cycle adds another 30% of base enemy HP and 2 Strength on top of Ascension. Retire from the map to finish the climb.
 
+## 自定义远征、残局工坊与教程 · Custom runs, workshop and tutorial
+
+**自定义模式 / Custom mode.** 选择四职业之一、种子和任意变律组合。可以让 156 张牌进入商店与奖励混池，带着两件首领遗物从免费熔炉出发，或者让每回合地形随机改变。「精英远征」将普通遭遇升为精英。RC1 分享同一个开局，自定义进度另槽保存，标准进阶、历史和每日榜单独计分。
+
+Choose a hero, a seed and any combination of 15 modifiers. Open Library puts all 156 base cards in shops and rewards. Opening Forge, Twin Heirlooms, Glass Cannon and Endless Steps can all run together. Export an RC1 code to share the starting configuration. Custom expeditions have their own save slot and play unranked.
+
+**残局工坊 / Puzzle workshop.** 在「大师残局」进入工坊，选择一格，更换地形、移动英雄或设置敌人的生命、意图与朝向。调整初始手牌和能量后按「验证最短解」。达到搜索限额时可继续深入，找到解后可导出 RP1。导入会重新验题并开始试玩，草稿和试玩进度可刷新恢复。
+
+Open the workshop from Master puzzles. Select a tile to place terrain and pieces, choose each enemy’s opening move and facing, then set your hand and Energy. Verification searches legal game actions in breadth-first order on a browser worker. A solved board shows the fewest moves. A search that reaches its budget can be retried at a higher limit. Import an RP1 puzzle to verify and play it.
+
+**实战教程 / Field tutorial.** 标题页可开始、跳过或重温三步练习。按 D 从 B2 切入射程，预览并打出 13 点推撞伤害，在熔炉互换冰火素材后触发融化。
+
+From the title screen, play, skip or revisit the three-step tutorial. Step into range, shove a foe over spikes into a wall and forge a frost/fire card to trigger Melt. Your expedition stays in its own save slot.
+
+| 代码 / Code | 用途 / Purpose |
+| --- | --- |
+| `RD1:` | 恢复远征进度与当前战斗 · Resume an expedition at its saved position |
+| `RR1:` | 从确定性操作序列观看战斗 · Watch a battle replay from its recorded inputs |
+| `RC1:` | 用同英雄、种子与变律重新开局 · Start the same custom setup |
+| `RP1:` | 重新验题并试玩自制残局 · Verify and play a workshop puzzle |
+
 ## 演出与战局回放 · Presentation and replays
 
 棋盘随四幕切换石廊、炉心、星穹与裂隙场景。碰撞与元素反应各有图形和合成音色。设置中的「减少动态效果」和系统减弱动态偏好同时生效，音乐与音效可分别静音。
@@ -159,14 +212,25 @@ Each act has its own animated board and synthesized soundscape. Collision and re
 | 命令 / Command | 检查内容 / Coverage |
 | --- | --- |
 | `npm run typecheck` | 全项目严格类型检查，另用纯 ECMAScript 库编译引擎 · Strict project types and a separate DOM-free engine check |
-| `npm test` | 机制、存档、融合与确定性，包括 5,000 回合混沌重放 · Mechanics, saves, fusion and deterministic replay across 5,000 chaos turns |
+| `npm test` | 机制、存档、融合与确定性，包括 5,000 回合实战、符石和回合回溯重放 · Mechanics, saves, fusion and 5,000 chaos turns including charm use and turn resets |
 | `npm run build` | 构建可部署的静态站点至 `dist/` · Build the static release in `dist/` |
-| `npm run bench:balance` | 四职业各 50 局 A0，高阶 A5/A10 各 40 局，另有 120 局三钥远征。记录残影实战动作与逐首领战绩 · 200 A0 runs, 80 higher-Ascension runs and 120 key-seeking runs, with committed afterimage actions and per-boss outcomes |
+| `npm run bench:balance` | 四职业各 50 局 A0，高阶 A5/A10 各 40 局，另有 120 局三钥远征。共 400 局，记录 20 种符石及七位首领分档交战结果 · 400 expeditions with per-charm usage and encounters for all seven bosses across three difficulty levels |
 | `npm run test:e2e` | 构建后启动生产预览，用 Google Chrome 验证桌面与 390px 触屏布局 · Build, serve and test the release in desktop and 390px touch Chrome |
 
 E2E 使用本机 Google Chrome。尚未安装时执行 `npx playwright install chrome`。平衡报告列出各阶胜率、冷门牌的提供／选择／使用次数、战术动作与循环护栏。用 `npm run bench:balance -- --json` 导出逐局数据，或用 `--seeds=10` 做短跑。加 `--compare-steps` 可对照同批 A0 种子下主动走位与优先原地出牌的差别。
 
 The E2E suite launches the Google Chrome channel. Install it with `npx playwright install chrome` if needed. The balance report includes win rates by difficulty, offers, picks and plays for the previously unused cards, tactical actions and loop guards. Pass `--json` for per-run data or `--seeds=10` to sample ten paired seeds per hero at each difficulty. Add `--compare-steps` to replay the paired A0 sample with a card-first movement policy.
+
+**M23 发布实测 / Release results**
+
+| 固定种子 AI 路线 / Seeded AI route | A0 | A5 | A10 |
+| --- | --- | --- | --- |
+| 标准通关 / Standard wins | 197/200 | 38/40 | 28/40 |
+| 三钥真结局 / True-ending wins | 40/40 | 39/40 | 24/40 |
+
+1,034 项 Vitest 通过。5,000 回合混沌重放逐次核对 25,330 个操作，包含 895 次回溯。400 局远征实战使用 3,065 枚符石，1,296 场首领战中首回合击杀为 0。生产 Chrome 在 1440×900 桌面与 390×844 触屏模拟各通过 44 项。逐首领胜负与平均交战回合见[开发进度](PROGRESS.md)。
+
+All 1,034 Vitest tests passed. Independent simulations matched after each of 25,330 inputs across 5,000 chaos turns, including 895 resets. The 400 AI expeditions consumed 3,065 charms and recorded zero turn-one boss kills in 1,296 encounters. Production Chrome passed 44 checks each on desktop and in 390px touch emulation. The [verification log](PROGRESS.md) includes the results for every boss and difficulty.
 
 视觉由 SVG 与 CSS 绘制，声音由 Web Audio 实时合成。无界面 TypeScript 引擎在 Node 中也能逐步重放同一种子与行动序列。规则、验收标准与逐阶段实测记录见 [SPEC.md](SPEC.md)、[MILESTONES.md](MILESTONES.md) 和 [PROGRESS.md](PROGRESS.md)。
 

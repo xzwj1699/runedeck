@@ -1,3 +1,4 @@
+import { flushViewports } from './viewport';
 import { expect, observeBrowser, test, type Page } from './fixtures';
 import { activate, submitCombatInput } from './combatInput';
 import { savedRun } from './runHelpers';
@@ -95,7 +96,7 @@ test('影刃真实战斗刷新续录，逐帧和倍速重放，再向空白浏�
     isMobile:touch,hasTouch:touch,deviceScaleFactor:touch?2:1});
   try {
     const reader=await foreign.newPage();
-    const errors=observeBrowser(foreign,reader,new URL(baseURL!).origin);
+    const errors=await observeBrowser(foreign,reader,new URL(baseURL!).origin);
     await reader.goto('/');
     await activate(reader.locator('[data-replays]'),touch);
     await expect(reader.locator('[data-replay-entry]')).toHaveCount(0);
@@ -128,6 +129,7 @@ test('影刃真实战斗刷新续录，逐帧和倍速重放，再向空白浏�
       await reader.clock.runFor(1100);
       await checkFrame(reader,1,frames[1]);
     }
+    await flushViewports(foreign);
     expect(errors).toEqual([]);
   } finally {await foreign.close();}
   expect(await originalSave(page)).toBe(expedition);

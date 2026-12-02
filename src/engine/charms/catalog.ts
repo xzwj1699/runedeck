@@ -13,7 +13,7 @@ export const charms = [
   stone('venom-flask','common','毒雾瓶','Venom Flask','在十字范围铺毒，格内单位承受 2 层中毒。毒沼接触计入这 2 层。','Paint the target and cardinal neighbors Venom. Apply 2 Poison to occupants, including terrain contact.'),
   stone('echo-stone','rare','回响石','Echo Stone','下一张牌强制回响一次，即使本回合已回响。伤害和格挡按 60% 结算。','Your next card echoes once, even after an Echo this turn. Repeat damage and Block at 60%.'),
   stone('energy-stone','common','充能石','Energy Stone','本回合获得 2 点能量。','Gain 2 Energy this turn.'),
-  stone('insight-stone','common','灵光石','Insight Stone','立即抽 3 张牌，遵守 9 张手牌上限。','Draw 3 cards now, up to the 9-card hand limit.'),
+  stone('insight-stone','common','灵光石','Insight Stone','立即抽 3 张牌，至当前手牌上限为止。','Draw 3 cards now, up to your current hand limit.'),
   stone('aegis-stone','common','神佑石','Aegis Stone','立即获得 16 点格挡。','Gain 16 Block immediately.'),
   stone('sunder-stone','uncommon','破甲石','Sunder Stone','清除一名敌人的全部格挡，并施加 2 层易伤。','Remove all Block from one enemy and apply 2 Vulnerable.'),
   stone('stride-stone','common','步移石','Stride Stone','本回合获得 2 次额外免费步移。冰缓的能量附加费仍生效。','Gain 2 tactical steps this turn. Chill still charges its movement surcharge.'),

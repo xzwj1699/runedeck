@@ -104,7 +104,10 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
       add(delta.from,'ϟ '+signed(delta.chargeDelta));
     }
     if (delta.hpDelta) {
-      changes.push(t('生命', 'HP') + ' ' + unit.hp + '→' + (unit.hp + delta.hpDelta));
+      const hits = preview.events.flatMap(e => e.kind === 'damage' && e.unitId === delta.id && e.amount ? [e.amount] : []);
+      const breakdown = hits.length > 1 && hits.reduce((total, hit) => total + hit, 0) === -delta.hpDelta
+        ? ' (' + hits.join(' + ') + ')' : '';
+      changes.push(t('生命', 'HP') + ' ' + unit.hp + '→' + (unit.hp + delta.hpDelta) + breakdown);
       add(delta.from, delta.lethal ? '☠ '+lethal : signed(delta.hpDelta) + ' HP');
     }
     if (delta.blockDelta) {

@@ -7,16 +7,19 @@ import { sigilIds } from '../cards/sigils';
 import { copyCard, type Card, type CardRange } from '../cards/types';
 import { enemies } from '../combat/enemies/catalog';
 import { createEncounter, type EncounterRank } from '../combat/enemies/encounters';
-import { freeStep, freeStepTargets } from '../combat/freeStep';
-import { endTurn, playCard, validTargets } from '../combat/resolver';
+import { freeStepTargets } from '../combat/freeStep';
+import { validTargets } from '../combat/resolver';
 import { createCombat, getHero, HAND_CAP, type CombatState } from '../combat/state';
+import { beltCapacity, charms, isCharmId } from '../charms/catalog';
+import type { CombatInput } from '../combat/input';
+import { auditCounters, beltAction, ChaosReplay, chooseReset, increment } from './chaosReplay';
 import { inBounds } from '../grid';
 import { heroes } from '../heroes';
 import { PRNG } from '../prng';
 import { relicPool } from '../relics/catalog';
 import { tileNames } from '../terrain';
-import type { CombatEvent, Pos, Tile, Unit } from '../types';
-import { recipeAction, recipeEncounter, scriptedRecipes, type CardAction } from './resonanceScenarios';
+import type { CombatEvent, Tile, Unit } from '../types';
+import { recipeAction, recipeEncounter, scriptedRecipes } from './resonanceScenarios';
 
 const ranks: EncounterRank[] = ['battle', 'elite', 'boss'];
 const tiles = Object.keys(tileNames) as Tile[];
@@ -44,13 +47,14 @@ function encounter(id: number): CombatState {
   const hybrid=fuseCards(rng.pick(candidates), rng.pick(candidates));
   deck.push(Math.floor(id/3)%5===0 ? elevateCard(hybrid) : hybrid);
   const relics = [hero.starterRelic, ...rng.shuffle([...allRelics]).slice(0, 3).map(r => r.id)];
+  const beltRng = new PRNG(id ^ 0xe71759c1);
+  const belt = beltRng.shuffle(charms.map(c=>c.id)).slice(0,beltCapacity(relics));
   return createCombat(rng.nextU32(), {
-    hero: unit, deck, relics, enemies: spawn.enemies, tiles: spawn.tiles.map(t => rng.chance(.5) ? rng.pick(tiles) : t),
+    hero: unit, deck, relics, belt, enemies: spawn.enemies, tiles: spawn.tiles.map(t => rng.chance(.5) ? rng.pick(tiles) : t),
     collisionMultiplier: rng.chance(.25) ? 2 : 1,
   });
 }
 
-type Action = CardAction | { step:Pos } | 'end';
 interface Coverage {
   plays: number; fused: number; mythicPlays:number; steps:number; backstabs:number; summons: number; maxEvents: number;
   shadows:Map<string,number>;
@@ -75,18 +79,6 @@ function assertBoard(state: CombatState): void {
   }
 }
 
-/** Abort excessive event emission while the trigger chain is still executing. */
-function guardLog(state: CombatState): () => void {
-  let start = state.log.length;
-  Object.defineProperty(state.log, 'push', {
-    value(...events: CombatEvent[]) {
-      if (state.log.length + events.length - start > 512) throw new Error('A single action exceeded 512 events');
-      return Array.prototype.push.apply(state.log, events);
-    },
-  });
-  return () => { start = state.log.length; };
-}
-
 function snapshot(state: CombatState): string {
   // The replacer also sees card amounts, statuses, RNG, intent ranges, and every numeric field in past events.
   return JSON.stringify(state, (_, value: unknown) => {
@@ -99,18 +91,16 @@ function snapshot(state: CombatState): string {
   });
 }
 
-function randomAction(state: CombatState, rng: PRNG): Action {
+function randomAction(state: CombatState, rng: PRNG): CombatInput {
   const steps=freeStepTargets(state);
-  if (steps.length && rng.chance(.24)) return {step:{...rng.pick(steps)}};
-  if (rng.chance(.18)) return 'end';
+  if (steps.length && rng.chance(.24)) return {kind:'step',pos:{...rng.pick(steps)}};
+  if (rng.chance(.18)) return {kind:'end'};
   const playable = state.hand.map((card, index) => ({ card, index, targets: validTargets(state, index) }))
     .filter(move => move.targets.length);
-  if (!playable.length) return 'end';
+  if (!playable.length) return {kind:'end'};
   const { card, index, targets } = rng.pick(playable);
-  return { index, card: card.id, pos: { ...rng.pick(targets) } };
+  return { kind:'play', index, cardId: card.id, pos: { ...rng.pick(targets) } };
 }
-
-function increment<K>(counts:Map<K,number>,key:K):void { counts.set(key,(counts.get(key) ?? 0)+1); }
 
 function record(coverage:Coverage, events:CombatEvent[], hero:string, card?:Card):void {
   coverage.maxEvents=Math.max(coverage.maxEvents,events.length);
@@ -135,28 +125,11 @@ function record(coverage:Coverage, events:CombatEvent[], hero:string, card?:Card
   }
 }
 
-function perform(state: CombatState, action: Action, reset: () => void, coverage?: Coverage): void {
-  reset();
-  const start = state.log.length;
-  let played:Card|undefined;
-  if (action === 'end') {
-    const turn = state.turn;
-    endTurn(state);
-    if (state.outcome === 'active' && state.turn !== turn + 1) throw new Error('End turn did not advance');
-  } else if ('step' in action) {
-    if (!freeStep(state,action.step)) throw new Error('Illegal recorded tactical step');
-  } else {
-    played = state.hand[action.index];
-    if (played?.id !== action.card || !playCard(state, action.index, action.pos)) throw new Error('Illegal recorded card play');
-  }
-  assertBoard(state);
-  if (coverage) record(coverage,state.log.slice(start),getHero(state).templateId,played);
-}
-
 describe('combat chaos and replay', () => {
   it('resolves 5,000 live enemy/turn phases and independently replays every card, state and log', () => {
     const coverage: Coverage = { plays:0, fused:0, mythicPlays:0, steps:0, backstabs:0, summons:0, maxEvents:0,
       shadows:new Map(), ranges:new Map(), ordinary:new Map(), mythic:new Map(), reactions:new Set(), sigils:new Set(),stepHeroes:new Set(),backstabHeroes:new Set() };
+    const audit=auditCounters();
     const bossFights = new Map<string,number>();
     const breakEvents = new Set<string>();
     let completedTurns = 0;
@@ -166,33 +139,48 @@ describe('combat chaos and replay', () => {
       const recipe=id<scriptedRuns ? scriptedRecipes[id%scriptedRecipes.length] : undefined;
       const mythic=id>=scriptedRecipes.length;
       const initialize=()=>recipe ? recipeEncounter(recipe,mythic) : encounter(id-scriptedRuns);
-      const live=initialize(), replay=initialize(), reset=guardLog(live), resetReplay=guardLog(replay);
+      const pair=new ChaosReplay(id,initialize(),initialize(),audit);
+      const {live}=pair, beltPolicy=new PRNG(id^0x388bd744);
       const boss = live.units.find(u=>u.boss);
       if (boss) increment(bossFights,boss.templateId);
+      function perform(input:CombatInput):void {
+        const played=input.kind==='play'?live.hand[input.index]:undefined;
+        const events=pair.commit(input);
+        assertBoard(live);
+        record(coverage,events,getHero(live).templateId,played);
+        for(const e of events) if(boss && e.kind==='boss' && e.detail) breakEvents.add(e.detail);
+      }
       let turns=0;
       while (live.outcome === 'active' && completedTurns < turnGoal) {
         if (++turns>150) throw new Error('Encounter did not reach a terminal result within 150 turns: ' + id);
-        const actions: Action[] = [];
+        const actions:CombatInput[]=[];
+        const opening=pair.opening();
         while (live.outcome === 'active') {
-          if (actions.length > 32) throw new Error('Possible unbounded card cycle in encounter ' + id);
-          const action = recipe ? recipeAction(live,recipe,actions.length) : randomAction(live,rng);
+          if (actions.length>32) throw new Error('Possible unbounded card cycle in encounter ' + id);
+          if(!recipe && opening && chooseReset(live,beltPolicy)) pair.rewind(opening,actions,perform);
+          if(live.outcome!=='active') break;
+          const action=recipe ? recipeAction(live,recipe,actions.length) : beltAction(live,beltPolicy)??randomAction(live,rng);
+          perform(action);
           actions.push(action);
-          perform(live, action, reset, coverage);
-          if (action === 'end') { completedTurns++; break; }
+          if(action.kind==='end'){completedTurns++;break;}
         }
-        if (boss) {
-          for (const event of live.log) if (event.kind==='boss' && event.detail) breakEvents.add(event.detail);
-        }
-        for (const action of actions) perform(replay,action,resetReplay);
-        // Both engines built the board, materials and shuffle from scratch. Retain only this turn's input.
-        if (JSON.stringify(replay)!==snapshot(live)) throw new Error('Replay diverged: encounter ' + id + ' turn ' + turns);
-        if (recipe) {
+        snapshot(live);
+        pair.laterOrTerminal();
+        if(recipe){
           expect((mythic ? coverage.mythic : coverage.ordinary).get(recipe)).toBe(1);
-          expect(actions.at(-1)).toBe('end');
+          expect(actions.at(-1)?.kind).toBe('end');
           break;
         }
       }
+      for(const event of live.log) if(event.kind==='charm' && isCharmId(event.detail)) increment(audit.retainedUses,event.detail);
     }
+    console.info('Belt and reset audit', {...audit,used:Object.fromEntries(audit.used),retainedUses:Object.fromEntries(audit.retainedUses)});
+    for(const counts of [audit.used,audit.retainedUses]) expect(new Set(counts.keys())).toEqual(new Set(charms.map(c=>c.id)));
+    expect(audit.useHeroes).toEqual(new Set(heroes.map(h=>h.id)));
+    for(const relic of ['ward-clasp','scribe-clasp']) expect(audit.charmRelics.has(relic),relic).toBe(true);
+    for(const count of [audit.resets,audit.rngRestored,audit.reshuffleRestored,audit.swappedPlayOrders,audit.beltRestored,audit.deckOrderRestored,audit.staleUseRejected,
+      audit.staleDiscardRejected,audit.laterResetRejected,audit.terminalResetRejected]) expect(count).toBeGreaterThan(0);
+    expect(audit.secondResetRejected).toBe(audit.resets);
     console.info('Chaos audit', { completedTurns, randomTurns:completedTurns-scriptedRuns, plays: coverage.plays,
       fused:coverage.fused, mythicPlays:coverage.mythicPlays, steps:coverage.steps, backstabs:coverage.backstabs,
       summons:coverage.summons, maxEventsPerAction:coverage.maxEvents, reactions:coverage.reactions.size, sigils:coverage.sigils.size,

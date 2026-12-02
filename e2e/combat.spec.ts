@@ -49,7 +49,7 @@ test('纯键盘远征：切换目标、取消、核对生命与推位预览、�
   await expect(page.locator('.aim-readout')).toContainText('撞墙 +4');
   await expect(page.locator('.trajectory line')).toHaveCount(1);
   const prediction = await page.locator('.aim-readout').innerText();
-  const match = /盾甲蛮兵 生命 (\d+)→(\d+) \/ ([A-E][1-3])→([A-E][1-3])/.exec(prediction);
+  const match = /盾甲蛮兵 生命 (\d+)→(\d+) \(4 \+ 5 \+ 4\) \/ ([A-E][1-3])→([A-E][1-3])/.exec(prediction);
   expect(match, prediction).toBeTruthy();
   const [, before, after, from, to] = match!;
   const tile = (name: string) => page.locator('[data-cell]').filter({ has: page.locator('.coordinate', { hasText: name }) });
@@ -161,7 +161,7 @@ test('选牌后从灰色射程外敌人走到青色落点，再按预览命中',
     await expect(page.locator('.touch-aim-hint')).toContainText('再点 D2 出牌');
   }
   const summary=await page.locator('.aim-readout').innerText();
-  const amounts=/盾甲蛮兵 生命 (\d+)→(\d+) \/ D2→E2/.exec(summary);
+  const amounts=/盾甲蛮兵 生命 (\d+)→(\d+) \(4 \+ 5 \+ 4\) \/ D2→E2/.exec(summary);
   expect(amounts,summary).toBeTruthy();
   const [,before,after]=amounts!;
   await expect(enemy.locator('[data-unit="brute"]')).toHaveAttribute('data-hp',before);

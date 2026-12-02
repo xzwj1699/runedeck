@@ -6,8 +6,16 @@ import { reactionNames, tileNames } from '../engine/elements';
 import { boardView } from './boardView';
 import { previewView } from './previewView';
 import { vanguardCards } from '../engine/cards/vanguard';
+import { startLesson } from '../engine/tutorial/lesson';
 
 describe('visible combat forecast', () => {
+  it('shows damage in resolution order before the shove, spike and wall hit land', () => {
+    const state = startLesson('shove').battle;
+    const preview = previewCardPlay(state, 0, {x:3,y:1})!;
+    expect(previewView(state, preview, 'zh').summary).toContain('生命 13→0 (4 + 5 + 4)');
+    expect(previewView(state, preview, 'en').summary).toContain('HP 13→0 (4 + 5 + 4)');
+  });
+
   it('names all eight terrains in both languages and includes the occupied tile in the accessible name', () => {
     const state = createGalleryCombat(2026);
     for (const lang of ['zh','en'] as const) {

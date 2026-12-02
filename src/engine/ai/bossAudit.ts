@@ -46,7 +46,8 @@ export function summarizeBosses(runs:readonly {bossEncounters:BossEncounter[]}[]
     const counters:Record<string,number>={};
     for (const f of fights) for (const [event,count] of Object.entries(f.counters)) counters[event]=(counters[event]??0)+count;
     return {
-      boss:foe.id,act:foe.act,encounters:fights.length,wins,winRate:fights.length?wins/fights.length:null,
+      boss:foe.id,act:foe.act,encounters:fights.length,wins,losses:fights.filter(f=>f.outcome==='defeat').length,
+      counterFights:fights.filter(f=>Object.values(f.counters).some(n=>n>0)).length,winRate:fights.length?wins/fights.length:null,
       meanBattleTurns:fights.length ? fights.reduce((sum,f)=>sum+f.battleTurns,0)/fights.length : null,
       deaths:deaths.length,meanDeathTurn:deaths.length?deaths.reduce((a,b)=>a+b,0)/deaths.length:null,
       minDeathTurn:deaths.length?Math.min(...deaths):null,maxDeathTurn:deaths.length?Math.max(...deaths):null,
