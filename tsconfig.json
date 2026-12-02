@@ -16,5 +16,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src", "scripts/**/*.ts"]
+  "include": ["src", "scripts/**/*.ts", "e2e/**/*.ts", "playwright.config.ts"]
 }

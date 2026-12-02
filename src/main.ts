@@ -57,10 +57,12 @@ let inspected: string | undefined;
 let selected = -1;
 let targets: Pos[] = [];
 let targetIndex = 0;
+let touchInput = window.matchMedia('(pointer: coarse)').matches;
+let armedCell: number | undefined;
 type Panel = 'draw' | 'discard' | 'deck' | 'share' | 'settings' | 'codex';
 let panel: Panel | null = null;
 
-function clearSelection(): void { selected = -1; targets = []; targetIndex = 0; }
+function clearSelection(): void { selected = -1; targets = []; targetIndex = 0; armedCell = undefined; }
 function renderSelection(): void {
   const state = run?.combat;
   if (!state || run?.phase !== 'combat') return;
@@ -77,7 +79,16 @@ function renderSelection(): void {
   const view = forecast ? previewView(state,forecast,lang) : undefined;
   paintPreview(root,view);
   const hint = root.querySelector('.aim-readout');
-  if (hint) hint.textContent = view ? state.hand[selected].name[lang] + ' → ' + coord(current) + ' · ' + view.summary : tr(lang)('选择手牌以瞄准目标','Choose a card to aim');
+  const t = tr(lang);
+  if (hint) hint.textContent = view ? state.hand[selected].name[lang] + ' → ' + coord(current) + ' · ' + view.summary :
+    touchInput ? t('轻点手牌，再点目标查看预览','Tap a card, then a target to preview') : t('选择手牌以瞄准目标','Choose a card to aim');
+  const touchHint = root.querySelector<HTMLElement>('.touch-aim-hint');
+  if (touchHint) {
+    touchHint.hidden = !touchInput || !current;
+    if (!touchHint.hidden) touchHint.textContent = armedCell === undefined ?
+      t('点目标预览，再点同格出牌','Tap a target to preview, then tap it again to play') :
+      t('再点 ' + coord(current) + ' 出牌','Tap ' + coord(current) + ' again to play');
+  }
 }
 function selectCard(index: number): void {
   const state = run?.combat;
@@ -87,7 +98,7 @@ function selectCard(index: number): void {
   inspected = undefined;
   paintIntent(root,state,inspected,lang);
   presentation.audio.play('hover');
-  selected = index; targets = legal; targetIndex = 0;
+  selected = index; targets = legal; targetIndex = 0; armedCell = undefined;
   renderSelection();
 }
 function save(): void {
@@ -282,7 +293,14 @@ root.addEventListener('click',e=>{
   else if (d.card!==undefined) selectCard(Number(d.card));
   else if (d.cell!==undefined) {
     const i=targets.findIndex(p=>p.x+WIDTH*p.y===Number(d.cell));
-    if(i>=0){targetIndex=i;resolve();}
+    if(i>=0){
+      const cell = Number(d.cell);
+      targetIndex = i;
+      if (touchInput && e.detail > 0 && armedCell !== cell) {
+        armedCell = cell;
+        renderSelection();
+      } else resolve();
+    }
   }
   if(changed) {
     if ('forgeConfirm' in d) presentation.audio.play('forge');
@@ -303,12 +321,20 @@ function aimFromElement(target: EventTarget|null): void {
   const cell=target.closest<HTMLElement>('[data-cell]');
   if (!cell) return;
   const i=targets.findIndex(p=>p.x+WIDTH*p.y===Number(cell.dataset.cell));
-  if(i>=0 && i!==targetIndex){targetIndex=i;renderSelection();}
+  if(i>=0 && i!==targetIndex){targetIndex=i;armedCell=undefined;renderSelection();}
 }
-root.addEventListener('pointerover',e=>aimFromElement(e.target));
+function inputMode(touch: boolean): void {
+  if (touchInput === touch) return;
+  touchInput = touch;
+  armedCell = undefined;
+  renderSelection();
+}
+root.addEventListener('pointerover', e => { inputMode(e.pointerType === 'touch'); aimFromElement(e.target); });
+root.addEventListener('pointerdown', e => inputMode(e.pointerType === 'touch'));
 root.addEventListener('focusin',e=>aimFromElement(e.target));
 window.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing) return;
+  inputMode(false);
   const key=e.key.toLowerCase();
   if(panel && key==='escape'){e.preventDefault();closePanel();return;}
   if(e.target instanceof Element && e.target.matches('input,textarea,select')) return;

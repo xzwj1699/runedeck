@@ -11,10 +11,12 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.engine.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "bench:balance": "vite-node scripts/balance.ts"
+    "bench:balance": "vite-node scripts/balance.ts",
+    "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "playwright": "1.65.1",
     "typescript": "^5.7.2",
     "vite": "^6.0.0",
     "vite-node": "^2.1.9",

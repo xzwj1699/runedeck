@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: Milestone 10
+- **Next Milestone**: 全部完成
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -16,7 +16,7 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 7**: 视觉演出升级、程序化卡牌纹章与 Web Audio 音效/配乐
 - [x] **Milestone 8**: 每日挑战、进阶难度（Ascension 1–10）、全图鉴与 20 项成就
 - [x] **Milestone 9**: 蒙特卡洛 AI 牌手自动平衡压测与边界大审计
-- [ ] **Milestone 10**: 全量生产版 Chrome Playwright E2E 回归与双语 README
+- [x] **Milestone 10**: 全量生产版 Chrome Playwright E2E 回归与双语 README
 
 ## Changelog & Metrics
 - *Scaffold initialized*: Vite + TypeScript (dual strict `tsconfig.json` & DOM-free `tsconfig.engine.json`) + Vitest + seeded PRNG baseline.
@@ -53,7 +53,7 @@ Update this file at the end of every milestone with completed items, test counts
 
 双类型检查、406 项 Vitest、生产构建通过。239 条双语图鉴、20 项成就、8 种每日变律和每职业 10 阶进阶均有验证。Chrome 147 用英文 Echo 找到中文「回响」；以本地 20261202 进入每日挑战，刷新后保持双变律，结算所得 165 分进入当日榜单。
 
-### M9
+### M9 · `5dfc30c`
 
 双类型检查、421 项 Vitest、生产构建、`npm run bench:balance` 全部通过。50 个固定配对种子 × 3 职业，从新建 A0 远征到胜负界面，全程只调用正常游戏动作。可用 `npm run bench:balance -- --json` 导出每局统计。
 
@@ -73,3 +73,16 @@ Update this file at the end of every milestone with completed items, test counts
 调整后 1,758 场战斗、2,889 回合、586 次融合、731 次遗物购买；出牌、战斗、房间和整局上限均触发 0 次。本机带决策 2,712 回合/秒，独立引擎基准 258,308 回合/秒。所有符合奖励池条件的卡均曾出现；16 张曾提供但未被策略挑选，已入手且从未有合法目标的卡为 0。该样本是知晓公开预告的策略在 A0 的成绩。
 
 混沌测试独立重建并逐回合比较完整状态与日志，5,000 回合、12,646 次合法出牌、613 次融合牌出牌、2,075 次召唤，覆盖全部印记及反应。单次行动最多 35 个事件，无越界、重叠占位、非有限数值或重放分歧。Chrome 147 实测恢复调平后的首领战并核对落柱预告。
+
+### M10 · 生产版 Chrome 验收
+
+双重严格类型检查、421 项 Vitest（40 个文件）、生产构建、150 局 AI 平衡基准及 30 项 Playwright E2E 均以 0 退出。Playwright 1.65.1 通过 `vite preview` 加载构建产物，使用本机 Google Chrome 147.0.7727.56。1440×900 桌面和 390×844 触屏模拟视口各执行 15 项用例，未重试，总计 12.3 秒。套件未捕获页面异常、控制台错误、HTTP 错误或外部图像、字体、音视频请求。
+
+- 从中文标题页用纯键盘开始种子 9 的远征。实测盾甲蛮兵从 D2 移至 E2，损失的 13 HP 与预览一致。鼠标悬停后单击可出牌；触屏轻点格子可读完整预览，再点同格确认。切牌后会清除上次确认状态。
+- 种子 14 从首战进入熔炉，将十张牌合为九张，立即在下一战打出「裂地·刻锋斩」并核对弃牌堆。另用合法行动生成第三幕首领战检查点，通过分享码导入后以键盘斩杀、结算、刷新，验证只有元素织者解锁 A1，且远征历史只记录一次 36 房间胜利。
+- 验证三职业开局、地图可达节点、商店购牌／遗物／铭刻／移除、奇遇代价与收益、战斗中刷新、继续远征与 RD1 分享恢复。每日挑战以固定上海本地日期游玩至结算，比较榜单与历史。双语图鉴、成就、音乐与音效独立控制、系统减少动态效果和战斗中切换语言均通过。
+- 修复英文工具栏在 390px 视口溢出 6px 的问题。回归会逐个检查工具栏按钮的左右边缘。中英双语 README 提供启动命令、操作速查、种子 9 的实战示例、核心规则及全部验证命令。
+
+最终平衡复验仍为三职业各 50/50，1,758 场战斗中击败 450 名首领，四类行动与回合上限均未触发。该次实测 AI 每秒完成 2,452 个决策回合，独立引擎每秒 242,065 回合。5,000 回合混沌重放保持逐状态、逐日志一致。
+
+用 `git log -1 --format=%h --grep="^test: verify the production game in desktop and mobile Chrome$"` 可定位本阶段独立提交。
