@@ -1,0 +1,75 @@
+.loot-extras,.camp-services,.forge-controls,.forge-result {display:grid;gap:10px;min-width:0}
+.forge-result {align-content:start}
+.forge-result>.primary {justify-self:start;margin:0}
+.forge-controls .tabs {flex-wrap:wrap}
+.forge-review:focus-visible,.forge-preview:focus-visible {outline:2px solid #f8d9a8;outline-offset:-2px}
+
+@media (min-width:900px) {
+  .shell:has([data-room-layout]) {padding-block:8px 10px;display:flex;flex-direction:column;gap:6px}
+  .shell:has([data-room-layout])>.run-bar {margin:0;padding-bottom:5px}
+  .shell:has([data-room-layout])>.charm-belt {margin:0;padding-block:3px}
+  .shell:has([data-room-layout])>.room-receipt {margin:0;padding:5px 10px}
+  .shell:has([data-room-layout])>.encounter-head {margin:2px 0}
+  .shell:has([data-room-layout])>.encounter-head>div {display:flex;align-items:baseline;column-gap:12px;flex-wrap:wrap}
+  .shell:has([data-room-layout])>.encounter-head h1 {font-size:27px;margin:0;order:-1}
+  .room[data-room-layout] {display:flex;flex-direction:column;min-height:0;padding:12px 14px}
+  .room[data-room-layout] .room-content {display:flex;flex-direction:column;min-height:0;min-width:0;max-width:none;gap:10px;padding:0}
+  .room[data-room-layout] .room-content>button {align-self:start}
+  .room[data-room-layout] .room-content p {line-height:1.45}
+  .room[data-room-layout] button:not(.primary) {padding:5px 9px}
+  .room[data-room-layout] select {padding:5px}
+  .room[data-room-layout] .wares {grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+  .room[data-room-layout] .wares article {min-width:0;gap:5px;padding:8px 10px;margin:0}
+  .room[data-room-layout] .wares p {font-size:13px}
+  .room[data-room-layout] .wares h3 {font-size:16px}
+  .room[data-room-layout] .wares .card-art {height:40px}
+  .room[data-room-layout] .wares .range-badge {align-self:flex-start}
+  .room[data-room-layout] .room-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:8px}
+  .room[data-room-layout] .room-options button {gap:5px;padding:9px 11px}
+  .room[data-room-layout] .loot-extras,.room[data-room-layout] .camp-services {grid-template-columns:repeat(auto-fit,minmax(230px,1fr));align-items:center}
+  .loot-extras .charm-offer {margin:0;border-inline-start:2px solid var(--gold);padding-inline-start:10px}
+  .loot-extras .charm-offer button {margin-top:5px}
+  .camp-services .camp-options {flex-wrap:nowrap;gap:6px}
+  .camp-services .camp-options>div {flex:1;padding:3px;gap:4px}
+  .camp-services .camp-options button {flex:none}
+  .room[data-room-layout] .forge-workbench {grid-template-columns:minmax(0,24%) minmax(0,1fr);gap:10px;max-width:none;min-height:0}
+  .room[data-room-layout] .forge-workbench:has(.forge-review) {grid-template-columns:minmax(0,.84fr) minmax(0,2fr) minmax(0,1fr)}
+  .forge-controls,.forge-review,.forge-result,.forge-preview {min-height:0;min-width:0}
+  .room .forge-controls {align-content:start;grid-auto-rows:max-content;gap:7px}
+  .forge-controls .forge-inputs {grid-template-columns:minmax(0,1fr);gap:6px}
+  .forge-controls .forge-inputs label {gap:2px}
+  .forge-controls .forge-refines {padding:4px;gap:4px;min-width:0}
+  .forge-controls .forge-refines button {min-width:0;font-size:12px}
+  .forge-controls .forge-instructions,.forge-controls .ancient-status,.forge-review .forge-order-note {font-size:12px}
+  .forge-review .forge-order-note {margin:0 0 6px}
+  .forge-review .forge-compare>div {padding:7px 8px}
+  .forge-review .forge-compare dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 6px;line-height:1.42}
+  .forge-review .forge-compare dd {margin:0}
+  .forge-review .forge-compare dt {max-width:6em;line-height:1.42}
+  .forge-review .forge-compare [data-forge-tactic] {margin-top:6px;padding-top:5px}
+  .room .forge-result {grid-template-rows:minmax(0,auto) auto;gap:7px}
+  .forge-result .forge-preview {padding:9px 10px;min-height:0}
+  .forge-result .forge-output .card-art {width:56px;height:35px}
+  .forge-result .forge-output {margin:5px 0}
+  .forge-result .primary {justify-self:stretch;justify-content:center}
+}
+
+/* A short laptop window can still fit every action. Only unusually long rules scroll. */
+@media (min-width:900px) and (min-height:600px) {
+  #app:has(main [data-room-layout]) {height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .shell:has([data-room-layout]) {height:100%;min-height:0}
+  .shell:has([data-room-layout])>:not(.room) {flex:none}
+  .room[data-room-layout] .room-content {overflow:auto}
+  .room[data-room-layout] .room-content>:not(.forge-workbench) {flex:none}
+  .room[data-room-layout] .forge-controls,.room[data-room-layout] .forge-review,.room[data-room-layout] .forge-preview {overflow:auto;scrollbar-width:thin}
+}
+
+@media (max-width:640px) {
+  .room[data-room-layout] .room-content,.room .forge-workbench {grid-template-columns:minmax(0,1fr)}
+  .room[data-room-layout] button,.room[data-room-layout] select {min-height:44px}
+  .camp-services .camp-options>div {width:100%;min-width:0}
+  .camp-services .camp-options>div button {flex:none}
+  .room .forge-result,.room .forge-review {min-width:0}
+  .room .forge-result>.primary {justify-self:stretch;justify-content:center}
+  .room[data-room-layout="reward"] .room-options {display:grid;grid-template-columns:minmax(0,1fr)}
+}

@@ -1,4 +1,4 @@
-import { activeResonance } from './cardRules';
+import { activeResonance, cardRulesText } from './cardRules';
 import { meleeReach,rangeDescription } from '../engine/cards/range';
 import { resonanceCatalog } from '../engine/cards/resonances';
 import { sigils } from '../engine/cards/sigils';
@@ -81,7 +81,7 @@ export function cardKeywords(card:Card,lang:Lang,relics:readonly string[]=[],pre
 }
 export function keywordBody(card:Card,lang:Lang,relics:readonly string[]=[],preview?:ActionPreview):string{
   const items=cardKeywords(card,lang,relics,preview);
-  return `<strong>${escape(card.name[lang])}<small>${tr(lang)('关键词','Keywords')} <kbd>K</kbd></small></strong><dl>${items.map(term=>
+  return `<strong>${escape(card.name[lang])}<small>${tr(lang)('关键词','Keywords')} <kbd>K</kbd></small></strong><p data-hand-card-details>${escape(cardRulesText(card,lang))}</p><dl>${items.map(term=>
     `<div data-keyword="${escape(term.id)}"><dt>${escape(term.name)}</dt><dd>${escape(term.rule)}</dd></div>`).join('')}</dl>`;
 }
 

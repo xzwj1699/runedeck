@@ -1,0 +1,107 @@
+[data-battle-context],.battle-side-list {display:contents}
+[data-hand-card-details]{display:none}
+/* Use the free space between the title and controls for transient awards, even while the mobile hand is scrolled into view. */
+body:has([data-battle-table]) .mast .brand {anchor-name:--battle-brand}
+body:has([data-battle-table]) .mast [data-lang] {anchor-name:--battle-tools}
+body:has([data-battle-table]) .achievement-notices {
+  position:absolute;inset:5px 22% auto 36%;left:calc(anchor(--battle-brand right) + 8px);
+  right:calc(anchor(--battle-tools left) + 8px);max-width:none;max-height:34px;overflow:auto;pointer-events:auto
+}
+body:has([data-battle-table]) .achievement-toast {width:fit-content;padding:3px 7px;font:12px/1.2 system-ui}
+@media(min-width:900px) {
+  body:has([data-battle-table]) .mast [data-lang] {anchor-name:none}
+  body:has([data-battle-table]) .mast .header-actions {anchor-name:--battle-tools}
+  body:has([data-battle-table]) .achievement-notices {top:5px;max-height:37px}
+  [data-hand-card-details]{display:block;margin:5px 0;padding-bottom:5px;border-bottom:1px solid var(--line);font:12px/1.45 system-ui}
+  .shell:has([data-battle-table]) {display:flex;flex-direction:column;gap:5px}
+  .shell:has([data-battle-table])>.run-bar {flex:none;margin:0;padding:2px 0 4px}
+  .shell:has([data-battle-table])>:is(.tower-status,.custom-strip){flex:none;margin:0;padding:3px 9px;font-size:12px;max-height:70px;overflow:auto}
+  .shell:has([data-battle-table])>.tutorial-screen,.battle-table {
+    display:flex;flex:1 1 0;flex-direction:column;min-height:0;min-width:0
+  }
+  .battle-table {gap:5px}
+  .battle-top {display:flex;align-items:center;gap:14px;min-width:0;flex:none}
+  .battle-top .encounter-head {display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0;margin:0}
+  .battle-top .encounter-head>div:first-child {min-width:0}
+  .battle-top h1 {font-size:clamp(17px,1.55vw,22px);line-height:1.15;margin:1px 0 0;overflow-wrap:anywhere}
+  .battle-top .act-line {font-size:10px;line-height:12px}
+  .battle-top .turn {flex:none;padding:3px 6px;font-size:11px;gap:4px}
+  .battle-top .charm-belt {flex:1 1 330px;min-width:0;margin:0;padding:3px 7px;gap:4px 8px;position:relative}
+  .battle-top .charm-slots {flex:1 1 200px}
+  .battle-top .charm-pocket [data-charm-slot] {min-height:25px}
+  .battle-top .charm-pocket .discard-charm {min-height:25px;flex-basis:19px}
+  .battle-top [data-charm-detail]:not([hidden]) {position:absolute;z-index:5;top:100%;left:0;right:0;
+    padding:5px 9px;border:1px solid #817a59;background:#28302a;color:var(--ink)}
+  .battle-table>:is(.tutorial-guide,.puzzle-tools){flex:none;align-items:center;margin:0;padding:3px 9px;gap:4px 10px;font-size:12px}
+  .battle-table .tutorial-guide button,.battle-table .puzzle-tools button {min-height:25px;padding:3px 8px}
+  .battle-table .puzzle-tools p {margin:0;line-height:1.35}
+  .battle-table .puzzle-tools>div:first-child {flex:1;min-width:0}
+  .battle-table [data-puzzle-hint] {font-size:11px;line-height:1.3}
+  .battle-table>.battle-layout {flex:1 1 0;min-height:0;gap:10px;grid-template-columns:minmax(0,1fr) minmax(230px,26%)}
+  .battle-table .battle {min-height:0;display:flex;flex-direction:column}
+  .battle-table .board-heading {flex:none;padding:3px 10px;min-height:23px}
+  .battle-table .board-heading h2 {font-size:13px;line-height:16px}
+  .battle-table .arena {flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:0 9px 5px}
+  .battle-table .act-backdrop {flex:0 0 clamp(19px,3dvh,34px);height:clamp(19px,3dvh,34px);width:calc(100% + 18px);margin:0 -9px 3px}
+  .battle-table .grid {flex:1 1 0;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr))}
+  .battle-table .tile {height:100%;min-height:0}
+  .battle-table .square-law {flex:none;font-size:10px;min-height:13px;line-height:13px;padding-inline:8px}
+  .battle-table .step-strip {flex:none;padding:2px 8px;gap:6px}
+  .battle-table .step-strip button {padding:2px 5px;min-height:23px}
+  .battle-table .battle-readouts {height:112px;flex:0 0 112px}
+  .battle-table .battle-dossier {display:flex;flex-direction:column;gap:5px;min-height:0;min-width:0}
+  .battle-table .battle-side-list {display:flex;flex:1 1 0;min-height:0;min-width:0;flex-direction:column;gap:6px;
+    overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;outline-offset:-2px}
+  .battle-side-list .panel,.battle-side-list [data-battle-context]>* {flex:none}
+  .battle-side-list .panel {padding:7px 10px}
+  .battle-side-list .hero-title {gap:7px;margin:0 0 3px}
+  .battle-side-list .hero-title h2 {font-size:16px}
+  .battle-side-list .hero-portrait {width:32px;height:34px}
+  .battle-side-list .stat {line-height:1.45}
+  .battle-side-list .enemy-row {padding:4px 0}
+  .battle-side-list .enemy-avatar {width:27px;height:28px}
+  .battle-side-list [data-battle-context] :is(.boss-intro,.boss-law,.afterimage-panel,.afterimage-result){margin:0}
+  .battle-side-list .boss-intro {padding:5px 8px;gap:8px}
+  .battle-side-list .boss-intro h2 {font-size:17px}
+  .battle-side-list .boss-portrait {width:38px}
+  .battle-side-list .boss-law {grid-template-columns:minmax(0,1fr);padding:6px 8px;gap:4px}
+  .battle-side-list .boss-forecast {overflow:visible}
+  .battle-dossier>.card-keywords:not([hidden]) {position:static;pointer-events:auto;flex:0 1 46%;min-height:72px;max-height:52%;min-width:0;width:100%;margin:0;padding:7px 10px;
+    overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+  .battle-dossier .card-keywords dl {display:grid;grid-template-columns:minmax(0,1fr)}
+  .battle-table [data-battle-hand] {display:flex;flex:none;flex-direction:column;gap:3px;margin:0;min-width:0}
+  .battle-table .hand>.section-head {flex:none;margin:0;min-height:22px}
+  .battle-table .hand h2 {font-size:15px}
+  .battle-table .hand>.hand-cards {display:grid;grid-auto-flow:row;grid-template-columns:repeat(var(--hand-count),minmax(0,1fr));
+    gap:5px;padding:0 2px;min-width:0;height:clamp(130px,21dvh,195px);overflow:visible}
+  .battle-table .card {min-width:0;min-height:0;max-width:230px;height:100%;padding:5px 7px;gap:1px;overflow:hidden}
+  .battle-table .hand .card:is(:hover,:focus-visible,[aria-pressed=true]) {transform:none}
+  .battle-table .card[aria-pressed=true] {border-color:#edce93;box-shadow:inset 0 0 0 1px #ba9d65}
+  .battle-table .card-top {flex:none;gap:3px;line-height:1.1}
+  .battle-table .cost {height:16px;width:16px;font-size:11px}
+  .battle-table .card .card-art {height:clamp(22px,4.4dvh,42px);flex:none;max-width:100%;margin:1px 0 2px}
+  .battle-table .card>strong,.battle-table .card>small,.battle-table .card>.resonance-term {
+    display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere
+  }
+  .battle-table .card>strong {-webkit-line-clamp:2;flex:none;line-height:1.15;font-size:14px}
+  .battle-table .card .range-badge {flex:none;max-width:100%;font-size:10px;line-height:1.2;margin-top:1px;overflow-wrap:anywhere}
+  .battle-table .card>small {margin:1px 0 0;line-height:1.3;font-size:11px;-webkit-line-clamp:3;min-height:1.3em;flex:0 1 auto}
+  .battle-table .card .forge-values {display:inline;font:inherit;margin:0}
+  .battle-table .card>.resonance-term {-webkit-line-clamp:1;line-height:1.25;margin:0;font-size:10px}
+  .battle-table .card .resonance-effect {display:none}
+  .battle-table .card .sigil-list {display:flex;flex-wrap:nowrap;min-height:12px;overflow:hidden;margin:0;gap:2px}
+  .battle-table .card .sigil-list>span {font-size:9px;line-height:1.25;white-space:nowrap}
+  .battle-table>footer {flex:none;gap:8px;min-height:30px;margin:0;padding:3px 0 0}
+  .battle-table .turn-actions {flex:none}
+  .battle-table .turn-actions button {min-height:27px;padding:3px 9px}
+  .battle-table .hotkeys {font-size:10px;line-height:1.2}
+  .battle-table .enemy-playback {height:calc(clamp(19px,3dvh,34px) - 1px);inset:0 5px auto;margin:0;padding:0 6px}
+  .battle-table .enemy-playback [role=status] {-webkit-line-clamp:1}
+  .battle-table .enemy-playback button {min-height:18px;padding:0 5px}
+  .battle-side-list .turn-report {flex:none;overflow:visible;margin:1px 0;padding:2px 9px;font-size:11px}
+}
+@media(min-width:900px) and (max-height:659px) {
+  .battle-table .hand>.hand-cards {height:clamp(95px,15.7dvh,103px)}
+  .battle-table .card .card-art {height:21px}
+  .battle-table .card>small {-webkit-line-clamp:2}
+}

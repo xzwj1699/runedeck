@@ -34,7 +34,7 @@ import { deserializeRun, importRun, serializeRun, shareRun } from './engine/run/
 import { exitSpentForge } from './engine/run/roomChoices';
 import { roomAction } from './ui/roomActions';
 import { createRoomReturn } from './ui/roomReturn';
-import { createScreenTransition } from './ui/screenTransition';
+import { createPageViewport } from './ui/pageViewport';
 import { resultFor,resultAction,type BattleMode } from './ui/battleConclusion';
 import { paintBattleFrame } from './ui/battleFrame';
 import type { CombatState } from './engine/combat/state';
@@ -78,7 +78,7 @@ const customSetup=createCustomSetup(root,()=>lang,render,next=>{
 let run: RunState | undefined;
 let introCombat:RunState['combat'];
 const roomReturn=createRoomReturn(root,()=>lang,presentation.reduced,render);
-const transition=createScreenTransition();
+const viewport=createPageViewport();
 let storageFailed = false;
 try {
   saved = deserializeRun(localStorage.getItem(saveKey) ?? '');
@@ -172,8 +172,8 @@ function openPuzzle(id?:string,fresh=false):void {
     puzzlePage='puzzle';
   }else puzzlePage='puzzles';
   save(); render();
-  if(puzzlePage==='puzzles') (root.querySelector<HTMLElement>('[data-puzzle-resume]')??root.querySelector<HTMLElement>('[data-puzzle]'))?.focus();
-  else root.querySelector<HTMLElement>('.puzzle-tools summary')?.focus();
+  if(puzzlePage==='puzzles') (root.querySelector<HTMLElement>('[data-puzzle-resume]')??root.querySelector<HTMLElement>('[data-puzzle]'))?.focus({preventScroll:true});
+  else root.querySelector<HTMLElement>('.puzzle-tools summary')?.focus({preventScroll:true});
 }
 function overlay(): string {
   if (!panel) return '';
@@ -184,6 +184,7 @@ function overlay(): string {
   return pileDialog(panel,lang,run,activeCombat());
 }
 function render(): void {
+  const offsets=viewport.capture(root);
   roomReturn.cancel();
   presentation.scene(run);
   const oldHint=root.querySelector<HTMLDetailsElement>('[data-puzzle-hint]');
@@ -212,17 +213,13 @@ function render(): void {
   const seedInput = root.querySelector<HTMLInputElement>('[data-seed]');
   if (seedInput) seedInput.value = chosenSeed;
   const main=root.querySelector<HTMLElement>('main')!;
-  transition(main,[main.dataset.screen,run?.nodeId,puzzlePage==='puzzle'?puzzle?.id:'',main.querySelector<HTMLElement>('[data-tutorial-phase]')?.dataset.tutorialPhase].join('/'),presentation.reduced());
+  const arrived=viewport.enter(main,run?.nodeId,activeCombat()??run,presentation.reduced());
   const ending=pendingResult();
   if(battle.busy()) battle.refreshPresentation();
   else if(ending) battle.restoreResult(ending);
   else battle.sync();
+  if(!arrived) viewport.restore(main,offsets);
   root.querySelector('dialog')?.showModal();
-  if (run?.phase === 'map') {
-    const node = root.querySelector<HTMLElement>('[data-node]:not(:disabled)');
-    const viewport = root.querySelector<HTMLElement>('.chart-scroll');
-    if (node && viewport) viewport.scrollLeft = node.offsetLeft - viewport.clientWidth / 2;
-  }
 }
 function closePanel(): void {
   if(panel==='replay') {replayPlayer.pause();cancelMotion();}
@@ -313,7 +310,7 @@ root.addEventListener('click',e=>{
     if(side==='custom') customSetup.open(seed);else lesson()?.open();
     save();render();
     root.querySelector<HTMLElement>('main h1')?.setAttribute('tabindex','-1');
-    root.querySelector<HTMLElement>('main h1')?.focus();return;
+    root.querySelector<HTMLElement>('main h1')?.focus({preventScroll:true});return;
   }
   if(!panel && (side==='custom'?customSetup.click(button):lesson()?.click(button))) return;
   if (d.puzzle) {openPuzzle(d.puzzle);return;}
@@ -328,7 +325,7 @@ root.addEventListener('click',e=>{
     chosenSeed=field?.value ?? '';
     choosingHero=true;
     render();
-    root.querySelector<HTMLElement>(`[data-hero="${chosenHero}"]`)?.focus();
+    root.querySelector<HTMLElement>(`[data-hero="${chosenHero}"]`)?.focus({preventScroll:true});
     return;
   }
   if ('start' in d && choosingHero) {

@@ -109,7 +109,25 @@ test('三钥实际代价、普通与隐藏结局分支、完整主宰战和永�
     expect(await savedRun(page)).toEqual(expected);
     if (path==='standard') await expect(page.getByRole('heading',{name:'三幕凯旋'})).toBeVisible();
   }
-  await activate(page.getByRole('button',{name:'挑战裂隙主宰'}),touch);
+  const bossNode=page.getByRole('button',{name:'挑战裂隙主宰'});
+  await expect(page.locator('.rift-map [data-map-anchor]:enabled')).toHaveCount(1);
+  await expect(bossNode).toBeFocused();
+  await expect(bossNode).toBeInViewport({ratio:1});
+  if(touch) await bossNode.tap();
+  else {
+    const initial=page.viewportSize()!;
+    for(const size of [{width:1280,height:720},{width:1440,height:820},initial]){
+      await page.setViewportSize(size);
+      const placement=await bossNode.evaluate(el=>{
+        const map=el.closest('.rift-map')!.getBoundingClientRect(),b=el.getBoundingClientRect();
+        return {x:Math.abs(b.left+b.width/2-map.left-map.width/2),y:Math.abs(b.top+b.height/2-map.top-map.height/2),
+          overflow:document.documentElement.scrollHeight-innerHeight,offset:scrollY};
+      });
+      expect(placement.x).toBeLessThanOrEqual(1);expect(placement.y).toBeLessThanOrEqual(1);
+      expect(placement).toMatchObject({overflow:0,offset:0});
+    }
+    await page.keyboard.press('Enter');
+  }
   await expect(page.locator('.enemy-row[data-inspect="rift-sovereign"]')).toBeVisible();
   await winDuel(page,touch);
   await expect(page.getByRole('heading',{name:'真结局 · 裂隙归寂'})).toBeVisible();

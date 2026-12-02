@@ -19,6 +19,7 @@ import { printedCost, cardName, sigilList } from './handView';
 import { escape, tr, type Lang } from './i18n';
 import { actName, roomLabel } from './mapView';
 import { icon } from './runes';
+import './roomLayout.css';
 
 const deckSelect = (deck: Card[], lang: Lang, key: string, allowed: (c: Card)=>boolean = () => true) => {
   const first = deck.findIndex(allowed);
@@ -50,20 +51,20 @@ export function roomView(run: RunState,lang: Lang,choice: ForgeChoice, riftRewar
   } else if (run.phase === 'treasure' || run.phase === 'reward') {
     const r = run.reward;
     const relic = r?.relic && relicCatalog.get(r.relic);
-    body = `<p>◈ ${r?.gold ?? 0} ${t('金币','gold')} ${relic ? ' · ' + escape(relic.name[lang]) + ' — ' + escape(relic.description[lang]) : ''}</p>`;
+    body = `<div class="loot-extras"><p>◈ ${r?.gold ?? 0} ${t('金币','gold')} ${relic ? ' · ' + escape(relic.name[lang]) + ' — ' + escape(relic.description[lang]) : ''}</p>`;
     if(r?.charm){
       const stone=charmCatalog.get(r.charm)!;
       body+=`<section class="charm-offer" data-reward-charm="${stone.id}"><strong>${charmArt(stone.id)}${escape(stone.name[lang])}</strong> <small>${charmScarcity(stone.id,lang)}</small><p>${escape(stone.description[lang])}</p><button data-claim-charm ${beltFull?'disabled':''}>${t('额外领取符石','Claim bonus charm')}</button><small> ${t('在选牌或离开前领取。','Collect before choosing a card or leaving.')}</small></section>`;
     }
-    body += run.phase==='treasure' ? keyChoice(run,'blue',lang) : keyChoice(run,'red',lang);
+    body += (run.phase==='treasure' ? keyChoice(run,'blue',lang) : keyChoice(run,'red',lang))+'</div>';
     body += canEnterRift(run) ? riftGate(run,lang,riftReward) : run.phase === 'treasure' ? `<button class="primary" data-leave>${t('领取宝藏','Claim treasure')}</button>` : `<div class="room-options">${r?.cards.map((c,i)=>`<button data-reward="${i}">${cardArt(c)}${rangeBadge(c,lang)}<strong>${cardName(c,lang)} · ${printedCost(c)}</strong><small>${cardBody(c,lang)}</small>${resonanceTerm(c,lang,true)}${sigilList(c,lang)}</button>`).join('') ?? ''}</div><button data-reward="skip">${t('跳过选牌','Skip card')}</button>`;
   } else if (run.phase === 'campfire' || run.phase === 'forge') {
     const camp = run.phase === 'campfire';
-    if (camp) body += `<div class="camp-options"><button data-rest>${t('休息','Rest') + ' · +' + Math.min(run.maxHp - run.hp,Math.ceil(run.maxHp*difficulty(run.ascension ?? 0).restFraction)) + ' HP'}</button><div>${deckSelect(run.deck,lang,'upgrade',canUpgrade)}<button data-upgrade ${!run.deck.some(canUpgrade)?'disabled':''}>${t('升级所选牌','Upgrade card')}</button></div></div>`;
-    if(camp) body += keyChoice(run,'gold',lang);
+    if (camp) body += `<div class="camp-services"><div class="camp-options"><button data-rest>${t('休息','Rest') + ' · +' + Math.min(run.maxHp - run.hp,Math.ceil(run.maxHp*difficulty(run.ascension ?? 0).restFraction)) + ' HP'}</button><div>${deckSelect(run.deck,lang,'upgrade',canUpgrade)}<button data-upgrade ${!run.deck.some(canUpgrade)?'disabled':''}>${t('升级所选牌','Upgrade card')}</button></div></div>${keyChoice(run,'gold',lang)}</div>`;
     const modes = roomForgeModes(run);
     if (modes.fuse || modes.imprint || modes.mythic!==undefined) body += forgeView(run.deck,choice,lang,t('确认锻造','Confirm craft'),modes,run.relics);
     body += leave;
   }
-  return `<div class="encounter-head"><div><p class="act-line"><span></span>${actName(run.act,lang)}${n ? ' · ' + t('第','Floor ') + (n.row+1) + t('层','') : ''}</p><h1>${title}</h1></div></div><section class="panel room"><div class="room-content">${body}</div></section>`;
+  const compact=['reward','treasure','event','shop','campfire','forge'].includes(run.phase);
+  return `<div class="encounter-head"><div><p class="act-line"><span></span>${actName(run.act,lang)}${n ? ' · ' + t('第','Floor ') + (n.row+1) + t('层','') : ''}</p><h1>${title}</h1></div></div><section class="panel room"${compact?` data-room-layout="${run.phase}"`:''}><div class="room-content">${body}</div></section>`;
 }

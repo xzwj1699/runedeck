@@ -17,6 +17,10 @@ npm run dev
 
 Open the address printed by Vite. Choose **New expedition**, or enter a numeric seed to replay the same route. The language toggle works mid-turn. Sound, music and reduced motion are available in Settings.
 
+在宽度至少 900px 的桌面窗口中，棋盘、整手牌和回合按钮共用一屏。右栏可滚动查看首领法则与完整卡牌说明，选牌后按 `K` 可以键盘阅读。回到星图会自动对准下一层，按 `Enter` 可进入聚焦的节点。营地操作完成后，焦点优先回到结果横幅。
+
+On desktops at least 900px wide, the board, hand and turn controls share one screen. Scroll the right panel for boss rules or press `K` after selecting a card to read its details. The map centers the next reachable floor. Press `Enter` to enter the focused node. After a camp service, focus goes to the receipt’s deck button.
+
 ## 操作速查 · Controls
 
 | 按键 / Key | 简体中文 | English |

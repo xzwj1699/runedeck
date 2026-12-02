@@ -25,7 +25,10 @@ export function roomLabel(type:MapNode['type'],act:number,lang:Lang):string {
 export function mapView(run: RunState,lang: Lang): string {
   if(run.act===4) return riftMap(run,lang);
   const t = tr(lang);
-  const available = new Set(availableNodes(run).map(n => n.id));
+  const choices=availableNodes(run).slice().sort((a,b)=>a.lane-b.lane);
+  const available=new Set(choices.map(n=>n.id));
+  // Keep branching options in sight by centering on an actual node in the middle lane of this fork.
+  const anchor=choices[Math.floor((choices.length-1)/2)];
   const nodes = new Map(run.map.map(n => [n.id,n]));
   const x = (n: MapNode) => (n.row+.5)*100, y = (n: MapNode) => (n.lane+.5)*75;
   const routes = run.map.flatMap(n => n.next.map(id => {
@@ -33,7 +36,7 @@ export function mapView(run: RunState,lang: Lang): string {
     return `<line x1="${x(n)}" y1="${y(n)}" x2="${x(to)}" y2="${y(to)}" class="${run.visited.includes(n.id) && (available.has(id) || run.visited.includes(id)) ? 'traveled' : ''}"/>`;
   })).join('');
   return `<div class="encounter-head"><div><p class="act-line"><span></span>${t('第','Act ')}${run.act}${t('幕 · 分支星图',' · Star map')}</p><h1>${actName(run.act,lang)}</h1></div></div>
-    <section class="panel chart"><h2>${icon('map')}${t('选择下一站','Choose your next room')}</h2><div class="chart-scroll"><div class="chart-track"><svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">${routes}</svg>
-      ${run.map.map(n => `<button data-node="${escape(n.id)}" data-room-type="${n.type}" class="map-node ${run.visited.includes(n.id) ? 'visited' : ''}" style="left:${x(n)/12}%;top:${y(n)/3}%" ${available.has(n.id) ? '' : 'disabled'} aria-label="${t('第','Row ')}${n.row+1}${t('层','')}, ${roomLabel(n.type,run.act,lang)}"><b>${marks[n.type]}</b><small>${roomLabel(n.type,run.act,lang)}</small></button>`).join('')}</div></div></section>
+    <section class="panel chart"><h2>${icon('map')}${t('选择下一站','Choose your next room')}${anchor?`<small>${t('第 ','Floor ')}${anchor.row+1} / 12${t(' 层','')}</small>`:''}</h2><div class="chart-scroll" tabindex="0" role="region" aria-label="${t('分支星图','Branching star map')}"><div class="chart-sheet"><div class="chart-track"><svg viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">${routes}</svg>
+      ${run.map.map(n => `<button data-node="${escape(n.id)}"${n===anchor?' data-map-anchor':''} data-room-type="${n.type}" class="map-node ${run.visited.includes(n.id) ? 'visited' : ''}" style="left:${x(n)/12}%;top:${y(n)/3}%" ${available.has(n.id) ? '' : 'disabled'} aria-label="${t('第','Row ')}${n.row+1}${t('层','')}, ${roomLabel(n.type,run.act,lang)}"><b>${marks[n.type]}</b><small>${roomLabel(n.type,run.act,lang)}</small></button>`).join('')}</div></div></div></section>
     <div class="chart-legend"><span>◉ ${t('可前往','Reachable')}</span><span>● ${t('已踏足','Visited')}</span><small>${t('种子','Seed')} ${run.seed}</small></div>`;
 }

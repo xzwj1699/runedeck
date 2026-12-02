@@ -1,5 +1,6 @@
 import { createBattlePlayback,type PlaybackHost } from './battlePlayback';
 import type { TurnFrame, TurnObserver } from '../engine/combat/turnSequence';
+import { dockBattlePanels } from './desktopBattle';
 import { handHotkeys } from './handView';
 import { applyCombatInput,type CombatInput } from '../engine/combat/input';
 import { createCharmControls } from './charmControls';
@@ -48,6 +49,9 @@ interface Host extends PlaybackHost {
 /** Browser controller for one combat. Engine calls own all legality and preview calculations. */
 export function createBattleControls(root:HTMLElement,host:Host) {
   const playback=createBattlePlayback(root,host);
+  const desktop=window.matchMedia('(min-width:900px)');
+  const dock=()=>dockBattlePanels(root,desktop.matches);
+  desktop.addEventListener('change',sync);
   let selected=-1,plan:Plan|undefined,aim:Aim|undefined,inspected:string|undefined;
   let touch=window.matchMedia('(pointer:coarse)').matches;
   let keyboardActive=false;
@@ -162,6 +166,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     charms.paint();
   }
   function sync():void {
+    dock();
     const state=host.state();
     if(!state || playback.busy()) return;
     playback.refreshPresentation();
@@ -345,5 +350,5 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   document.addEventListener('visibilitychange',()=>{if(document.hidden) playback.settleImmediately();});
   window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{if(e.matches) playback.settleImmediately();});
   return {clear,sync,activate,keyboard,enterKeyboardMode(){keyboardActive=true;inputMode(false);},busy:playback.busy,skip:playback.skip,
-    cancelPresentation:playback.cancelPresentation,restoreResult:playback.restoreResult,refreshPresentation:playback.refreshPresentation};
+    cancelPresentation:playback.cancelPresentation,restoreResult(state:CombatState){dock();playback.restoreResult(state);},refreshPresentation(){dock();playback.refreshPresentation();}};
 }

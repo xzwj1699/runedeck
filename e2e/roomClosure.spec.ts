@@ -32,6 +32,17 @@ test('营地休息、升级、领钥及融合都自动回图，结果可打开�
     await enter(page,code,'campfire',touch);
     const selected=Number(await page.locator('[data-service="upgrade"]').inputValue());
     const product=await page.locator('[data-forge-result]').innerText();
+    if(touch && kind==='fuse'){
+      const geometry=await page.locator('.forge-workbench').evaluate(work=>{
+        const bounds=(s:string)=>work.querySelector(s)!.getBoundingClientRect();
+        const controls=bounds('.forge-controls'),orders=bounds('.forge-review'),result=bounds('.forge-result'),confirm=bounds('[data-forge-confirm]');
+        return {stacked:controls.bottom<=orders.top && orders.bottom<=result.top,button:confirm.height,
+          scrolls:document.documentElement.scrollHeight>innerHeight,width:document.documentElement.scrollWidth,
+          readable:work.querySelector('.forge-review')!.clientHeight>=work.querySelector('.forge-review')!.scrollHeight};
+      });
+      expect(geometry).toMatchObject({stacked:true,scrolls:true,width:390,readable:true});
+      expect(geometry.button).toBeGreaterThanOrEqual(44);
+    }
     const choice={rest:'[data-rest]',upgrade:'[data-upgrade]',gold:'[data-key="gold"]',fuse:'[data-forge-confirm]'};
     await activate(page.locator(choice[kind]),touch);
     await expect(page.locator('main')).toHaveAttribute('data-screen','map');

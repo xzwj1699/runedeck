@@ -21,8 +21,9 @@ export function paintBattleFrame(root:HTMLElement,state:CombatState,act:number,l
     const before=root.querySelector(selector),after=template.content.querySelector(selector);
     if(before && after) before.replaceChildren(...after.childNodes);
   }
-  for(const [selector,anchor,position] of [['[data-boss-law]','.arena','beforebegin'],['[data-afterimage-panel]','.arena','beforebegin'],
-    ['[data-afterimage-result]','.arena','beforebegin'],['.boss-forecast','.hero-panel + .intents','afterend']] as const){
+  const hand=root.querySelector<HTMLElement>('.hand-cards');
+  hand?.style.setProperty('--hand-count',String(Math.max(1,state.hand.length)));
+  for(const [selector,anchor,position] of [['[data-battle-context]','[data-context-home]','afterend'],['.boss-forecast','.hero-panel + .intents','afterend']] as const){
     const before=root.querySelector(selector),after=template.content.querySelector(selector);
     if(before && after) before.replaceWith(after);
     else if(before) before.remove();

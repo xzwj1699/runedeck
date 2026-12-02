@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Current release** · M1–M24 已全部完成。
+- **Current release** · M1–M25 已全部完成。
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -32,6 +32,7 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 22** · 自定义远征、残局工坊与微教程
 - [x] **Milestone 23** · 平衡、混沌与双视口发布回归
 - [x] **Milestone 24** · 战斗终结定格、逐怪演绎、熔炉对比与房间收尾
+- [x] **Milestone 25** · MacBook 单屏战斗、房间置顶与星图居中
 
 ## Changelog & Metrics
 - *Scaffold initialized*: Vite + TypeScript (dual strict `tsconfig.json` & DOM-free `tsconfig.engine.json`) + Vitest + seeded PRNG baseline.
@@ -326,3 +327,29 @@ Google Chrome 147.0.7727.56 的生产版 E2E 在 1440×900 桌面与 390×844 �
 四职业 400 局 AI 远征全部正常终局。标准路线 A0、A5、A10 分别胜 197/200、38/40、28/40。三钥路线分别胜 40/40、39/40、24/40。1,296 场首领战中有 1,090 场触发反制，首回合击杀为 0，四类循环护栏触发数均为 0。
 
 最终依次执行 `npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e` 和 `npm run bench:balance`，退出码全部为 0。针对 390px 下切换语言再用键盘查看敌方意图的回归，另独立连续复测 5/5 通过。
+
+### M25 · MacBook 单屏牌桌与星图定位
+
+上一阶段 M24 提交为 `2b9288c`。本阶段提交可通过 `git log -1 --format=%h --grep='^feat: fit desktop battles to the viewport and center the star map$'` 定位。
+
+用同一版 Google Chrome、种子 6 和阵纹剑士的第一场遭遇复测。下表是中文版选中裂地猛推并聚焦拱门石匠后的实测值，单位为 CSS 像素。
+
+| 视口 | M24 页面高度 | M25 页面高度 | M25 回合操作栏下边缘 |
+| --- | ---: | ---: | ---: |
+| 1280×720 | 1115 | 720 | 714 |
+| 1440×820 | 1135 | 820 | 814 |
+| 900×630 | 1105 | 630 | 624 |
+| 390×844 触屏模拟 | 1296 | 1296 | 1272 |
+
+- **桌面战斗。** 顶栏从 68px 收至 46px。战斗标题、回合与符石腰带同行，格高随窗口变化。普通战、精英战、多敌首领战与残局的全部 15 格、手牌和回合按钮都在视口内，包括自定义远征实际抽出的 11 张手牌。选中融合牌后右栏显示完整文案，按 `K` 可聚焦阅读。成就通知放在顶栏留白处，Chrome 检查通知与每张手牌、每个符石槽和回合按钮的交叠面积均为 0。
+- **读数与战报。** 桌面保留 112px 读数区，手机保留 124px。Chrome 检查中英文行动预览、步移提示和敌方意图的每一行文字均在读数区内。选牌前后棋盘、手牌与回合按钮的位置变化均为 0px。639 字的首领战报在两个 MacBook 视口分别于右栏内滚动 589px 和 510px，正文末行可见。
+- **服务房间。** 奖励、营地、宝箱、商店和奇遇的主要选择均可在首屏操作。熔炉将材料与精炼、主副对照、成品与确认按钮并列。测试既检查控件边界，也检查祖先容器裁剪和控件中心的真实命中，随后实际领取奖励、购买和锻造。
+- **页面与星图。** 进入新节点或重开同一残局时置顶。星图在独立容器内沿两轴居中可选节点，多分支时选靠中间的可行路线。首层、营地回图后的首领层与隐藏第四幕均验证居中误差 ≤1px。实测切换语言或打开牌组后可以继续看手动平移的位置，调整窗口大小后重新对准可选层。减少动态时直接定位。
+
+**验收记录。** 双重严格 TypeScript 检查与生产构建通过。109 个文件共 1,097 项 Vitest 通过，较 M24 增加 15 项。5,000 回合混沌压测中，25,330 个输入逐一复算一致，包含 895 次回溯。应用、引擎、脚本和测试源文件均少于 400 行。
+
+生产版 Google Chrome 147.0.7727.56 通过 132/132 项 Playwright 测试，零重试。1440×900 桌面与 390×844 触屏模拟各 56 项，1280×720 与 1440×820 各 10 项。浏览器未报告页面或控制台错误、HTTP 错误、外部素材请求及横向溢出。另用最终构建对照 M24，900×630 的普通战棋格仍有 44px 高，390×844 的棋格维持 65px，手牌和页脚可自然向下滚动查看。
+
+四职业 AI 远征 400/400 局正常终结。A0、A5、A10 标准路线分别胜 197/200、38/40、28/40，三钥路线分别胜 40/40、39/40、24/40。1,296 场首领战有 1,090 场触发反制，首回合击杀 0 场，四类循环护栏触发数均为 0。
+
+最终依次执行 `npm run typecheck`、`npm test`、`npm run build`、`npm run test:e2e` 和 `npm run bench:balance`，退出码全部为 0。

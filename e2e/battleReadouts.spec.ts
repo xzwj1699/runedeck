@@ -15,6 +15,19 @@ test('战斗三行提示同时展示，切换中英文和长意图时文字都�
   const read=page.locator('.battle-readouts');
   const baseline=await layout(page);
   expect(baseline.height).toBe(touch?124:112);
+  const flow=await page.evaluate(()=>{
+    const grid=document.querySelector('.grid')!.getBoundingClientRect(),hand=document.querySelector('.hand-cards')!.getBoundingClientRect();
+    return {page:document.documentElement.scrollHeight,viewport:innerHeight,handY:hand.top,gridBottom:grid.bottom,
+      aside:document.querySelector('aside')!.getBoundingClientRect().top,end:document.querySelector('[data-end]')!.getBoundingClientRect().bottom};
+  });
+  if(touch){
+    expect(flow.page).toBeGreaterThan(flow.viewport);
+    expect(flow.aside).toBeGreaterThanOrEqual(flow.gridBottom);
+    expect(flow.handY).toBeGreaterThan(flow.aside);
+  }else{
+    expect(flow.page).toBeLessThanOrEqual(flow.viewport);
+    expect(flow.end).toBeLessThanOrEqual(flow.viewport);
+  }
   for(const lang of ['zh','en'] as const){
     if(lang==='en') await activate(page.locator('[data-lang]'),touch);
     const opening=await layout(page);
@@ -38,6 +51,14 @@ test('战斗三行提示同时展示，切换中英文和长意图时文字都�
     for(const row of bounds.rows)for(const edge of Object.values(row))expect(edge).toBeGreaterThanOrEqual(0);
     const changed=await layout(page);
     expect(changed).toEqual(opening);
+  }
+  if(touch){
+    // A tap on the off-screen pile uses native document scrolling, then leaves the saved battle intact.
+    await page.locator('.piles [data-pile="discard"]').tap();
+    await expect(page.locator('dialog[open]')).toBeVisible();
+    await page.locator('dialog [data-close]').tap();
+    expect(await page.evaluate(()=>scrollY)).toBeGreaterThan(0);
+    await expect(page.locator('[data-cell]')).toHaveCount(15);
   }
 });
 test('跨屏淡入微移 200ms，同屏更新与减弱动态没有重新播放',async({page},info)=>{
