@@ -15,6 +15,9 @@ export interface CombatState extends BoardState {
   turn: number;
   energy: number;
   maxEnergy: number;
+  echoTurn?: number;
+  counter?: number;
+  energyPenalty?: number;
   outcome: 'active' | 'victory' | 'defeat';
   hand: Card[];
   drawPile: Card[];
@@ -74,7 +77,9 @@ export function startTurn(state: CombatState): void {
   const hero = getHero(state);
   state.turn++;
   hero.block = 0;
-  state.energy = state.maxEnergy;
+  state.energy = Math.max(0, state.maxEnergy - (state.energyPenalty ?? 0));
+  delete state.energyPenalty;
+  delete state.counter;
   state.log.push({ kind: 'turn', amount: state.turn });
   turnStartTerrain(state, hero);
   refreshOutcome(state);
@@ -82,12 +87,15 @@ export function startTurn(state: CombatState): void {
   for (const unit of state.units) {
     if (unit.kind === 'enemy' && unit.hp > 0) prepareIntent(unit, hero, state.turn);
   }
-  drawCards(state, TURN_DRAW);
+  const innateCount = state.turn === 1 ? state.drawPile.filter(card => card.sigils.includes('INNATE')).length : 0;
+  drawCards(state, Math.max(TURN_DRAW, innateCount));
 }
 
 export function createCombat(seed = 1, options: CombatOptions = {}): CombatState {
   const rng = new PRNG(seed);
-  const drawPile = rng.shuffle([...(options.deck ?? starterDeck())]);
+  const shuffled = rng.shuffle([...(options.deck ?? starterDeck())]);
+  // The top of the draw pile is the array tail. Preserve the seeded order within each group.
+  const drawPile = [...shuffled.filter(card => !card.sigils.includes('INNATE')), ...shuffled.filter(card => card.sigils.includes('INNATE'))];
   const hero: Unit = options.hero ? copyUnit(options.hero) : {
     id: 'hero', templateId: 'vanguard', kind: 'hero', name: { zh: '阵纹剑士', en: 'Vanguard' },
     pos: { x: 1, y: 1 }, hp: 64, maxHp: 64, block: 0,

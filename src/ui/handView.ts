@@ -1,14 +1,25 @@
 import type { Card, CardType } from '../engine/cards/types';
-import { escape, type Lang } from './i18n';
+import { sigils } from '../engine/cards/sigils';
+import { escape, tr, type Lang } from './i18n';
 import { glyph } from './runes';
 
 const types: Record<CardType, {zh: string, en: string}> = {
   attack: { zh: '攻击', en: 'Attack' }, skill: { zh: '技巧', en: 'Skill' }, power: { zh: '能力', en: 'Power' },
   construct: { zh: '机关', en: 'Construct' }, curse: { zh: '诅咒', en: 'Curse' }, status: { zh: '状态', en: 'Status' },
 };
+export function sigilList(card: Card, lang: Lang, describe = false): string {
+  if (!card.sigils.length) return '';
+  return `<span class="sigil-list">${card.sigils.map(id => {
+    const def = sigils[id];
+    return `<span title="${escape(def.description[lang])}">✧ ${escape(def.name[lang])}${describe ? ' · ' + escape(def.description[lang]) : ''}</span>`;
+  }).join('')}</span>`;
+}
+export function cardName(card: Card, lang: Lang): string {
+  return escape(card.name[lang]) + (card.rarity === 'fused' ? ` <em>${tr(lang)('融合','Fused')}</em>` : '');
+}
 export function handView(cards: readonly Card[], energy: number, lang: Lang, costFor: (card: Card) => number = card => card.cost): string {
   return cards.map((card, i) => `<button type="button" data-card="${i}" aria-pressed="false" class="card ${card.type} ${card.rarity}" ${energy < costFor(card) ? 'disabled' : ''}>
     <span class="card-top"><b class="cost">${costFor(card)}</b><span>${types[card.type][lang]}</span><kbd>${i+1}</kbd></span>
-    ${glyph(card.id, card.type === 'attack')}<strong>${escape(card.name[lang])}</strong><small>${escape(card.description[lang])}</small>
+    ${glyph(card.id, card.type === 'attack')}<strong>${cardName(card,lang)}</strong><small>${escape(card.description[lang])}</small>${sigilList(card,lang)}
   </button>`).join('');
 }

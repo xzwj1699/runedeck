@@ -1,3 +1,4 @@
+import { vanguardSchool } from './vanguardSchool';
 import { copyCard, type Card, type CardType, type EffectStep, type TargetRule } from './types';
 
 function rune(
@@ -35,6 +36,7 @@ export const vanguardCards: Card[] = [
     '造成 5 点伤害，获得 4 点格挡。', 'Deal 5 damage and gain 4 Block.', { kind: 'DAMAGE', amount: 5 }, { kind: 'BLOCK', amount: 4 }),
   rune('study', '观隙', 'Read the Opening', 0, 'skill', 'SELF',
     '抽 2 张牌。', 'Draw 2 cards.', { kind: 'DRAW', amount: 2 }),
+  ...vanguardSchool,
 ];
 
 export function starterDeck(): Card[] {

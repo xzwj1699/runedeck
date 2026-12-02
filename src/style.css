@@ -148,3 +148,17 @@ footer {margin-top:15px;padding-top:14px;border-top:1px solid var(--line);justif
 @media(max-width:640px){.ground-label span {display:none}.forecast b {font-size:8px;padding:0 1px}}
 .status-mark {position:absolute;right:4px;bottom:3px;color:#e4c783}
 .status-line,.enemy-row .status-line {color:#ddbd86}
+.forge-workbench {display:grid;gap:14px}
+.forge-instructions {color:var(--faint);font-size:13px;line-height:1.55}
+.forge-inputs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.forge-inputs label {display:grid;gap:5px;font-size:12px;color:var(--gold)}
+select {min-width:0;width:100%;color:var(--ink);background:#20251f;border:1px solid #635f50;border-radius:4px;font:inherit;padding:7px 4px}
+.forge-preview {padding:14px;min-height:108px;border:1px solid #766548;border-radius:4px;background:radial-gradient(ellipse at top left,#464033,#292822 70%)}
+.forge-preview>small {color:var(--gold);display:flex;align-items:center;gap:5px}
+.forge-output {display:flex;gap:8px;align-items:center;margin:9px 0 6px}
+.forge-preview p,.sigil-list {font-size:12px;line-height:1.5}
+.forge-workbench>.primary {justify-self:end}
+.sigil-list {display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.sigil-list>span {color:#ddc391;background:#443d2d;border:1px solid #716449;border-radius:3px;font-size:10px;padding:1px 4px}
+.card.fused {border-color:#d3af6f;background:linear-gradient(133deg,#62523c,#303c34 46%,#493b45)}
+.card em,.pile-list em {font:500 9px/1.2 system-ui;border:1px solid #8c754c;color:#ecd29e;border-radius:3px;padding:1px 3px}

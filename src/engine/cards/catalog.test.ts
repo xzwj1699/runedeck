@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { previewCardPlay } from '../combat/preview';
+import { playCard, validTargets } from '../combat/resolver';
+import { createCombat } from '../combat/state';
+import { allCards, cardCatalog } from './catalog';
+import { neutralCards } from './neutral';
+import { vanguardCards } from './vanguard';
+
+describe('registered card library', () => {
+  it('has exactly 36 Vanguard and 12 neutral entries including curses and statuses', () => {
+    expect(vanguardCards.length).toBe(36);
+    expect(neutralCards.length).toBe(12);
+    expect(cardCatalog.size).toBe(allCards.length);
+    expect(neutralCards.map(c => c.type)).toEqual(expect.arrayContaining(['status', 'curse']));
+  });
+  it.each(allCards)('can preview and resolve $id through the legal combat API', card => {
+    const state = createCombat(43, { deck: [card] });
+    const target = validTargets(state, 0)[0];
+    expect(card.name.zh).toMatch(/[\u3400-\u9fff]/);
+    expect(card.description.en.length).toBeGreaterThan(5);
+    expect(card.sigils.length).toBeLessThanOrEqual(2);
+    expect(target).toBeDefined();
+    const preview = previewCardPlay(state, 0, target)!;
+    const events = state.log.length;
+    expect(playCard(state, 0, target)).toBe(true);
+    expect(state.log.slice(events)).toEqual(preview.events);
+  });
+});

@@ -2,17 +2,22 @@ import './style.css';
 import { getHero } from './engine/combat/state';
 import { cardEnergyCost, endTurn, playCard, validTargets } from './engine/combat/resolver';
 import { previewCardPlay } from './engine/combat/preview';
-import { createGalleryCombat } from './engine/combat/gallery';
+import { fuseDeck, imprintDeck } from './engine/cards/fusion';
+import { sigilIds } from './engine/cards/sigils';
+import { createGalleryCombat, galleryDeck } from './engine/combat/gallery';
 import { paintPreview, previewView } from './ui/previewView';
 import { WIDTH } from './engine/grid';
 import type { Pos } from './engine/types';
 import { boardView, coord, enemiesView, statusText } from './ui/boardView';
-import { handView } from './ui/handView';
+import { defaultChoice, forgeView, legalChoice, type ForgeChoice } from './ui/forgeView';
+import { cardName, handView, sigilList } from './ui/handView';
 import { escape, tr, type Lang } from './ui/i18n';
 import { icon, tokenArt } from './ui/runes';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
-let state = createGalleryCombat(2026);
+const permanentDeck = galleryDeck();
+let state = createGalleryCombat(2026,permanentDeck);
+let forge: ForgeChoice | null = null;
 let lang: Lang = 'zh';
 let selected = -1;
 let targets: Pos[] = [];
@@ -42,7 +47,7 @@ function renderSelection(): void {
   if (hint) hint.textContent = view ? state.hand[selected].name[lang] + ' → ' + coord(current) + ' · ' + view.summary : t('选择手牌以瞄准目标', 'Choose a card to aim');
 }
 function selectCard(index: number): void {
-  if (index === selected || pile || state.outcome !== 'active') return;
+  if (index === selected || pile || forge || state.outcome !== 'active') return;
   const legal = validTargets(state, index);
   if (!legal.length) return;
   selected = index;
@@ -64,17 +69,18 @@ function finishTurn(): void {
 }
 
 function overlay(): string {
-  if (!pile) return '';
   const t = tr(lang);
+  if (forge) return `<dialog class="pile-dialog forge-dialog" aria-labelledby="forge-title"><div class="section-head"><h2 id="forge-title">${icon('rune')}${t('符文熔炉','Rune forge')}</h2><button data-close-forge aria-label="${t('关闭','Close')}">${icon('close')}</button></div>${forgeView(permanentDeck,forge,lang,t('锻造并重新挑战','Craft and restart encounter'))}</dialog>`;
+  if (!pile) return '';
   const groups = { draw: t('抽牌堆','Draw pile'), discard: t('弃牌堆','Discard pile'), deck: t('整副牌组','Full deck') };
   const cards = pile === 'draw' ? state.drawPile : pile === 'discard' ? state.discardPile : [...state.hand, ...state.drawPile, ...state.discardPile];
-  return `<dialog class="pile-dialog"><div class="section-head"><h2>${icon('deck')}${t('牌组', 'Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div><div class="tabs">${Object.entries(groups).map(([id,label]) => `<button data-pile="${id}" aria-pressed="${id === pile}">${label}</button>`).join('')}</div><div class="pile-list">${cards.map(c => `<div><strong>${escape(c.name[lang])}</strong><small>${escape(c.description[lang])}</small><b>${c.cost}</b></div>`).join('') || t('暂无卡牌', 'No cards')}</div></dialog>`;
+  return `<dialog class="pile-dialog"><div class="section-head"><h2>${icon('deck')}${t('牌组', 'Deck')}</h2><button data-close aria-label="${t('关闭','Close')}">${icon('close')}</button></div><div class="tabs">${Object.entries(groups).map(([id,label]) => `<button data-pile="${id}" aria-pressed="${id === pile}">${label}</button>`).join('')}</div><div class="pile-list">${cards.map(c => `<div><strong>${cardName(c,lang)}</strong><small>${escape(c.description[lang])}${sigilList(c,lang,true)}</small><b>${c.cost}</b></div>`).join('') || t('暂无卡牌', 'No cards')}</div></dialog>`;
 }
 function render(): void {
   const t = tr(lang), hero = getHero(state);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   root.innerHTML = `<header class="mast"><div class="mast-inner"><div class="brand">${icon('brand')}<div>弈界牌阵<small>RUNEDECK</small></div></div>
-    <div class="header-actions"><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button><button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
+    <div class="header-actions"><button data-open-forge>${icon('rune')} ${t('熔炉','Forge')}</button><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button><button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
     <main class="shell"><div class="encounter-head"><div><p class="act-line"><span></span>${t('第一幕','ACT I')} &nbsp; / &nbsp; ${t('遭遇战','Encounter')}</p><h1>${t('碎石回廊','The Shattered Gallery')}</h1></div>
       <div class="turn"><i></i>${t('回合','Turn')} <b>${String(state.turn).padStart(2,'0')}</b></div></div>
     <div class="battle-layout"><div class="battle"><div class="board-heading"><h2>${icon('map')}${t('战术棋盘','Tactical board')}</h2><small><i class="dot ally"></i>${t('我方','Allies')}<i class="dot hostile"></i>${t('敌方','Enemies')}</small></div>
@@ -96,14 +102,40 @@ function closePile(): void {
   root.querySelector<HTMLElement>('.header-actions [data-pile]')?.focus();
 }
 
+function closeForge(): void {
+  forge = null;
+  render();
+  root.querySelector<HTMLElement>('[data-open-forge]')?.focus();
+}
+root.addEventListener('change', event => {
+  const select = event.target;
+  if (!(select instanceof HTMLSelectElement) || !forge) return;
+  const input = select.dataset.forgeInput;
+  if (input === 'sigil') {
+    const sigil = sigilIds.find(id => id === select.value);
+    if (sigil) forge.sigil = sigil;
+  } else if (input === 'base' || input === 'catalyst') forge[input] = Number(select.value);
+  else return;
+  forge = legalChoice(permanentDeck,forge);
+  render();
+  root.querySelector<HTMLElement>(`[data-forge-input="${input}"]`)?.focus();
+});
 root.addEventListener('click', event => {
   const button = (event.target as Element).closest<HTMLButtonElement>('button');
   if (!button) return;
   const d = button.dataset;
   if ('lang' in d) { lang = lang === 'zh' ? 'en' : 'zh'; render(); root.querySelector<HTMLElement>('[data-lang]')?.focus(); }
   else if (d.pile === 'draw' || d.pile === 'discard' || d.pile === 'deck') { pile = d.pile; render(); }
-  else if ('close' in d) closePile();
-  else if ('restart' in d) { state = createGalleryCombat(2026); clearSelection(); render(); }
+  else if ('openForge' in d) { clearSelection(); forge = legalChoice(permanentDeck,defaultChoice()); render(); }
+  else if ('closeForge' in d) closeForge();
+  else if (forge && (d.forgeMode === 'fuse' || d.forgeMode === 'imprint')) {
+    forge = legalChoice(permanentDeck,{...forge, mode:d.forgeMode}); render();
+    root.querySelector<HTMLElement>(`[data-forge-mode="${d.forgeMode}"]`)?.focus();
+  } else if (forge && 'forgeConfirm' in d) {
+    const made = forge.mode === 'fuse' ? fuseDeck(permanentDeck,forge.base,forge.catalyst) : imprintDeck(permanentDeck,forge.base,forge.sigil);
+    if (made) { state = createGalleryCombat(2026,permanentDeck); closeForge(); }
+  } else if ('close' in d) closePile();
+  else if ('restart' in d) { state = createGalleryCombat(2026,permanentDeck); clearSelection(); render(); }
   else if ('end' in d) finishTurn();
   else if (d.card !== undefined) selectCard(Number(d.card));
   else if (d.cell !== undefined) {
@@ -112,7 +144,7 @@ root.addEventListener('click', event => {
   }
 });
 function aimFromElement(element: EventTarget | null): void {
-  if (!(element instanceof Element) || pile) return;
+  if (!(element instanceof Element) || pile || forge) return;
   const card = element.closest<HTMLElement>('[data-card]');
   if (card) { selectCard(Number(card.dataset.card)); return; }
   const cell = element.closest<HTMLElement>('[data-cell]');
@@ -125,6 +157,10 @@ root.addEventListener('focusin', e => aimFromElement(e.target));
 window.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
   const key = e.key.toLowerCase();
+  if (forge) {
+    if (key === 'escape') { e.preventDefault(); closeForge(); }
+    return;
+  }
   if (key === 'u' || (pile && key === 'escape')) {
     e.preventDefault();
     if (pile) closePile(); else { pile = 'deck'; render(); }

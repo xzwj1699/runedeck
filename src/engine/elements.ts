@@ -86,7 +86,7 @@ export function conductiveShock(state: BoardState, origin: Pos, amount = 5): voi
 }
 
 /** Paint impacts resolve one reaction, then the incoming element contacts the tile's occupant. */
-export function paintTile(state: BoardState, pos: Pos, tile: Tile): void {
+export function paintTile(state: BoardState, pos: Pos, tile: Tile, shockPower = 5): void {
   if (!inBounds(pos)) return;
   const old = tileAt(state, pos);
   const target = unitAt(state, pos);
@@ -97,6 +97,6 @@ export function paintTile(state: BoardState, pos: Pos, tile: Tile): void {
     state.log.push({ kind: 'reaction', detail: reaction, to: { ...pos }, unitId: target?.id });
     reactionEffects[reaction](state, pos, target);
   }
-  if (tile === 'SHOCK') conductiveShock(state, pos);
+  if (tile === 'SHOCK') conductiveShock(state, pos, shockPower);
   else if (target && isElement(surface)) enterTerrain(state, target, pos);
 }

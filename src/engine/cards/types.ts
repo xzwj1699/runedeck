@@ -7,10 +7,11 @@ export type TargetRule = 'SELF' | 'ANY_ENEMY' | 'ANY_TILE' | 'EMPTY_TILE' | 'ADJ
 export type SigilId = 'ECHO' | 'SWIFT' | 'REFUND' | 'RETAIN' | 'PIERCE' | 'SPLASH' | 'IGNITE' | 'CHILL' | 'VOLT' | 'FORCE' | 'LEECH' | 'INNATE';
 
 export interface EffectStep {
-  kind: 'DAMAGE' | 'BLOCK' | 'MOVE' | 'PUSH' | 'PULL' | 'SWAP' | 'DRAW' | 'GAIN_ENERGY' | 'ROW_DAMAGE' | 'BLOCK_SLAM' | 'SET_TILE';
+  kind: 'DAMAGE' | 'BLOCK' | 'MOVE' | 'PUSH' | 'PULL' | 'SWAP' | 'DRAW' | 'GAIN_ENERGY' | 'ROW_DAMAGE' | 'BLOCK_SLAM' | 'SET_TILE' | 'COUNTER';
   amount: number;
   domino?: boolean;
   tile?: Tile;
+  targeting?: TargetRule;
 }
 
 export interface Card {
@@ -26,6 +27,7 @@ export interface Card {
   sigils: SigilId[];
   upgraded: boolean;
   fusedFrom?: [string, string];
+  endTurnPenalty?: { hp?: number; energy?: number };
 }
 
 /** Cards are serializable values. Permanent deck changes create fresh instances. */
@@ -33,6 +35,7 @@ export function copyCard(card: Card): Card {
   return {
     ...card, name: { ...card.name }, description: { ...card.description },
     effects: card.effects.map(effect => ({ ...effect })), sigils: [...card.sigils],
+    ...(card.endTurnPenalty && { endTurnPenalty: { ...card.endTurnPenalty } }),
     ...(card.fusedFrom && { fusedFrom: [...card.fusedFrom] as [string, string] }),
   };
 }
