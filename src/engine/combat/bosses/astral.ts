@@ -4,6 +4,8 @@ import type { BoardState, Pos, Tile, Unit } from '../../types';
 import type { CombatState } from '../state';
 
 export const STAR_LASER_DAMAGE = 16;
+export const STAR_REPLY_INTERVAL = 5;
+export const STAR_REPLY_BLOCK = 6;
 export const STAR_SEAL_HEAL = 6;
 export const STAR_STRENGTH_CAP = 6;
 const mirrorId = 'star-mirror';
@@ -114,10 +116,10 @@ export function astralPlays(state:BoardState):number {
 export function astralCard(state:BoardState,boss:Unit):void {
   if(boss.hp<=0) return;
   const count=astralPlays(state);
-  if(!count || count%5) return;
-  boss.block+=6;
+  if(!count || count%STAR_REPLY_INTERVAL) return;
+  boss.block+=STAR_REPLY_BLOCK;
   state.log.push({kind:'boss',unitId:boss.id,detail:'grandmaster-reply',amount:count,to:{...boss.pos}});
-  state.log.push({kind:'block',unitId:boss.id,amount:6});
+  state.log.push({kind:'block',unitId:boss.id,amount:STAR_REPLY_BLOCK});
   const current=tileAt(state,boss.pos);
   const next:Tile=current==='RUNE_AMP'?'SHOCK':current==='SHOCK'?'FROST':'RUNE_AMP';
   setTerrain(state,boss.pos,next);

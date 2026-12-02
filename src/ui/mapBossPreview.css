@@ -1,0 +1,13 @@
+.encounter-head:has(.map-boss-preview) {gap:12px 24px}
+.map-boss-preview {display:flex;align-items:center;gap:9px;max-width:min(54%,600px);padding:5px 10px 5px 8px;border-inline-start:2px solid #a58d60;background:linear-gradient(90deg,#45413755,transparent)}
+.map-boss-preview .token {flex:0 0 42px;width:42px;height:39px}
+.map-boss-preview small {font-size:11px;color:var(--muted);margin-inline-end:7px}
+.map-boss-preview strong {color:#f4dbac;font-weight:650;font-size:14px}
+.map-boss-preview p {margin:2px 0 0;font-size:12px;line-height:1.4;color:#d3d5be}
+.map-boss-preview b {font-weight:550;color:#e1cb9f}
+@media(max-width:700px) {
+  .encounter-head:has(.map-boss-preview) {align-items:stretch;flex-direction:column;gap:6px}
+  .map-boss-preview {max-width:100%}
+  .map-boss-preview .token {flex-basis:36px;width:36px;height:34px}
+}
+.map-node[data-room-type=boss] .token {width:28px;height:26px}

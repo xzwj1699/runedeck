@@ -2,7 +2,7 @@ import { WIDTH } from '../../board';
 import type { PRNG } from '../../prng';
 import type { Pos, Tile, Unit } from '../../types';
 import { galleryTiles } from '../gallery';
-import { enemyPool, makeEnemy } from './catalog';
+import { enemyPool, makeEnemy, type EnemyDef } from './catalog';
 
 export type EncounterRank = 'battle' | 'elite' | 'boss';
 export interface Encounter { enemies: Unit[]; tiles: Tile[] }
@@ -18,10 +18,10 @@ const sanctum: Tile[] = [
   'FIRE', 'RUNE_AMP', 'FROST', 'NORMAL', 'SPIKE',
 ];
 
-export function createEncounter(rng: PRNG, act: number, row: number, rank: EncounterRank): Encounter {
+export function createEncounter(rng: PRNG, act: number, row: number, rank: EncounterRank, chapterBoss?:EnemyDef): Encounter {
   if (act === 4) {
     if (rank !== 'boss') throw new RangeError('The rift contains only its Sovereign');
-    return { tiles: [...sanctum], enemies: [makeEnemy(enemyPool(4, 'boss')[0], { x: 3, y: 1 })] };
+    return { tiles: [...sanctum], enemies: [makeEnemy(chapterBoss ?? enemyPool(4, 'boss')[0], { x: 3, y: 1 })] };
   }
   const blueprint = [galleryTiles, crucible, sanctum][act - 1];
   const tiles = rng.chance(0.5) ? [...blueprint] : [...blueprint.slice(10), ...blueprint.slice(5,10), ...blueprint.slice(0,5)];
@@ -35,7 +35,9 @@ export function createEncounter(rng: PRNG, act: number, row: number, rank: Encou
   const flankRow = rng.chance(.5) ? 0 : 2;
   if (rank === 'boss') {
     // Offset the boss from its escort so one free step cannot simply sidestep both lanes.
-    const boss = makeEnemy(rng.pick(enemyPool(act, 'boss')), center);
+    // Preserve the historical encounter roll so changing the boss never rerolls escorts or the battle seed.
+    const encounterRoll = rng.pick(enemyPool(act, 'boss'));
+    const boss = makeEnemy(chapterBoss ?? encounterRoll, center);
     const flank = { x: 1, y: flankRow };
     const escort = makeEnemy(rng.pick(enemyPool(act, 'elite')), flank);
     const enemies = [boss, escort];

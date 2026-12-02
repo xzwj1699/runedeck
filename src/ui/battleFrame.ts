@@ -1,5 +1,6 @@
 import { getHero,type CombatState } from '../engine/combat/state';
 import { battleView } from './battleView';
+import { syncRelicStrip } from './relicStrip';
 import type { Lang } from './i18n';
 
 /** Preserve the arena hosting active effects and the focused combat controls between enemy beats. */
@@ -15,6 +16,7 @@ export function paintBattleFrame(root:HTMLElement,state:CombatState,act:number,l
     if(target.dataset.polarity) moving.dataset.polarity=target.dataset.polarity;else delete moving.dataset.polarity;
     target.replaceWith(moving);
   }
+  syncRelicStrip(root,state,lang);
   const runHp=root.querySelector('[data-run-hp]'),hero=getHero(state);
   if(runHp) runHp.textContent=hero.hp+' / '+hero.maxHp;
   for(const selector of ['.grid','.hero-panel','.intents','.turn','.hand-cards','.hand h2 small','.piles','.step-strip','.charm-belt','.turn-actions']) {

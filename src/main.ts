@@ -17,6 +17,8 @@ import { puzzleLibrary,puzzleRoom } from './ui/puzzleView';
 import { towerStatus } from './ui/towerView';
 import { clearCombo, translateCombo } from './ui/combo';
 import { clearBossFeedback, translateBossFeedback } from './ui/bossFeedback';
+import {bindMapRoutes} from './ui/mapRoutes';
+import {bindRelicStrip} from './ui/relicStrip';
 import { bindBossLaws } from './ui/bossView';
 import { cancelMotion } from './ui/motion';
 import { createPresentation } from './ui/presentation';
@@ -52,6 +54,8 @@ import { shareView, titleView } from './ui/titleView';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
 bindBossLaws(root);
+bindMapRoutes(root);
+bindRelicStrip(root);
 const presentation = createPresentation();
 const journal = createJournal();
 const journalBrowser=createJournalBrowser(root,journal.profile,()=>lang);
@@ -267,6 +271,7 @@ root.addEventListener('click',e=>{
   if (journalBrowser.select(d.codexTab)) {
     render(); root.querySelector<HTMLElement>(`[data-codex-tab="${d.codexTab}"]`)?.focus(); return;
   }
+  if ('eventManageBelt' in d) {root.querySelector<HTMLElement>('[data-charm-discard]')?.focus();return;}
   if ('settings' in d) { cancelMotion(); panel='settings'; render(); return; }
   if ('lang' in d || 'bookLang' in d) {
     lang=lang==='zh'?'en':'zh';
@@ -333,6 +338,7 @@ root.addEventListener('click',e=>{
   if (d.refinement==='discount'||d.refinement==='power') {
     forge.refinement=d.refinement; render(); root.querySelector<HTMLElement>(`[data-refinement="${d.refinement}"]`)?.focus(); return;
   }
+  const released=d.charmDiscard!==undefined && run.phase==='event' ? root.querySelector<HTMLElement>('[data-event][aria-describedby="event-belt-hint"]')?.dataset.event : undefined;
   const result=roomAction(run,d,forge,riftReward,serviceIndex);
   if(!result){battle.activate(button,e.detail);return;}
   if(!result.changed) return;
@@ -348,6 +354,7 @@ root.addEventListener('click',e=>{
     return;
   }
   afterAction();
+  if(released!==undefined) root.querySelector<HTMLElement>(`[data-event="${released}"]:enabled`)?.focus();
 });
 window.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing) return;

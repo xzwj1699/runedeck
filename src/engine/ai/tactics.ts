@@ -1,3 +1,4 @@
+import { STAR_REPLY_BLOCK, STAR_REPLY_INTERVAL } from '../combat/bosses/astral';
 import { previewCardPlay } from '../combat/preview';
 import { freeStep, freeStepTargets } from '../combat/freeStep';
 import { forecastEndTurn, validTargets } from '../combat/resolver';
@@ -68,14 +69,23 @@ function bestPlay(state: CombatState, recent: Map<string, number>, canRetreat=fa
   const pass=evaluate(cloneCombat(state),state.hand.length);
   let best: Scored={action:{kind:'end',guarded:false},score:pass};
   const tried=new Set<string>();
+  const initialBlock=getHero(state).block;
+  // Every fifth card grants the Grandmaster 6 Block. Budget the fractional response
+  // across the other four cards too, so playing a marginal cantrip is not free.
+  const starReply=state.units.some(unit=>unit.templateId==='astral-grandmaster' && unit.hp>0);
+  const slams=new Set(state.hand.filter(card=>card.effects.some(effect=>effect.kind==='BLOCK_SLAM')));
   for (const [index,card] of state.hand.entries()) {
     const identity=[card.id,card.upgraded,card.cost,card.mythic,card.sigils.join('/'),card.recycledTurn,card.shardDue].join('|');
     if (tried.has(identity)) continue;
     tried.add(identity);
     for (const pos of validTargets(state,index)) {
-      let tactical=0,followup=0;
+      let tactical=0,followup=0,setup=0;
       const forecast=previewCardPlay(state,index,pos,simulated=>{
         followup=followupImageDamage(state,simulated,index);
+        const block=getHero(simulated).block-initialBlock;
+        if(block>0 && simulated.hand.some((next,i)=>slams.has(next) && validTargets(simulated,i).length>0)) {
+          setup=Math.min(block,15)*.5;
+        }
         // A shove can break a time shield before the hero steps out of the announced ray.
         // Price this ordering too: stepping first can put the same attack out of range.
         let retreat=-Infinity;
@@ -95,9 +105,8 @@ function bestPlay(state: CombatState, recent: Map<string, number>, canRetreat=fa
       const available=state.energy+forecast.energyDelta;
       const handNeed=Math.max(0,Math.min(1,(7-state.hand.length)/4));
       const options=Math.max(0,drawn-(recent.get(card.id)??0))*handNeed*(available>0?1.4:.1);
-      const slam=forecast.blockDelta>0 && available>0 && state.hand.some((c,i)=>i!==index && c.cost<=available && c.effects.some(s=>s.kind==='BLOCK_SLAM'));
-      const setup=slam ? Math.min(forecast.blockDelta,15)*.5 : 0;
-      const score=tactical+options+forecast.energyDelta*.65+setup+forecast.goldDelta*.06;
+      const replyCost=starReply && !forecast.events.some(e=>e.detail==='grandmaster-reply') ? STAR_REPLY_BLOCK/STAR_REPLY_INTERVAL : 0;
+      const score=tactical+options+forecast.energyDelta*.65+setup+forecast.goldDelta*.06-replyCost;
       // At equal value, set the blade up first while the physical attack is still in hand.
       if (score>best.score+.04 || (followup>0 && score>=best.score)) best={score,action:{kind:'play',index,pos}};
     }

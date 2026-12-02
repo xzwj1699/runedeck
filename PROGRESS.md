@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Current release** · M1–M27 已全部完成。
+- **Current release** · M1–M28 已全部完成。
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -36,6 +36,7 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 26** · 终局存档、快速重开与房间操作预览
 
 - [x] **Milestone 27** · 敌人族系立绘、战术纹章与职业图鉴
+- [x] **Milestone 28** · 星图首领预告、路径规划、常驻遗物栏与奇遇腾格
 
 ## Changelog & Metrics
 - *Scaffold initialized*: Vite + TypeScript (dual strict `tsconfig.json` & DOM-free `tsconfig.engine.json`) + Vitest + seeded PRNG baseline.
@@ -383,3 +384,15 @@ Google Chrome 147.0.7727.56 的生产版 E2E 在 1440×900 桌面与 390×844 �
 - 图鉴复用 156 张卡图、46 幅敌人立绘与 20 枚符石刻纹，另有 72 件逐件绘制的遗物与 21 枚成就奖章。检索计数覆盖全库 325 项，首批绘制 24 项。生产 Chrome 在四倍 CPU 降速下实测，输入搜索约 8–11 ms，清空约 12–17 ms；展开第二批条目后往返切换中英文，条目、已加载数量及内嵌滚动位置均保留。
 
 **独立验收。** 双配置类型检查、118 文件 1,223 项 Vitest（新增 72 项）、生产构建及 Chrome 147 四视口 E2E 220/220 全部退出 0。1280×720 与 1440×820 各 32 项，1440×900 与 390×844 各 78 项，零重试和浏览器错误。5,000 回合逐项重放 25,330 个输入，含 895 次回溯。400 局 AI 全部终结，标准 A0/A5/A10 胜 197/200、38/40、28/40，三钥路线胜 40/40、39/40、24/40；1,296 场首领战中 1,090 场破局、首回合击杀 0、四类护栏均 0。源码审查 390 个文本源文件，最长 369 行。提交标题为「feat: engrave the enemy families and tactical card gallery」。
+
+### M28 · 星图首领与路线、遗物栏和奇遇腾格
+
+上一阶段提交为 `586ccac`。64 组远征种子、三幕合计 192 次进房核对，覆盖 8 种守关组合。每日、自定义、A10、第四幕与星塔周目另行验证。查看页首或末端节点的首领不会推进随机流；已进入战斗的旧存档按原有首领显示。生产 Chrome 验证两条完整路线的实际首领与预告相符。
+
+任意节点均可查看所有上游及下游连线，方向键可逐层浏览，Home 回到可选层。触屏可长按可达节点预览、短按进入。八类房间的中英文图例在 390px 实测完整单行可见。角色状态栏复用 72 枚独立遗物图；在持有 13 件遗物的真实存档中验证横向浏览、双语说明与焦点。在种子 9 核对玄铁护腕计数 0→1、读档与回溯，并核对夜鳞在敌方行动演绎中即刻显示触发。
+
+三种符石奇遇分别以 3/5 槽满带验证禁用原因。Chrome 从腰带弃置后即时解锁、焦点返回奖励，刷新再领取后逐项核对库存与回执。首次四视口回归发现 1280×720 的英文远古熔炉在满腰带、长牌文时精炼按钮底部被裁切约 10px，已调整矮屏控件间距。
+
+首轮 400 局在 A5 种子 2654393344 第三幕触发 1 次单回合 16 牌护栏。牌手现在先检查格挡转伤有合法且可支付的后续攻击，并在织弈者战中计入弱收益出牌推进「棋手回应」的成本。保留既有阈值。复测标准 A0/A5/A10 胜 200/200、38/40、21/40，三钥路线胜 39/40、38/40、26/40；400/400 终结，1,293 场首领战中 1,041 场触发反制。首回合首领击杀与四类护栏均为 0。
+
+**独立验收。** 双配置类型检查、124 文件 1,251 项 Vitest（新增 28 项）、生产构建、四视口 Chrome 147 回归 248/248、400 局平衡回归全部退出 0。1280×720 与 1440×820 各 39 项，1440×900 与 390×844 各 85 项，零重试和浏览器错误。两种 MacBook 视口继续通过战斗首屏与选牌零位移检查。5,000 回合重放 25,330 个输入及 895 次回溯，结果一致。源码检查 409 个文件，最长 376 行。提交标题为「feat: reveal chapter bosses, routes and live relics」。

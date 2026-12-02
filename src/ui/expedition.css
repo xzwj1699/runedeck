@@ -20,7 +20,7 @@
 .chart h2 {padding-bottom:16px;border-bottom:1px solid var(--line)}
 .chart-scroll {overflow-x:auto;scrollbar-width:thin}
 .chart-track {position:relative;width:100%;min-width:800px;height:316px}
-.chart-track svg {position:absolute;inset:0;width:100%;height:100%}
+.chart-track>svg {position:absolute;inset:0;width:100%;height:100%}
 .chart-track line {stroke:#5a5d4c;stroke-width:1.3;stroke-dasharray:4 3}
 .chart-track line.traveled {stroke:#a7b790;stroke-width:2;stroke-dasharray:none}
 .map-node {position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;border:0;background:transparent;padding:0}

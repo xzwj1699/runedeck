@@ -43,8 +43,8 @@ export function riftGate(run:RunState,lang:Lang,index:number|null):string {
     ${card?`<div class="rift-reward-preview" aria-live="polite">${cardArt(card)}<strong>${cardName(card,lang)}</strong>${rangeBadge(card,lang)}<small>${cardBody(card,lang)}</small>${sigilList(card,lang)}</div>`:''}
     <div class="rift-routes"><button data-ending="standard">${t('领取奖励，三幕凯旋','Claim rewards and finish Act III')}</button><button data-ending="rift" class="primary">${t('领取奖励，开启第四幕','Claim rewards and open Act IV')}</button></div></section>`;
 }
-export function riftMap(run:RunState,lang:Lang):string {
+export function riftMap(run:RunState,lang:Lang,bossPreview:string):string {
   const t=tr(lang),node=run.map[0];
   const canEnter=availableNodes(run).some(n=>n.id===node.id);
-  return `<div class="encounter-head"><div><p class="act-line"><span></span>${t('第四幕 · 隐藏路线','Act IV · Hidden route')}</p><h1>${t('弈界本源','Origin of the Rift')}</h1></div></div><section class="panel rift-map"><div class="rift-map-intro"><h2>${t('裂隙之门','Gate of the Rift')}</h2><p>${t('三把秘钥开启了最后一间棋室。击败裂隙主宰可达成真结局。','The three keys have opened the final chamber. Defeat the Rift Sovereign to claim the true ending.')}</p></div><button class="primary" data-node="${escape(node.id)}" data-room-type="boss" ${canEnter?'data-map-anchor':'disabled'}>${t('挑战裂隙主宰','Challenge the Rift Sovereign')}</button></section>`;
+  return `<div class="encounter-head"><div><p class="act-line"><span></span>${t('第四幕 · 隐藏路线','Act IV · Hidden route')}</p><h1>${t('弈界本源','Origin of the Rift')}</h1></div>${bossPreview}</div><section class="panel rift-map"><div class="rift-map-intro"><h2>${t('裂隙之门','Gate of the Rift')}</h2><p>${t('三把秘钥开启了最后一间棋室。击败裂隙主宰可达成真结局。','The three keys have opened the final chamber. Defeat the Rift Sovereign to claim the true ending.')}</p></div><button class="primary" data-node="${escape(node.id)}" data-room-type="boss" ${canEnter?'data-map-anchor':'disabled'}>${t('挑战裂隙主宰','Challenge the Rift Sovereign')}</button></section>`;
 }

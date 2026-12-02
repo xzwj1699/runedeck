@@ -1,3 +1,4 @@
+import { actBoss } from './actBoss';
 import { customizeMap, type CustomRuleId } from './customRules';
 import { canUpgrade, upgradeCard } from '../cards/upgrade';
 import { canElevate, elevateCard, fuseDeck, imprintDeck } from '../cards/fusion';
@@ -87,7 +88,7 @@ function roomRelic(rng: PRNG, run: RunState, tier: 'boss' | 'rare' | 'common'): 
 function startBattle(run: RunState, row: number, rank: EncounterRank, rng: PRNG): void {
   const hero: Unit = { id: 'hero', kind: 'hero', templateId: run.hero, name: heroCatalog[run.hero].name,
     pos: { x: 1, y: 1 }, hp: run.hp, maxHp: run.maxHp, block: 0 };
-  const encounter = createEncounter(rng, run.act, row, rank);
+  const encounter = createEncounter(rng, run.act, row, rank, rank==='boss' ? actBoss(run) : undefined);
   const rules = difficulty(run.ascension);
   const tower=towerPressure(run.tower?.cycle??0);
   for (const enemy of encounter.enemies) {

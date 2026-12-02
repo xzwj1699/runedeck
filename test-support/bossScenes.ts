@@ -9,12 +9,12 @@ import { samePos } from '../src/engine/grid';
 import { walkRift } from './riftWalk';
 
 export const bossExamples = [
-  { id:'monolith-warden', event:'shell-break', seed:1, law:'撞柱' },
-  { id:'chain-warden', event:'anchor-break', seed:2654393344, law:'锁行' },
-  { id:'twin-crucible', event:'crucible-overload', seed:2654393344, law:'极性' },
+  { id:'monolith-warden', event:'shell-break', seed:0, law:'撞柱' },
+  { id:'chain-warden', event:'anchor-break', seed:1, law:'锁行' },
+  { id:'twin-crucible', event:'crucible-overload', seed:2, law:'极性' },
   { id:'voltaic-loom', event:'loom-overload', seed:8, law:'断路' },
   { id:'astral-grandmaster', event:'cut-laser', seed:2654393344, law:'天元' },
-  { id:'chrono-maw', event:'chrono-recoil', seed:3, law:'定时碎片' },
+  { id:'chrono-maw', event:'chrono-recoil', seed:2, law:'定时碎片' },
   { id:'rift-sovereign', event:'rift-lock', seed:2654393344, law:'锚' },
 ] as const;
 

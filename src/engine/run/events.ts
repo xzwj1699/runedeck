@@ -21,17 +21,20 @@ export const eventCatalog = new Map(events.map(event => [event.id, event]));
 const availableRelics = (run: EventWallet) => relicPool(undefined, run.relics).filter(relic => relic.rarity !== 'boss' && relic.rarity !== 'shop');
 const materials = (deck: readonly Card[]) => deck.flatMap((card, index) => canFuse(card, card) ? [index] : []);
 
-export function canChooseEvent(run: EventWallet, eventId: string, index: number): boolean {
+export function eventChoiceBlock(run: EventWallet, eventId: string, index: number): 'unavailable' | 'full-belt' | undefined {
   const result = eventCatalog.get(eventId)?.choices[index]?.outcome;
-  if (!result || run.gold + (result.gold ?? 0) < 0 || run.hp + (result.hp ?? 0) < 1) return false;
-  if (run.maxHp + (result.maxHp ?? 0) < 1) return false;
-  if (result.card && !cardCatalog.has(result.card)) return false;
-  if (result.charm && !hasBeltSpace(run)) return false;
-  if (result.relic && !availableRelics(run).length) return false;
-  if (result.fuse && materials(run.deck).length < 2) return false;
-  if (result.removeCurse && !run.deck.some(card => card.type === 'curse')) return false;
-  if (result.imprint && !run.deck.some(card => canImprint(card, result.imprint!))) return false;
-  return true;
+  if (!result || run.gold + (result.gold ?? 0) < 0 || run.hp + (result.hp ?? 0) < 1) return 'unavailable';
+  if (run.maxHp + (result.maxHp ?? 0) < 1) return 'unavailable';
+  if (result.card && !cardCatalog.has(result.card)) return 'unavailable';
+  if (result.charm && !hasBeltSpace(run)) return 'full-belt';
+  if (result.relic && !availableRelics(run).length) return 'unavailable';
+  if (result.fuse && materials(run.deck).length < 2) return 'unavailable';
+  if (result.removeCurse && !run.deck.some(card => card.type === 'curse')) return 'unavailable';
+  if (result.imprint && !run.deck.some(card => canImprint(card, result.imprint!))) return 'unavailable';
+}
+
+export function canChooseEvent(run: EventWallet, eventId: string, index: number): boolean {
+  return eventChoiceBlock(run,eventId,index)===undefined;
 }
 
 export function chooseEvent(run: EventWallet, eventId: string, index: number): boolean {

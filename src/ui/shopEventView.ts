@@ -7,7 +7,7 @@ import { cardArt } from './cardArt';
 import {serviceEligible,servicePicker,shopService} from './servicePreviews';
 import { canUpgrade } from '../engine/cards/upgrade';
 import { sigils } from '../engine/cards/sigils';
-import { canChooseEvent, eventCatalog } from '../engine/run/events';
+import { eventView } from './eventView';
 import { campHealing,canEnterRift, type RunState } from '../engine/run/runState';
 import { relicCatalog } from '../engine/relics/catalog';
 import { forgeView, roomForgeModes, type ForgeChoice } from './forgeView';
@@ -36,8 +36,7 @@ export function roomView(run: RunState,lang: Lang,choice: ForgeChoice, riftRewar
   if (run.phase === 'victory' || run.phase === 'defeat') {
     body = runEndingView(run,lang);
   } else if (run.phase === 'event') {
-    const e = run.eventId && eventCatalog.get(run.eventId);
-    if (e) body = `<h2>${escape(e.name[lang])}</h2><p>${escape(e.story[lang])}</p><div class="room-options">${e.choices.map((c,i)=>`<button data-event="${i}" ${canChooseEvent(run,e.id,i)?'':'disabled'}><strong>${escape(c.label[lang])}</strong><small>${escape(c.description[lang])}</small>${c.outcome.charm?`<small data-event-charm="${c.outcome.charm}">${escape(charmCatalog.get(c.outcome.charm)!.description[lang])}</small>`:''}</button>`).join('')}</div>`;
+    body = eventView(run,lang);
   } else if (run.phase === 'shop') {
     body = `<div class="wares">${(run.shop?.offers ?? []).map(o => {
       const stone=o.charm && charmCatalog.get(o.charm);

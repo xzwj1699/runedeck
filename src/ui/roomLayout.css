@@ -73,3 +73,11 @@
   .room .forge-result>.primary {justify-self:stretch;justify-content:center}
   .room[data-room-layout="reward"] .room-options {display:grid;grid-template-columns:minmax(0,1fr)}
 }
+
+.event-belt-notice {display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:6px 10px;border-left:2px solid var(--gold);background:#302e24;color:#ebd9b9}
+.event-belt-notice button {padding:4px 8px}
+
+@media(min-width:900px) and (max-height:760px) {
+  .room[data-room-layout=forge] .forge-controls {gap:4px}
+  .room[data-room-layout=forge] .forge-refines button {align-content:start}
+}

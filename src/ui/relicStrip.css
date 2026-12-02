@@ -1,0 +1,22 @@
+.run-bar:has(.relic-strip) {column-gap:clamp(8px,1.2vw,17px)}
+.relic-strip {display:flex;align-items:center;justify-content:flex-end;gap:5px;position:relative;min-width:0}
+.run-bar>.relic-strip {flex:1 1 54px;margin-left:auto}
+.relic-strip-label {flex:none;white-space:nowrap;color:#d6c296;font:11px/1.2 system-ui}
+.relic-strip-label b {font-variant-numeric:tabular-nums}
+[data-relic-track] {display:flex;gap:3px;min-width:0;max-width:min(29vw,320px);overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#887c5b transparent}
+.relic-strip .relic-badge {position:relative;flex:0 0 32px;width:32px;height:26px;display:grid;place-items:center;padding:1px;border:1px solid #585d4d;border-radius:3px;background:#242b25;color:#d6d3ba}
+.relic-badge .relic-art {display:block;width:22px;height:22px}
+.relic-badge[data-relic-state=ready] {border-color:#8b9873}
+.relic-badge[data-relic-state=spent] {border-color:#b39a65;background:#353326}
+.relic-badge:focus-visible,.relic-badge[aria-describedby] {outline:2px solid #dac28b;outline-offset:-2px}
+.relic-badge [data-relic-counter]:not(:empty) {position:absolute;bottom:0;right:0;min-width:10px;padding:0 1px;color:#e6d8ab;background:#252a23eb;border-radius:2px;font:600 9px/1.1 ui-monospace,monospace}
+[data-relic-tip] {position:absolute;z-index:8;top:calc(100% + 4px);right:0;width:min(294px,calc(100vw - 34px));padding:10px 12px;border:1px solid #a59369;border-radius:5px;background:#242b24;color:#e0e1cf;box-shadow:0 5px 16px #10160fa1;font:13px/1.45 system-ui;text-align:left;overflow-wrap:anywhere}
+[data-relic-tip] strong {color:#efd5a1;font-size:14px}
+[data-relic-tip] p {margin:4px 0}
+[data-relic-tip] small {color:#b7cfae}
+@media(max-width:640px){
+  .run-bar:has(.relic-strip) {row-gap:2px;column-gap:8px}
+  .relic-strip-label {font-size:10px}
+  .relic-strip .relic-badge {height:32px;width:35px;flex-basis:35px}
+  [data-relic-track] {max-width:35vw}
+}

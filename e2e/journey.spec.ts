@@ -146,8 +146,8 @@ test('shop card and relic purchases deduct the shown prices and stock survives r
   expect(bought.relics).toContain(relic.relic);
   expect(bought.gold).toBe(shop.gold-card.price-relic.price);
   await expect(page.locator('.run-bar')).toContainText(bought.gold + ' 金币');
-  await page.locator('.relic-bar summary').click();
-  await expect(page.locator('.relic-bar')).toContainText(relicCatalog.get(relic.relic!)!.name.zh);
+  await page.locator(`[data-relic-badge="${relic.relic}"]`).click();
+  await expect(page.locator('[data-relic-tip]')).toContainText(relicCatalog.get(relic.relic!)!.name.zh);
   await expect(button(relic.id)).toBeDisabled();
   await fits(page);
   await page.locator('[data-leave]').click();
