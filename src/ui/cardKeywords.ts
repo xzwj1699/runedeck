@@ -6,7 +6,7 @@ import type { Card,EffectStep,SigilId } from '../engine/cards/types';
 import type { ActionPreview } from '../engine/combat/preview';
 import { constructCatalog } from '../engine/combat/constructs';
 import { tileNames } from '../engine/elements';
-import { codexEntries } from '../engine/meta/codex';
+import { reactionRules } from '../engine/meta/reactionRules';
 import type { Status,Text,Tile } from '../engine/types';
 import { escape,tr,type Lang } from './i18n';
 import { rangeLabel } from './spatialView';
@@ -25,7 +25,6 @@ const tactics:Partial<Record<EffectStep['kind'],Rule>>={
   AFTERIMAGE:make('时间残影','Time afterimage','战场最多保留两个残影。下一次直接攻击从残影格复刻首段；也可消耗一个残影回溯。','Keep up to two afterimages. They repeat the next direct attack’s first hit from their squares, or serve as rewind destinations.'),
   REWIND:make('回溯落点','Rewind destination','消耗一枚未被占据的残影，移至该格并触发地形。','Consume an unoccupied afterimage to move there and trigger its terrain.'),
 };
-const reactionRules=new Map(codexEntries.filter(entry=>entry.category==='reaction').map(entry=>[entry.id,entry]));
 
 /** Start with permanent card rules. Add the conditions actually changed at the inspected target. */
 export function cardKeywords(card:Card,lang:Lang,relics:readonly string[]=[],preview?:ActionPreview):Keyword[]{
@@ -68,7 +67,7 @@ export function cardKeywords(card:Card,lang:Lang,relics:readonly string[]=[],pre
     }
     for(const event of preview.events){
       const entry=event.kind==='reaction' && event.detail && reactionRules.get(event.detail);
-      if(entry) use('reaction:'+entry.id,entry);
+      if(entry) use('reaction:'+event.detail,entry);
     }
   }
   for(const tile of tiles){

@@ -1,11 +1,11 @@
 import { copyCard, type Card, type HeroId } from '../cards/types';
 import { isSavedCard } from '../run/saveValidation';
 import { heroes } from '../heroes';
-import { puzzleActionCount, puzzleResult, type PuzzleAttempt } from '../puzzles/session';
-import { puzzles } from '../puzzles/catalog';
+import { puzzleActionCount, puzzleResult, type PuzzleAttempt } from '../puzzles/attempt';
+import { puzzleTitles } from '../puzzles/titles';
 import type { RunState } from '../run/runState';
 import { achievements, type Achievement } from './achievements';
-import { codexEntries, codexKey, type CodexCategory } from './codex';
+import { knownEntryKeys as entries,codexKey,type CodexCategory } from './entryKeys';
 
 export interface HistoryEntry {
   id: string;
@@ -39,8 +39,6 @@ export function createProfile(): Profile {
 export function beginAttempt(profile: Profile, run: RunState): void {
   if (!run.custom && run.journalId === undefined) run.journalId = profile.nextAttempt++;
 }
-
-const entries = new Set(codexEntries.map(entry=>entry.key));
 
 function discover(profile: Profile, run: RunState): void {
   const seen = new Set(profile.discovered);
@@ -160,7 +158,7 @@ function historyRow(value: unknown): boolean {
 function validModeRecords(p:Record<string,unknown>):boolean {
   const tower=p.towerBest;
   return record(p.puzzleBests) && Object.entries(p.puzzleBests).every(([id,n])=>
-    puzzles.some(board=>board.id===id) && integer(n) && n>0) &&
+    Object.hasOwn(puzzleTitles,id) && integer(n) && n>0) &&
     record(tower) && integer(tower.rooms) && integer(tower.cycle) && integer(tower.act) &&
     (tower.cycle===0 ? tower.act===0 && tower.rooms===0 : tower.act>=1 && tower.act<=3);
 }

@@ -1,7 +1,7 @@
 .codex-dialog {max-width:min(720px,94vw);max-height:86vh;overflow:auto}
 .codex-tabs {display:flex;flex-wrap:wrap;margin:12px 0}
 .codex-filters {display:grid;grid-template-columns:2fr 1fr;gap:10px}
-.codex-filters label,.ascension-setting label {display:grid;gap:4px;font-size:12px;color:var(--faint)}
+.codex-filters label {display:grid;gap:4px;font-size:12px;color:var(--faint)}
 .codex-filters input {width:100%;min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:4px;color:var(--ink);background:#20251f;font:inherit}
 .codex-count {display:block;margin:10px 0;color:var(--gold)}
 .codex-entries,.award-grid,.ledger-scroll {max-height:49vh;overflow:auto}
@@ -18,16 +18,7 @@
 .ledger-scroll {overflow:auto}.ledger {width:100%;border-collapse:collapse;min-width:460px}
 .ledger td,.ledger th {text-align:left;border-bottom:1px solid var(--line);padding:7px 4px;font:12px/1.5 system-ui}
 .ledger td small {display:block;color:var(--faint)}.ledger-empty {padding:16px 0;color:var(--faint)}
-.daily-entry,.ascension-setting {margin:14px 0;padding:16px}
-.daily-entry {display:flex;align-items:center;justify-content:space-between;gap:10px}
-.daily-entry button {padding:8px 12px;flex:none}.daily-info h3 small {font:11px ui-monospace,monospace;color:var(--gold)}
-.daily-info ul,.ascension-setting ul {margin:7px 0 0;padding-left:18px;color:var(--faint);font-size:12px;line-height:1.65}
-.ascension-setting {border:1px solid var(--line);border-radius:4px}.ascension-setting label {max-width:350px}
-.ascension-setting>small {display:block;margin-top:7px;color:var(--faint)}.hero-details+.daily-info {margin-top:13px}
-.run-challenge {position:relative;cursor:pointer}.run-challenge ul {position:absolute;z-index:8;left:0;width:min(280px,80vw);background:#282d25;border:1px solid #605d4d;padding:10px 10px 10px 25px;line-height:1.5}
-.achievement-notices {position:fixed;bottom:16px;right:16px;z-index:12;max-width:min(350px,90vw);pointer-events:none;display:grid;gap:6px}
-.achievement-toast {padding:10px 14px;color:#f0dfba;background:#35372af0;border:1px solid var(--gold);border-radius:5px}
-@media(max-width:640px){.award-grid {grid-template-columns:1fr}.daily-entry {align-items:start;flex-direction:column}.codex-tabs button {padding:5px;font-size:12px}.codex-filters {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+@media(max-width:640px){.award-grid {grid-template-columns:1fr}.codex-tabs button {padding:5px;font-size:12px}.codex-filters {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
 .resonance-library h3 {margin:12px 0 7px;color:#ead29b;font-family:"Songti SC",Georgia,serif}
 .resonance-library h3 small {font:11px system-ui;color:var(--faint)}
 .resonance-library .codex-entries {max-height:36vh}

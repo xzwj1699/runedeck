@@ -1,0 +1,14 @@
+[data-feature-notice] {
+  position: fixed;
+  inset: calc(52px + env(safe-area-inset-top)) 12px auto auto;
+  z-index: 32;
+  margin: 0;
+  max-width: calc(100vw - 24px);
+  padding: .4rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  color: var(--ink);
+  background: var(--panel, #1b231e);
+  pointer-events: none;
+}
+[data-feature-notice] button { pointer-events: auto; }

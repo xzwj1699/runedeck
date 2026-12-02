@@ -17,6 +17,10 @@ npm run dev
 
 Open the address printed by Vite. Choose **New expedition**, or enter a numeric seed to replay the same route. The language toggle works mid-turn. Sound, music and reduced motion are available in Settings.
 
+要离线游玩，可在安装依赖后执行 `npm run build` 和 `npm run preview`，再打开终端显示的本地地址。保留整个 `dist/` 目录，图鉴、残局、工坊和回放会在首次使用时从同一台机器载入。存档跟随浏览器和站点地址。
+
+For offline play, install the dependencies, run `npm run build` and `npm run preview`, then open the local address printed in the terminal. Keep the entire `dist/` directory so the codex, puzzles, workshop and replays can load on demand. Use the same browser and address to resume local saves.
+
 在宽度至少 900px 的桌面窗口中，棋盘、整手牌和回合按钮共用一屏。右栏可滚动查看首领法则与完整卡牌说明，选牌后按 `K` 可以键盘阅读。回到星图会自动对准下一层，按 `Enter` 可进入聚焦的节点。营地操作完成后，焦点优先回到结果横幅。
 
 On desktops at least 900px wide, the board, hand and turn controls share one screen. Scroll the right panel for boss rules or press `K` after selecting a card to read its details. The map centers the next reachable floor. Press `Enter` to enter the focused node. After a camp service, focus goes to the receipt’s deck button.
@@ -31,18 +35,21 @@ On desktops at least 900px wide, the board, hand and turn controls share one scr
 | `Enter` / `Space` | 确认出牌或激活聚焦的按钮 | Play the selected card or activate a focused button |
 | `W` / `A` / `S` / `D` | 向上／左／下／右步移，保留所选手牌 | Step up, left, down or right while keeping the selected card |
 | `M` | 依次预览可步移格，按 `Enter` 确认 | Inspect possible steps and press `Enter` to move |
-| `R` | 查看射程外敌人与接敌落点 | Inspect distant enemies and tiles that bring them into reach |
+| `V` | 查看射程外敌人与接敌落点 | Inspect distant enemies and tiles that bring them into reach |
+| `↑↓←→` | 未选牌时按方向步移，选牌后切目标 | Step while no card is selected, or cycle targets with a card selected |
 | `Esc` | 取消选牌或关闭弹窗 | Cancel selection or close a dialog |
-| `Backspace` / `Esc` | 青格步移后、下一个行动前，撤回这一步并保留选牌 | Undo the teal step before the next action and keep the card selected |
+| `Z` / `Backspace` | 青格步移后、下一个行动前，撤回这一步并保留选牌 | Undo the teal step before the next action and keep the card selected |
 | `K` | 选牌后聚焦关键词，`Esc` 返回卡牌 | Focus the selected card’s keyword panel, then press `Esc` to return |
-| `Z` | 回溯至本回合开局，每战一次 | Restore this turn’s opening position once per battle |
+| `R` | 回溯至本回合开局，每战一次 | Restore this turn’s opening position once per battle |
+| `H` / `?` | 打开设置中的快捷键速查 | Open the shortcut card in Settings |
+| `L` | 实时切换中英文 | Switch between Chinese and English |
 | `C` | 浏览腰带，方向键选槽，`Enter` 瞄准，再确认使用 | Browse belt slots, aim with Enter, then confirm |
 | `F1` / `F2` / `F3` | 直接瞄准对应符石。Mac 功能键被系统占用时可用 `C` | Aim a charm directly. Use `C` on Macs with system function keys |
 | `0` / `-` | 「深谋广握」下选第十、十一张手牌 | Select hand slots ten and eleven with Deep Hand |
 | `E` | 结束回合，逐个观看敌人行动 | End the turn and watch each enemy act |
 | `U` | 打开或关闭牌堆，可切换牌组、抽牌堆和弃牌堆 | Open or close the deck inspector and choose a pile |
 
-未选牌时，用 `Tab` 聚焦棋盘，再按方向键逐格查看地形与敌方威胁。触屏上先点手牌，轻点目标格查看预览，再点同一格确认。With no card selected, tab to the board and use the arrows to inspect tiles and threats. On touchscreens, select a card, tap a tile to preview it, then tap the same tile to commit.
+未选牌时，用 `Tab` 聚焦棋盘，再按 `Shift` + 方向键逐格查看地形与敌方威胁。触屏上先点手牌，轻点目标格查看预览，再点同一格确认。With no card selected, tab to the board and use Shift + arrows to inspect tiles and threats. On touchscreens, select a card, tap a tile to preview it, then tap the same tile to commit.
 
 **试一手 / Try a push.** 输入种子 `9`，选择阵纹剑士，进入第一场战斗。按 `2` 选「裂地猛推」，再按 `D` 免费步移到 C2。盾甲蛮兵将从 D2 移到 E2，经过尖刺并撞墙，共损失 13 点生命。按 `Enter` 结算。Choose seed `9`, start as the Vanguard, enter the first room, press `2` to select Tremor Shove, then `D` to step into range at C2. The preview shows the Shield Brute moving from D2 to E2 and losing 13 HP to the hit, spikes and wall. Press `Enter` to play it.
 
@@ -71,9 +78,9 @@ At camp and in shops, the card selector shows the full card and the outcome of a
 
 Each piece shows its current HP, Block and status stacks. Stripes show the exact change and a skull marks a lethal hit. Focus a card to read its range, sigils and resonance. Target-specific rules appear when a move will trigger them. Previews simulate a copy of the board.
 
-**回溯与连击。** 按 Z 会恢复本回合抽牌与开场效果结算后的牌堆顺序、随机数、腰带、残影和棋盘。使用次数随战斗保存。旧存档若已在回合中行动，下一回合起可以回溯。碰撞、背刺、反应、共鸣、残影命中或首领破防会累积本回合的连击数。静音和减少动态均可在设置中调整。
+**回溯与连击。** 按 R 会恢复本回合抽牌与开场效果结算后的牌堆顺序、随机数、腰带、残影和棋盘。使用次数随战斗保存。旧存档若已在回合中行动，下一回合起可以回溯。碰撞、背刺、反应、共鸣、残影命中或首领破防会累积本回合的连击数。静音和减少动态均可在设置中调整。
 
-**Reset and combo.** Press Z once per battle to restore the position after that turn’s opening effects and draw. The reset charge stays spent after a reload. A mid-turn save from an older version gains a checkpoint at its next turn opening. A collision, backstab, reaction, resonance, afterimage hit or boss-break raises the current turn’s combo. Reduced motion keeps a static readout and a single chord per action.
+**Reset and combo.** Press R once per battle to restore the position after that turn’s opening effects and draw. The reset charge stays spent after a reload. A mid-turn save from an older version gains a checkpoint at its next turn opening. A collision, backstab, reaction, resonance, afterimage hit or boss-break raises the current turn’s combo. Reduced motion keeps a static readout and a single chord per action.
 
 ### 战术符石腰带 · Tactical charm belt
 
@@ -107,7 +114,7 @@ Wide Runic Belt expands capacity from three to five. Alchemical Amplifier increa
 
 Each turn starts with one tactical step onto a green adjacent empty tile. Entry terrain resolves immediately. The usual cost is zero Energy or one while Chilled. Cyan marks a step that brings an enemy into reach of the selected card. Inspect the landing tile and the enemy intents you would evade. A melee or reach attack from the enemy’s right gains 30% damage, rounded down before Block.
 
-选好牌后，轻点青格即可迈步并继续瞄准。只有一个推荐目标时可直接确认；有多个目标时，用方向键或轻点格子选择。想对青格本身铺地形，可先选「施法瞄准」。在下一个行动前按 `Backspace` 或点「撤步」可退回落脚前，保留先前已打出的牌和整回合回溯次数。
+选好牌后，轻点青格即可迈步并继续瞄准。只有一个推荐目标时可直接确认；有多个目标时，用方向键或轻点格子选择。想对青格本身铺地形，可先选「施法瞄准」。在下一个行动前按 `Z` 或点「撤步」可退回落脚前，保留先前已打出的牌和整回合回溯次数。
 
 Tap a teal tile to step with the selected card ready. Confirm the suggested aim when there is only one, or use the arrows or board to choose a target. For terrain spells, **Aim card** lets you cast on the teal tile itself. Before the next action, undoing the step restores its cost and landing effects and keeps earlier plays and your turn-reset charge.
 
@@ -228,6 +235,10 @@ From the title screen, play, skip or revisit the three-step tutorial. Step into 
 
 棋盘随四幕切换石廊、炉心、星穹与裂隙场景。碰撞与元素反应各有图形和合成音色。设置中的「减少动态效果」和系统减弱动态偏好同时生效，音乐与音效可分别静音。
 
+选中新共鸣配方时会响起双音，传奇升华以三音钟鸣收尾。青格步移和撤步的落子声方向相反，符石与遗物触发各有短促提示。陨落时响起下行和弦。按 `H` 或 `?` 可打开设置与快捷键速查卡。
+
+A bright dyad marks a resonant recipe or combat trigger. Mythic elevation rings three bell tones. A teal step and its undo have paired placement sounds, charms and relics have distinct pings, and defeat closes on a descending chord. Press `H` or `?` for Settings and the keyboard reference.
+
 页首 **回放** 保存最近一战和最多四场较早战斗，优先保留首领战、共鸣、碰撞、元素反应、残影命中或已解残局。从列表选一场，按左右方向键单步或按「播放」，可选 1×、2×、4×。每一步显示血量、格挡、落点、地形和资源的实际变化。点「导出回放码」后用 `⌘C` 复制；另一浏览器在同一面板粘贴 `RR1:` 代码即可观看。远征续玩仍使用 `RD1:` 分享码。载入旧战斗时，回放从恢复的局面开始。
 
 Each act has its own animated board and synthesized soundscape. Collision and reaction effects respect reduced motion and separate audio controls. Open **Replays** to see the latest battle and up to four earlier highlights. Step with the arrow keys or play at 1×, 2× or 4× speed. Export a selected `RR1:` code to watch it in another browser. Playback runs on a separate board. A battle resumed from an older save begins recording at its restored position.
@@ -246,18 +257,20 @@ E2E 使用本机 Google Chrome。尚未安装时执行 `npx playwright install c
 
 The E2E suite launches the Google Chrome channel. Install it with `npx playwright install chrome` if needed. The balance report includes win rates by difficulty, offers, picks and plays for the previously unused cards, tactical actions and loop guards. Pass `--json` for per-run data or `--seeds=10` to sample ten paired seeds per hero at each difficulty. Add `--compare-steps` to replay the paired A0 sample with a card-first movement policy.
 
-**M29 发布实测 / Release results**
+**M30 发布实测 / Release results**
 
 | 固定种子 AI 路线 / Seeded AI route | A0 | A5 | A10 |
 | --- | --- | --- | --- |
 | 标准通关 / Standard wins | 200/200 | 38/40 | 21/40 |
 | 三钥真结局 / True-ending wins | 39/40 | 38/40 | 26/40 |
 
-1,290 项 Vitest 通过。5,000 回合混沌重放逐次核对 26,248 个输入，包括 895 次整回合回溯与 459 次青格步移后撤步。400 局固定种子 AI 远征使用 3,036 枚符石，1,293 场首领战中有 1,041 场触发机制反制，首回合击杀为 0。
+1,315 项 Vitest 通过。5,000 回合混沌重放逐次核对 26,248 个输入，包括 895 次整回合回溯与 459 次青格步移后撤步。400 局固定种子 AI 远征使用 3,036 枚符石，1,293 场首领战中有 1,041 场触发机制反制，首回合击杀为 0。
 
-All 1,290 Vitest tests passed. Independent simulations matched after each of 26,248 inputs across 5,000 turns, including 895 turn resets and 459 approach-and-undo pairs. The 400 seeded AI expeditions consumed 3,036 charms. Of 1,293 boss fights, 1,041 involved a boss countermechanic and zero ended in a turn-one boss kill.
+All 1,315 Vitest tests passed. Independent simulations matched after each of 26,248 inputs across 5,000 turns, including 895 turn resets and 459 approach-and-undo pairs. The 400 seeded AI expeditions consumed 3,036 charms. Of 1,293 boss fights, 1,041 involved a boss countermechanic and zero ended in a turn-one boss kill.
 
-生产 Chrome 四视口共通过 280 项，零重试。1280×720 和 1440×820 各 47 项，1440×900 和 390×844 触屏各 93 项。Production Chrome passed all 280 checks across the four viewports with no retries. On both MacBook sizes, battle fit in one viewport and selecting a card shifted the board by zero pixels. [逐阶段验收记录 / Verification log](PROGRESS.md)
+Chrome 冷开标题页只请求一份 351.71 kB 的 JavaScript（gzip 141.12 kB）。图鉴、工坊、谜题和回放在首次使用时加载。生产 Chrome 四视口回归 328/328 通过，零重试。两种 MacBook 战斗窗口均无纵向滚动，选牌位移为 0px。390×844 触屏无横向溢出。
+
+Cold launch fetches one 351.71 kB JavaScript entry (141.12 kB gzipped). The codex, workshop, puzzles and replays load on demand. Production Chrome passed all 328 tests across four viewports with zero retries. On both MacBook sizes, battle fit in one viewport and selecting a card shifted the board by zero pixels. The 390×844 touch layout stayed within the screen width. [逐阶段验收记录 / Verification log](PROGRESS.md)
 
 视觉由 SVG 与 CSS 绘制，声音由 Web Audio 实时合成。无界面 TypeScript 引擎在 Node 中也能逐步重放同一种子与行动序列。规则、验收标准与逐阶段实测记录见 [SPEC.md](SPEC.md)、[MILESTONES.md](MILESTONES.md) 和 [PROGRESS.md](PROGRESS.md)。
 

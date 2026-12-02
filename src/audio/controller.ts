@@ -47,7 +47,7 @@ export class GameAudio {
     const active = this.wanted && mix.context.state === 'running';
     if (active && music > 0) mix.score.start();
     else mix.score.stop();
-    if (!active || effects === 0) mix.sounds.clear();
+    if (!this.wanted || effects===0 || (!active && !this.resuming)) mix.sounds.clear();
   };
 
   configure(patch: Partial<AudioSettings>): void {
@@ -98,18 +98,23 @@ export class GameAudio {
     this.mixer?.score.setScene(this.scene);
   }
 
+  private effects():VoicePool|undefined {
+    const mix=this.mixer;
+    if(!mix || !this.wanted || this.prefs.sfxMuted || this.prefs.sfxVolume===0) return;
+    // A trusted keydown may submit its action before resume resolves. Suspended audio time is stationary.
+    if(mix.context.state==='running' || (this.resuming && mix.context.state==='suspended')) return mix.sounds;
+  }
+
   play(cue: SoundCue): void {
-    const mix = this.mixer;
-    if (mix && this.wanted && mix.context.state === 'running' && !this.prefs.sfxMuted && this.prefs.sfxVolume > 0) {
-      playSound(mix.sounds, cue);
-    }
+    const sounds=this.effects();
+    if(sounds) playSound(sounds,cue);
   }
 
   playCombo(beats:readonly number[],reduced:boolean):void {
-    const mix=this.mixer;
-    if(!mix || !this.wanted || mix.context.state!=='running' || this.prefs.sfxMuted || !this.prefs.sfxVolume) return;
+    const sounds=this.effects();
+    if(!sounds) return;
     const accents=beats.slice(reduced?-1:-4);
-    accents.forEach((count,i)=>comboChord(count,i*.07).forEach(note=>mix.sounds.tone(note)));
+    accents.forEach((count,i)=>comboChord(count,i*.07).forEach(note=>sounds.tone(note)));
   }
 
   stopEffects():void { this.mixer?.sounds.clear(); }

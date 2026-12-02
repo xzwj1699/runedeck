@@ -1,9 +1,10 @@
+import './replay.css';
 import { clearCombo } from './combo';
 import { exportReplay, frameAt, importReplay, type BattleReplay } from '../engine/replay/recording';
 import { currentFrame,replayBody, type ReplayViewState } from './replayView';
 import type { Highlight } from './replayShelf';
 import { captureMotion, cancelMotion, playMotion } from './motion';
-import { eventSounds, type createPresentation } from './presentation';
+import { approachSound,eventSounds, type createPresentation } from './presentation';
 import type { Lang } from './i18n';
 
 export function createReplayPlayer(root:HTMLElement,lang:()=>Lang,list:()=>Highlight[],unsaved:()=>boolean,
@@ -50,7 +51,9 @@ export function createReplayPlayer(root:HTMLElement,lang:()=>Lang,list:()=>Highl
     draw(focus,true);
     const events=view.frame!.log.slice(from.log.length);
     presentation.combo(view.frame!,events,lang());
-    for(const cue of eventSounds(events)) presentation.audio.play(cue);
+    const step=approachSound(record.actions[view.cursor-1].kind);
+    if(step) presentation.audio.play(step);
+    for(const cue of eventSounds(events,view.frame!.units)) presentation.audio.play(cue);
     if(snapshot) playMotion(snapshot,events,lang(),presentation.prefs.reduceMotion);
   }
   function schedule() {

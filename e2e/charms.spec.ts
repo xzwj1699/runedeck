@@ -108,7 +108,7 @@ test('满带商店弃石腾格，战中丢弃可用本回合回溯恢复',async(
   await activate(page.locator('[data-node="'+route.fight+'"]'),touch);
   await activate(page.locator('[data-charm-discard="0"]'),touch);
   expect((await savedRun(page)).combat?.belt).toEqual(belt.slice(1));
-  if(touch) await page.locator('[data-turn-reset]').tap();else await page.keyboard.press('z');
+  if(touch) await page.locator('[data-turn-reset]').tap();else await page.keyboard.press('r');
   await page.reload();
   expect((await savedRun(page)).combat?.belt).toEqual(belt);
   await expect(page.locator('[data-turn-reset]')).toBeDisabled();

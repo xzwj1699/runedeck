@@ -1,3 +1,4 @@
+import { approachSound } from './presentation';
 import { createBattlePlayback,type PlaybackHost } from './battlePlayback';
 import type { TurnFrame, TurnObserver } from '../engine/combat/turnSequence';
 import { dockBattlePanels } from './desktopBattle';
@@ -204,6 +205,8 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     const initial=kind==='end'?cloneCombat(state):undefined;
     const observe:TurnObserver|undefined=kind==='end'?frame=>{frames.push(frame);}:undefined;
     if(!(host.commit ? host.commit(input,observe) : applyCombatInput(state,input,observe))) return;
+    const cue=approachSound(kind);
+    if(cue) host.presentation.audio.play(cue);
     const events=restoring?[]:state.log.slice(logStart);
     if(restoring){cancelMotion();clearBossFeedback();}
     clear();
@@ -305,7 +308,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     const nativeControl=control && !control.matches('[data-card],[data-cell],[data-step-direction]');
     if(nativeControl && ['enter',' ','tab'].includes(key)) return;
     if(key==='escape' && control?.matches('[data-law-trigger],[data-afterimage-panel] summary')) return;
-    if((key==='backspace' || key==='escape') && state.approachUndo && !e.metaKey && !e.ctrlKey && !e.altKey && !control?.matches('input,textarea,select')){
+    if((key==='z' || key==='backspace' || key==='escape') && state.approachUndo && !e.metaKey && !e.ctrlKey && !e.altKey && !control?.matches('input,textarea,select')){
       e.preventDefault();if(!e.repeat) resolveInput({kind:'undo-approach'});return;
     }
     if(key==='m' && plan?.steps.length){
@@ -316,7 +319,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       const direction=Object.values(stepKeys).find(d=>samePos(step(getHero(state).pos,d),pos));
       root.querySelector<HTMLElement>(`[data-step-direction="${direction}"]`)?.focus();
       paint();
-    }else if(key==='r' && plan?.outside.length){
+    }else if(key==='v' && plan?.outside.length){
       e.preventDefault();
       const i=aim?.kind==='outside'?plan.outside.findIndex(p=>samePos(p,aim!.pos)):-1;
       aim={kind:'outside',pos:plan.outside[(i+1)%plan.outside.length]};armed=undefined;paint();
@@ -329,18 +332,22 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       if(nativeControl) root.querySelector<HTMLElement>(`[data-card="${index}"]`)?.focus({preventScroll:true});
       select(index);
     }
-    else if(key==='z'){e.preventDefault();if(!e.repeat) apply('reset');}
+    else if(key==='r'){e.preventDefault();if(!e.repeat) apply('reset');}
     else if(key==='e'){e.preventDefault();if(!e.repeat) apply('end');}
     else if(key==='escape'){clear();sync();}
-    else if(selected>=0 && (key.startsWith('arrow')||key==='tab') && plan){
+    else if(e.shiftKey && key.startsWith('arrow') && e.target instanceof HTMLElement && e.target.dataset.cell!==undefined){
+      e.preventDefault();
+      root.querySelector<HTMLElement>(`[data-cell="${nextBoardFocus(Number(e.target.dataset.cell),key)}"]`)?.focus();
+    }else if(selected>=0 && (key.startsWith('arrow')||key==='tab') && plan){
       const next=cycleAim(plan,aim,key==='arrowleft'||key==='arrowup'||e.shiftKey);
       if(!next) return;
       e.preventDefault();aim=next;armed=undefined;paint();
     }else if(plan?.pending && !aim && (key==='enter' || key===' ')){
       e.preventDefault();
-    }else if(selected<0 && key.startsWith('arrow') && e.target instanceof HTMLElement && e.target.dataset.cell!==undefined){
+    }else if(selected<0 && ['arrowup','arrowdown','arrowleft','arrowright'].includes(key) &&
+      !(e.target instanceof Element && e.target.closest('header.mast,.battle-readouts,[data-battle-sidebar]'))){
       e.preventDefault();
-      root.querySelector<HTMLElement>(`[data-cell="${nextBoardFocus(Number(e.target.dataset.cell),key)}"]`)?.focus();
+      if(!e.repeat) apply('step',step(getHero(state).pos,key.slice(5) as Direction));
     }else if((key==='enter'||key===' ') && aim && (selected>=0 || (e.target instanceof HTMLElement && e.target.matches('[data-cell],[data-step-direction]')))){
       e.preventDefault();
       if(!e.repeat && aim.kind!=='outside') apply(aim.kind,aim.pos);
@@ -358,7 +365,12 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     }
   });
   root.addEventListener('pointerdown',e=>{keyboardActive=false;inputMode(e.pointerType==='touch');inspect(e.target);});
-  root.addEventListener('focusin',e=>inspect(e.target));
+  root.addEventListener('focusin',e=>{
+    // Revealing an intent can put its text under a stationary mouse. Keep the focused enemy's readout
+    // until a real pointer move or press, including when focus arrived from outside the battle.
+    if(!touch && e.target instanceof Element && e.target.closest('[data-inspect]')) keyboardActive=true;
+    inspect(e.target);
+  });
   root.addEventListener('click',e=>{
     if(!playback.busy() || !(e.target instanceof Element) || !e.target.closest('.arena,.enemy-playback')) return;
     e.preventDefault();e.stopImmediatePropagation();playback.skip();

@@ -35,6 +35,7 @@ async function enterRank(page:Page,rank:'elite'|'boss') {
 
 /** Geometry is sampled together, before any Playwright action that could scroll a control into view. */
 async function geometry(page:Page) {
+  await expect(page.locator('[data-battle-table] .grid')).toBeVisible();
   return page.evaluate(()=>{
     const box=(el:Element)=>{
       const {x,y,width,height}=el.getBoundingClientRect();
@@ -178,9 +179,19 @@ test('精英战的多人意图可逐个聚焦，手牌与结束回合始终在�
   expect(await enemies.count()).toBeGreaterThan(1);
   const baseline=await geometry(page);
   singleScreen(baseline);
+  const readout=page.locator('.threat-readout');
+  await page.mouse.move(2,2);
+  await enemies.first().focus();
+  await expect(readout).toBeVisible();
+  const bounds=await readout.boundingBox();
+  await page.mouse.move(bounds!.x+8,bounds!.y+bounds!.height/2);
+  await page.locator('[data-battle-sidebar]').focus();
   for(const enemy of await enemies.all()){
     await enemy.focus();
-    await expect(page.locator('.threat-readout')).toContainText(await enemy.locator('strong').innerText());
+    // Let Chrome retarget the stationary pointer when the focused enemy reveals the readout.
+    await page.evaluate(()=>new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    await expect(enemy).toBeFocused();
+    await expect(readout).toContainText(await enemy.locator('strong').innerText());
     await unchanged(page,baseline);
   }
 });

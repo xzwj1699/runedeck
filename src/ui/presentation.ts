@@ -1,5 +1,6 @@
 import './combo.css';
 import {announceCombo,clearCombo,comboBeats} from './combo';
+import type {CombatInput} from '../engine/combat/input';
 import type {CombatState} from '../engine/combat/state';
 import type {Lang} from './i18n';
 import { bossBeats, clearBossFeedback, reduceBossFeedback } from './bossFeedback';
@@ -15,10 +16,17 @@ const reactionAudio: Record<string, SoundCue | undefined> = {
   MELT: 'melt', SUPERCONDUCT: 'shock', DETONATE: 'detonate', OVERLOAD: 'overload', SHATTER: 'shatter',
 };
 
+export function approachSound(kind:CombatInput['kind']):SoundCue|undefined {
+  if(kind==='approach') return 'approach-step';
+  if(kind==='undo-approach') return 'approach-undo';
+}
+
 export function eventSounds(events: readonly CombatEvent[], units:readonly Unit[]=[]): SoundCue[] {
   const sounds = new Set<SoundCue>();
   for (const event of events) {
-    if (event.kind === 'draw' || event.kind === 'phase' || event.kind === 'play') sounds.add(event.kind);
+    if (event.kind === 'draw' || event.kind === 'phase' || event.kind === 'play' ||
+        event.kind === 'resonance' || event.kind === 'charm') sounds.add(event.kind);
+    if (event.kind==='relic') sounds.add('relic-ping');
     if (event.kind==='death' && units.some(u=>u.id===event.unitId && u.boss)) sounds.add('boss-shatter');
     if (event.kind==='intent') sounds.add('enemy-cast');
     if (event.kind==='afterimage' && event.detail==='strike') sounds.add('shadow-strike');

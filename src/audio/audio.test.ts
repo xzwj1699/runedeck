@@ -5,7 +5,8 @@ import { sounds, type SoundCue } from './sfx';
 
 class Parameter {
   value = 0;
-  setValueAtTime(value: number): void { this.value = value; }
+  startValue=0;
+  setValueAtTime(value: number): void { this.startValue=value; this.value = value; }
   setTargetAtTime(value: number): void { this.value = value; }
   exponentialRampToValueAtTime(value: number): void { this.value = value; }
 }
@@ -98,6 +99,61 @@ describe('procedural audio lifecycle', () => {
       return JSON.stringify(notes.map(n=>[n.type,n.frequency.value,n.start.mock.calls]));
     });
     expect(new Set(signatures).size).toBe(7);
+  });
+
+  it.each(['resonance','mythic','approach-step','approach-undo','charm','relic-ping','defeat'] as const)(
+    '%s obeys first activation, independent mute and volume, and only connects to the effects bus',async cue=>{
+      player.play(cue);
+      expect(AudioDevice.devices).toHaveLength(0);
+      player.configure({musicMuted:true,sfxMuted:true});await player.unlock();
+      player.play(cue);expect(device().voices()).toHaveLength(0);
+      player.configure({sfxMuted:false,sfxVolume:.25});player.play(cue);
+      const voices=device().voices();
+      expect(voices).toHaveLength(sounds[cue].length);
+      expect(voices.map(v=>v.frequency.startValue)).toEqual(sounds[cue].map(n=>n.hz));
+      expect(voices.every(v=>v.output?.output===device().gains[1])).toBe(true);
+      player.configure({musicMuted:false,sfxMuted:true});
+      const music=device().voices();
+      expect(music.length).toBeGreaterThan(0);
+      player.play(cue);expect(device().voices()).toEqual(music);
+      player.configure({musicMuted:true,sfxMuted:false,sfxVolume:0});
+      player.play(cue);expect(device().voices()).toHaveLength(0);
+    });
+
+  it('writes paired gold tones, a longer three-note bell, mirrored step glides and a descending loss chord',()=>{
+    expect(sounds.resonance).toHaveLength(2);
+    expect(sounds.resonance[1].hz/sounds.resonance[0].hz).toBeCloseTo(1.5,2);
+    expect(sounds.mythic).toHaveLength(3);
+    expect(sounds.mythic.every(n=>n.seconds>.6)).toBe(true);
+    expect(sounds['approach-step'].map(n=>[n.hz,n.endHz])).toEqual(sounds['approach-undo'].map(n=>[n.endHz,n.hz]));
+    expect(sounds.charm.every(n=>n.level!<.1)).toBe(true);
+    expect(sounds['relic-ping']).toHaveLength(1);
+    const descending=(a:{hz:number},i:number,arr:readonly {hz:number}[])=>!i || a.hz<arr[i-1].hz;
+    expect(sounds.defeat.every(descending)).toBe(true);
+    expect(sounds.defeat.at(-1)!.hz).toBeLessThan(150);
+    expect(sounds.victory.every(descending)).toBe(false);
+  });
+
+  it('schedules an accepted first key action while resume is pending, with bounded voices and cancellation on mute',async()=>{
+    let ready!:()=>void;
+    class DelayedDevice extends AudioDevice {
+      constructor(){super();this.defer=()=>new Promise<void>(resolve=>{ready=resolve;});}
+    }
+    vi.stubGlobal('AudioContext',DelayedDevice);
+    player.configure({musicMuted:true});
+    const activation=player.unlock();
+    expect(device().state).toBe('suspended');
+    player.play('approach-step');
+    expect(device().voices()).toHaveLength(2);
+    for(let i=0;i<12;i++) player.play('mythic');
+    expect(device().voices()).toHaveLength(12);
+    player.configure({sfxMuted:true});expect(device().voices()).toHaveLength(0);
+    player.configure({sfxMuted:false});
+    player.play('resonance');const scheduled=device().voices();
+    player.configure({musicVolume:.28});expect(device().voices()).toEqual(scheduled);
+    ready();await activation;
+    expect(device().voices()).toEqual(scheduled);
+    expect(scheduled).toHaveLength(2);
   });
 
   it('routes combo chords through the effects mix and plays one chord with reduced motion', async () => {

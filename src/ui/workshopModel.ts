@@ -1,6 +1,6 @@
 import type { TurnObserver } from '../engine/combat/turnSequence';
 import {type CombatInput} from '../engine/combat/input';
-import { commitPuzzle,puzzleResult,type PuzzleAttempt } from '../engine/puzzles/session';
+import { commitPuzzle,puzzleResult,type PuzzleAttempt } from '../engine/puzzles/attempt';
 import type { SearchResult } from '../engine/puzzles/search';
 import { defaultWorkshop,validWorkshop,workshopBudgets,type WorkshopDesign } from '../engine/puzzles/workshop';
 import { exportWorkshop,readWorkshopCode,restoreWorkshopAttempt } from '../engine/puzzles/workshopCode';

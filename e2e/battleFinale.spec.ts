@@ -114,6 +114,7 @@ test('敌方致命回合即存陨落终局，减少动态无需等待，刷新�
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/');
   await restore(page,shareRun(run));
+  await expect(page.locator('[data-end]')).toBeVisible();
   if(touch) await page.locator('[data-end]').tap();else await page.keyboard.press('e');
   const result=page.locator('[data-battle-result="defeat"]');
   expect(await result.count()).toBe(1);

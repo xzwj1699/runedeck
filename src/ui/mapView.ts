@@ -2,13 +2,14 @@ import { beltView } from './charmBelt';
 import { keyRing, riftMap } from './riftView';
 import { mapBossMarker,mapBossPreview } from './mapBossPreview';
 import { mutators } from '../engine/run/challenges';
-import { actNames, roomNames, type MapNode } from '../engine/run/mapGen';
+import { roomNames, type MapNode } from '../engine/run/mapGen';
 import { availableNodes, type RunState } from '../engine/run/runState';
 import { relicStrip } from './relicStrip';
 import { escape, tr, type Lang } from './i18n';
 import { icon } from './runes';
 
-export const actName = (act: number,lang: Lang) => actNames[act-1][lang];
+import { actName } from './actName';
+export { actName } from './actName';
 export function runBar(run: RunState,lang: Lang): string {
   const t = tr(lang);
   const hero = run.combat?.units.find(u => u.kind === 'hero');

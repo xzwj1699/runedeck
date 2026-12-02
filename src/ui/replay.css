@@ -25,9 +25,5 @@
  .replay-layout { grid-template-columns:minmax(0,1fr); gap:8px; }
  .replay-library { border-left:0; border-top:1px solid #454d41; padding:10px 0 0; }
  .replay-transport button,.replay-share button,.replay-transport select { min-height:38px; }
- .mast-inner:has([data-replays]) { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); height:auto; padding:6px 0; gap:4px; }
- .mast-inner:has([data-replays]) .brand { grid-row:1; grid-column:1 / 5; justify-self:start; }
- .mast-inner:has([data-replays]) .header-actions { display:contents; }
- .mast-inner:has([data-replays]) .header-actions button { grid-row:2; justify-content:center; height:32px; white-space:nowrap; }
- .mast-inner:has([data-replays]) .header-actions [data-lang] { grid-row:1;grid-column:5;justify-self:end; }
+
 }

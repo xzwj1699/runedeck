@@ -37,7 +37,7 @@ export async function submitCombatInput(page:Page,input:CombatInput,touch:boolea
     return;
   }
   if(input.kind==='undo-approach') {
-    await page.keyboard.press('Backspace');return;
+    await page.keyboard.press('z');return;
   }
   if(input.kind==='approach') {
     const card=page.locator('[data-card="'+input.index+'"]');
@@ -48,12 +48,13 @@ export async function submitCombatInput(page:Page,input:CombatInput,touch:boolea
   }
   if(input.kind==='reset') {
     if(touch) await page.locator('[data-turn-reset]').tap();
-    else await page.keyboard.press('z');
+    else await page.keyboard.press('r');
     return;
   }
   if(input.kind==='end') {
     if(touch) await page.locator('[data-end]').tap();
     else await page.keyboard.press('e');
+    await expect(page.locator('[data-recording-status]')).toHaveCount(0);
     await expect(page.locator('[data-enemy-sequence]')).toHaveCount(0);
     return;
   }
@@ -75,7 +76,16 @@ export async function submitCombatInput(page:Page,input:CombatInput,touch:boolea
       const direct=page.locator('[data-direct-aim]:enabled');
       if(await direct.count())await direct.tap();
     }
-    await cell.tap(); await cell.tap();
+    const square=String.fromCharCode(65+input.pos.x)+(input.pos.y+1);
+    const confirmed=new RegExp('^(?:再?点 '+square+' 出牌|Tap '+square+' (?:again )?to play)$');
+    const hint=page.locator('.touch-aim-hint');
+    const alreadyAimed=await cell.evaluate(el=>el.classList.contains('aim')) && confirmed.test(await hint.innerText());
+    await cell.tap();
+    if(!alreadyAimed){
+      await expect(hint).toBeVisible();
+      await expect(hint).toHaveText(confirmed);
+      await cell.tap();
+    }
   } else {
     await page.keyboard.press(String(input.index+1));
     for(let n=0;n<15 && !(await cell.getAttribute('class'))?.split(' ').includes('aim');n++) await page.keyboard.press('ArrowRight');

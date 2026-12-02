@@ -18,6 +18,7 @@ const cell=(p:Pos)=>'[data-cell="'+(p.x+p.y*5)+'"]';
 const selected=(i:number)=>'[data-card="'+i+'"]';
 
 async function layout(page:Page) {
+  await expect(page.locator('[data-battle-table] .grid')).toBeVisible();
   return page.evaluate(()=>['.grid','.step-strip','.battle-readouts','.hand-cards','[data-end]'].map(selector=>{
     const box=document.querySelector(selector)!.getBoundingClientRect();
     return [box.left+scrollX,box.top+scrollY,box.width,box.height];
@@ -75,7 +76,7 @@ test('青格一次步移、刷新保留预瞄、撤步原样返还、一次确�
   await expect(enemy).toHaveClass(/\baim\b/);
   await expect(card).toHaveAttribute('aria-pressed','true');
   expect((await savedRun(page)).combat).toEqual(stepped);
-  if(isMobile) await undo.tap();else await page.keyboard.press('Backspace');
+  if(isMobile) await undo.tap();else await page.keyboard.press('z');
   await expect(landing).toHaveClass(/step-enable/);
   await expect(undo).toBeDisabled();
   await expect(card).toHaveAttribute('aria-pressed','true');

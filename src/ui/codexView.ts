@@ -3,7 +3,7 @@ import { heroCatalog } from '../engine/heroes';
 import { escape, tr, type Lang } from './i18n';
 import { icon } from './runes';
 import { resonanceHall } from './resonanceView';
-import { modeRecords } from './puzzleView';
+import { modeRecords } from './modeRecords';
 import { collectionFilters, collectionPageSize, codexResults, type CodexStatus } from './codexCollection';
 import type { CodexCategory } from '../engine/meta/codex';
 import './codex.css';

@@ -5,7 +5,7 @@ import type { BattleReplay } from '../engine/replay/recording';
 import { boardView } from './boardView';
 import { coord } from './intentView';
 import { escape, tr, type Lang } from './i18n';
-import { actName } from './mapView';
+import { actName } from './actName';
 import { previewView } from './previewView';
 import { icon } from './runes';
 import type { Highlight } from './replayShelf';

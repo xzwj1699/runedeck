@@ -2,6 +2,7 @@ import type { Tone, VoicePool } from './synth';
 
 export type SoundCue = 'draw' | 'hover' | 'play' | 'clash' | 'collision' | 'wall-impact' | 'unit-impact' | 'melt' | 'shock' |
   'detonate' | 'overload' | 'shatter' | 'forge' | 'victory' | 'phase' |
+  'resonance' | 'mythic' | 'approach-step' | 'approach-undo' | 'charm' | 'relic-ping' |
   'defeat' | 'boss-shatter' | 'enemy-cast' | 'shadow-strike' | 'stone-crack' | 'core-burst' | 'mesh-arc' | 'star-cut' | 'anchor-snap' | 'chrono-crack' | 'rift-lock' | 'rift-orbit';
 
 const tone = (hz: number, seconds: number, wave: OscillatorType, level: number, delay = 0, endHz?: number): Tone =>
@@ -9,7 +10,13 @@ const tone = (hz: number, seconds: number, wave: OscillatorType, level: number, 
 
 /** Tuned transients and inharmonic partials are synthesized directly into the SFX bus. */
 export const sounds: Record<SoundCue, readonly Tone[]> = {
-  defeat:[tone(293.66,.25,'triangle',.13),tone(233.08,.32,'sine',.19,.17),tone(146.83,.56,'triangle',.13,.30)],
+  resonance:[tone(659.25,.30,'triangle',.12),tone(987.77,.34,'sine',.14,.016)],
+  mythic:[tone(196,.72,'sine',.20),tone(293.66,.70,'triangle',.11,.10),tone(440,.83,'sine',.13,.23)],
+  'approach-step':[tone(846,.058,'triangle',.13,0,318),tone(1480,.032,'sine',.055,.008,740)],
+  'approach-undo':[tone(318,.085,'triangle',.12,0,846),tone(740,.052,'sine',.05,.030,1480)],
+  charm:[tone(1174.66,.12,'sine',.075),tone(1567.98,.12,'sine',.055,.045)],
+  'relic-ping':[tone(1318.51,.145,'sine',.065)],
+  defeat:[tone(261.63,.43,'triangle',.13),tone(196,.51,'sine',.18,.16),tone(130.81,.69,'triangle',.13,.32)],
   'boss-shatter':[tone(70,.38,'triangle',.25,0,29),tone(720,.24,'square',.045,.018,120),tone(1160,.28,'sine',.09,.045,290)],
   'enemy-cast':[tone(184,.13,'triangle',.1,0,415),tone(640,.09,'sine',.07,.034,192)],
   'shadow-strike':[tone(990,.12,'sine',.12,0,290),tone(495,.2,'triangle',.09,.045,190)],

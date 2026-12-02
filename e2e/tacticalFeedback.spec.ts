@@ -59,7 +59,7 @@ test('回钩触发回洗后重置，刷新仍保留本战唯一额度，重走�
     await reset.scrollIntoViewIfNeeded();
     const box=await reset.boundingBox();
     await page.touchscreen.tap(box!.x+box!.width/2,box!.y+box!.height/2);
-  } else await page.keyboard.press('z');
+  } else await page.keyboard.press('r');
   expect(await persisted(page)).toBe(saved);
   await submitCombatInput(page,{kind:'end'},touch);
   await expect(page.locator('.turn b')).toHaveText('03');
@@ -236,5 +236,14 @@ test('棋子用四色和不同图形标出状态，融合牌关键词可用键�
   await expect(resonance).toContainText(/blinkblade/i);
   expect(await resonance.innerText()).not.toBe(before);
   expect(await attempt()).toBe(saved);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+  const mast=await page.evaluate(()=>{
+    const viewport=document.documentElement.clientWidth;
+    const fits=[...document.querySelectorAll('.header-actions button')].every(el=>{
+      const rect=el.getBoundingClientRect();
+      return rect.width>0 && rect.left>=0 && rect.right<=viewport;
+    });
+    return {fits,width:viewport,documentWidth:document.documentElement.scrollWidth};
+  });
+  expect(mast.documentWidth).toBe(mast.width);
+  expect(mast.fits).toBe(true);
 });

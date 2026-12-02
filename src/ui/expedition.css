@@ -75,12 +75,12 @@ textarea {width:100%;margin:10px 0;resize:vertical;overflow-wrap:anywhere}
 .loadout-cards summary {cursor:pointer;color:#ddc796}.tile.construct {background:radial-gradient(ellipse at 50% 70%,#586454,#3a483c);border-color:#7b917b}
 .construct-charge {position:absolute;right:3px;top:3px;color:#c0e2c9;font:10px ui-monospace,monospace}
 @media(max-width:640px){.hero-choices {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.hero-choice {padding:13px 3px 7px}.hero-details {grid-template-columns:1fr;padding:13px}.portrait-art {width:68px;height:55px}}
-@media(max-width:450px){
- .mast-inner:has([data-share]) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;height:auto;padding:6px 0}
- .mast-inner:has([data-share]) .home-brand {grid-row:1;grid-column:1/4;justify-self:start;white-space:nowrap}
- .mast-inner:has([data-share]) .header-actions {display:contents}
- .mast-inner:has([data-share]) .header-actions button {grid-row:2;justify-content:center;height:31px;white-space:nowrap}
- .mast-inner:has([data-share]) .header-actions [data-lang] {grid-row:1;grid-column:4;justify-self:end}
+@media(max-width:630px) {
+ .mast-inner:has([data-replays]) { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); height:auto; padding:6px 0; gap:4px; }
+ .mast-inner:has([data-replays]) .brand { grid-row:1; grid-column:1 / 5; justify-self:start; }
+ .mast-inner:has([data-replays]) .header-actions { display:contents; }
+ .mast-inner:has([data-replays]) .header-actions button { grid-row:2; justify-content:center; height:32px; white-space:nowrap; }
+ .mast-inner:has([data-replays]) .header-actions [data-lang] { grid-row:1;grid-column:5;justify-self:end; }
 }
 .range-badge {display:inline-flex;align-items:center;align-self:flex-start;white-space:normal;color:#c2d6c4;font:10px/1.4 system-ui;padding:0 4px;border:1px solid #5c7361;border-radius:3px;background:#27322b}
 .card .range-badge {margin-top:3px}
@@ -141,3 +141,16 @@ textarea {width:100%;margin:10px 0;resize:vertical;overflow-wrap:anywhere}
 .step-strip .step-choice button {color:#a4e5df;border-color:#539491;font-size:11px;white-space:nowrap}
 .step-strip .step-choice button:disabled {visibility:hidden}
 .tile[data-approach-target] {box-shadow:inset 0 0 0 2px #e6ca8d,inset 0 0 12px #d8bf7c33}
+
+/* Expedition controls and live achievement notices are present before the codex is opened. */
+.ascension-setting label {display:grid;gap:4px;font-size:12px;color:var(--faint)}
+.daily-entry,.ascension-setting {margin:14px 0;padding:16px}
+.daily-entry {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.daily-entry button {padding:8px 12px;flex:none}.daily-info h3 small {font:11px ui-monospace,monospace;color:var(--gold)}
+.daily-info ul,.ascension-setting ul {margin:7px 0 0;padding-left:18px;color:var(--faint);font-size:12px;line-height:1.65}
+.ascension-setting {border:1px solid var(--line);border-radius:4px}.ascension-setting label {max-width:350px}
+.ascension-setting>small {display:block;margin-top:7px;color:var(--faint)}.hero-details+.daily-info {margin-top:13px}
+.run-challenge {position:relative;cursor:pointer}.run-challenge ul {position:absolute;z-index:8;left:0;width:min(280px,80vw);background:#282d25;border:1px solid #605d4d;padding:10px 10px 10px 25px;line-height:1.5}
+.achievement-notices {position:fixed;bottom:16px;right:16px;z-index:12;max-width:min(350px,90vw);pointer-events:none;display:grid;gap:6px}
+.achievement-toast {padding:10px 14px;color:#f0dfba;background:#35372af0;border:1px solid var(--gold);border-radius:5px}
+@media(max-width:640px){.daily-entry {align-items:start;flex-direction:column}}

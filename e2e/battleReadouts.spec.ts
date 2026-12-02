@@ -1,7 +1,8 @@
 import {test,expect,type Page} from './fixtures';
 import {activate} from './combatInput';
 
-function layout(page:Page){
+async function layout(page:Page){
+  await expect(page.locator('[data-battle-table] .grid')).toBeVisible();
   return page.evaluate(()=>{
     const top=(selector:string)=>document.querySelector(selector)!.getBoundingClientRect().top+window.scrollY;
     return {grid:top('.grid'),hand:top('.hand-cards'),height:document.querySelector('.battle-readouts')!.getBoundingClientRect().height};

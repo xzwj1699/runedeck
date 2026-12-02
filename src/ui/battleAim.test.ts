@@ -24,7 +24,7 @@ const landing={x:2,y:1};
 describe('连续步移后的瞄准',()=>{
   it('单敌自动对准真实可打位置，撤步恢复青格与完整初态',()=>{
     const state=duel(),before=JSON.stringify(state),card=state.hand[0];
-    expect(stepControlView(state,'zh')).toContain('data-undo-approach disabled');
+    expect(stepControlView(state,'zh')).toMatch(/data-undo-approach[^>]*\bdisabled\b/);
     expect(tileAim(battleTargets(state,0),landing)).toEqual({kind:'step',pos:landing});
     expect(applyCombatInput(state,{kind:'approach',index:0,cardId:card.id,pos:landing})).toBe(true);
     const plan=battleTargets(state,0);
@@ -33,7 +33,7 @@ describe('连续步移后的瞄准',()=>{
     expect(aim).toEqual({kind:'cast',pos:{x:3,y:1}});
     expect(previewCardPlay(state,0,aim.pos)?.units[0].hpDelta).toBeLessThan(0);
     expect(stepControlView(state,'en')).toContain('Undo step');
-    expect(stepControlView(state,'en')).not.toContain('data-undo-approach disabled');
+    expect(stepControlView(state,'en')).not.toMatch(/data-undo-approach[^>]*\bdisabled\b/);
     expect(applyCombatInput(state,{kind:'undo-approach'})).toBe(true);
     expect(JSON.stringify(state)).toBe(before);
   });

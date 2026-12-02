@@ -90,7 +90,7 @@ describe('charm laws, timing and exact previews',()=>{
     expect(reactions.length).toBeLessThanOrEqual(15);expect(useCharm(s,0,origin)).toBe(true);
   });
 
-  it('keeps discard and use out of legacy opening reconstruction, and restores the relic charge when spending Z',()=>{
+  it('keeps discard and use out of legacy opening reconstruction, and restores the relic charge with a turn rewind',()=>{
     for(const id of ['energy-stone','stride-stone'] as const) {
       const s=createCombat(9,{belt:[id],relics:['scribe-clasp']});
       if(id==='energy-stone') useCharm(s,0,origin);else discardCharm(s,0,id);

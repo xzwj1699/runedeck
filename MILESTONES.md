@@ -1,4 +1,4 @@
-# MILESTONES.md — 《弈界牌阵 / RuneDeck》执行路线图（M1 → M26）
+# MILESTONES.md — 《弈界牌阵 / RuneDeck》执行路线图（M1 → M30）
 
 Execute milestones strictly in order. Every milestone must keep the browser app playable, pass all checks (`npm run typecheck && npm test && npm run build`), update `PROGRESS.md`, and land as a clean independent git commit on `main`.
 
@@ -227,3 +227,7 @@ AI 能步移接敌、绕后、寻找共鸣及升华机会。用 150 局 A0 和�
 ## Milestone 29 — 共鸣雷达、一步出牌与终局构筑
 
 熔炉展示当前牌组可锻造的有序共鸣配方，并可一键填入素材。青格支持直接步移后保留手牌、自动对准唯一目标与撤步。胜败结算展示融合核心、传奇、遗物与完整牌组，并能复制双语战报。验收覆盖四种 Chrome 视口、400 局 AI 远征、5,000 回合确定性复算及旧存档和回放兼容。
+
+## Milestone 30 — 按需载入、操作声景与键盘速查
+
+图鉴与成就、残局与工坊、回放架与播放器按需加载。生产入口小于 400 kB，默认 Vite 构建不触发分块体积告警。共鸣、传奇、接敌步移、撤步、符石、遗物及陨落分别使用程序化音效，遵循两条独立静音通道与复音预算。设置和帮助快捷键提供双语操作卡，页签使用内联 SVG 站标和离线游玩说明。四视口验证实际资源请求、焦点、快捷键与牌桌布局，另验收 400 局 AI 和 5,000 回合确定性复算。

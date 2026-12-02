@@ -12,6 +12,13 @@ import './workshop.css';
 const storageKey='runedeck.workshop.v1';
 export function createWorkshop(root:HTMLElement,lang:()=>Lang,redraw:()=>void) {
   let active=false,selected=8,species='raider',card='strike',focusAfter='';
+  let touch=window.matchMedia('(pointer:coarse)').matches;
+  root.addEventListener('pointerdown',event=>{if(active)touch=event.pointerType==='touch';});
+  root.addEventListener('keydown',()=>{if(active)touch=false;});
+  function focusPlaytest() {
+    const target=root.querySelector<HTMLElement>(touch?'[data-battle-table] h1':'[data-card="0"]');
+    if(target){if(touch)target.tabIndex=-1;target.focus({preventScroll:true});}
+  }
   function draw() {
     if(!active) return;
     const previous=document.activeElement;
@@ -24,7 +31,8 @@ export function createWorkshop(root:HTMLElement,lang:()=>Lang,redraw:()=>void) {
       if(!target && model.data.attempt) target=root.querySelector<HTMLElement>('[data-card="0"],[data-end],[data-ws-edit]');
       if(attr==='data-ws-status' && model.data.status==='solved' && !model.data.attempt)
         target=root.querySelector<HTMLElement>('[data-ws-play]:enabled')??target;
-      target?.focus({preventScroll:true});
+      if(target?.matches('[data-card="0"]'))focusPlaytest();
+      else target?.focus({preventScroll:true});
     }
     focusAfter='';
   }
@@ -125,5 +133,5 @@ export function createWorkshop(root:HTMLElement,lang:()=>Lang,redraw:()=>void) {
     return true;
   }
   return {open(){active=true;model.open();},leave(){active=false;model.leave();},view:()=>workshopView(model.data,selected,species,card,lang()),
-    state:model.state,pending:model.pending,acknowledge:model.acknowledge,commit:model.commit,click};
+    state:model.state,pending:model.pending,acknowledge:model.acknowledge,commit:model.commit,click,focusPlaytest};
 }

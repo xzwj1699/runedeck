@@ -1,7 +1,7 @@
 import { allCards,cardCatalog } from '../engine/cards/catalog';
 import { enemies,enemyCatalog } from '../engine/combat/enemies/catalog';
 import { heroes,heroCatalog } from '../engine/heroes';
-import { puzzleActionCount,puzzleResult } from '../engine/puzzles/session';
+import { puzzleActionCount,puzzleResult } from '../engine/puzzles/attempt';
 import { directions,workshopBudgets,type WorkshopDesign } from '../engine/puzzles/workshop';
 import { tileNames } from '../engine/terrain';
 import type { Text,Tile } from '../engine/types';

@@ -65,7 +65,7 @@ for(const room of rooms) test(`Act ${room.act} · the ${room.affix} crown identi
   if(isMobile) await cell.tap();else {
     const i=elite.pos.y*5+elite.pos.x,fromLeft=elite.pos.x>0;
     await page.locator('[data-cell="'+(i+(fromLeft?-1:1))+'"]').focus();
-    await page.keyboard.press(fromLeft?'ArrowRight':'ArrowLeft');
+    await page.keyboard.press(fromLeft?'Shift+ArrowRight':'Shift+ArrowLeft');
     await expect(cell).toBeFocused();
   }
   await expect(readout).toContainText(rules.description.en);

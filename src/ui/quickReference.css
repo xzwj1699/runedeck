@@ -1,0 +1,18 @@
+.pile-dialog.settings-dialog {
+  width:min(600px,94vw);max-width:94vw;max-height:90dvh;
+  box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;
+}
+.settings-dialog .section-head {gap:8px;position:sticky;top:-1px;background:#242820;z-index:1;padding:2px 0 5px}
+.settings-dialog .settings-tools {display:flex;align-items:center;gap:6px}
+.settings-dialog .quick-reference {border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.quick-reference h3 {font-size:16px;color:var(--gold);margin:0 0 8px;scroll-margin:52px}
+.quick-reference dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:0}
+.quick-reference dl>div {display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}
+.quick-reference dt {flex:none}
+.quick-reference dd {margin:0;font-size:12px;line-height:1.45;text-align:right}
+.quick-reference kbd {white-space:nowrap;font-size:11px}
+.quick-reference p {color:var(--faint);font-size:12px;line-height:1.5;margin:8px 0 0}
+@media(max-width:560px){
+  .quick-reference dl {grid-template-columns:1fr}
+  .quick-reference dl>div {padding:4px 0}
+}
