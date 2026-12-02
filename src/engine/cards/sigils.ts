@@ -82,7 +82,7 @@ const afterPlay: Partial<Record<SigilId, SigilHook>> = {
     if (state.log.slice(start).some(event => event.kind === 'collision' || event.kind === 'reaction')) state.energy++;
   },
   LEECH({ state, hero }, start) {
-    if (hero.hp > 0 && state.log.slice(start).some(event => isRewardedDeath(state, event))) {
+    if (hero.hp > 0 && state.log.slice(start).some(event => event.detail!=='afterimage' && isRewardedDeath(state, event))) {
       hero.hp = Math.min(hero.maxHp, hero.hp + 3);
     }
   },

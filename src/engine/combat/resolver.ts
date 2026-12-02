@@ -1,3 +1,4 @@
+import { directEffect, placeAfterimage, releaseAfterimages, rewind } from './afterimage';
 import { chronoCard, expireShards } from './bosses/chrono';
 import { afterBossCard, checkLaser, finishBossTurn, trackLaser } from './bosses/rules';
 import { pulseConstructs, summonConstruct } from './constructs';
@@ -18,7 +19,7 @@ import type { Pos, Unit } from '../types';
 import { drawCards, getHero, refreshOutcome, startTurn, type CombatState } from './state';
 
 export function cardEnergyCost(state: CombatState, card: Card): number {
-  const minimum = card.cost + (card.effects.some(effect => effect.kind === 'MOVE') ? moveSurcharge(getHero(state)) : 0);
+  const minimum = card.cost + (card.effects.some(effect => effect.kind === 'MOVE' || effect.kind === 'REWIND') ? moveSurcharge(getHero(state)) : 0);
   return card.xCost ? Math.max(minimum, state.energy) : minimum;
 }
 
@@ -41,9 +42,6 @@ interface EffectContext extends ResonantContext {
 
 function attack(context: EffectContext, victim: Unit, base: number, twinBonus = 0): void {
   if (victim.hp <= 0) return;
-  const material = context.card.effects.filter(step => step.targeting === context.materialTarget);
-  const element = material.find(step => step.kind === 'SET_TILE' && (step.tile === 'FIRE' || step.tile === 'FROST'))?.tile;
-  context.damageType = element === 'FIRE' ? 'fire' : element === 'FROST' ? 'frost' : 'direct';
   const power = attackAmount(context.state, context.hero, base) * context.scale;
   const rear = (context.geometry.range === 'MELEE' || context.geometry.range === 'REACH_2') &&
     victim.kind === 'enemy' && context.hero.pos.x > victim.pos.x;
@@ -57,6 +55,8 @@ function attack(context: EffectContext, victim: Unit, base: number, twinBonus = 
 
 type EffectHandler = (context: EffectContext, step: EffectStep) => void;
 const effects: Record<EffectStep['kind'], EffectHandler> = {
+  AFTERIMAGE: ({state,hero}) => placeAfterimage(state,hero.pos),
+  REWIND: ctx => { if(rewind(ctx.state,ctx.hero,ctx.pos)) afterMove(ctx); },
   GAIN_STEP: ({ state }, effect) => { state.freeSteps += effect.amount; },
   SUMMON: (ctx, effect) => { if (effect.construct) afterSummon(ctx, summonConstruct(ctx.state, ctx.pos, effect.construct, effect.amount)); },
   OVERCHARGE: ({ target }, effect) => {
@@ -112,13 +112,27 @@ const effects: Record<EffectStep['kind'], EffectHandler> = {
 };
 
 function resolveEffects(context: EffectContext, logStart: number): void {
+  let imageAttackAvailable=context.scale===1;
+  function apply(ctx:EffectContext,effect:EffectStep) {
+    const direct=directEffect(effect.kind);
+    if(direct) {
+      const element=ctx.card.effects.find(step => step.targeting===ctx.materialTarget && step.kind==='SET_TILE' &&
+        (step.tile==='FIRE' || step.tile==='FROST'))?.tile;
+      ctx.damageType=element==='FIRE'?'fire':element==='FROST'?'frost':'direct';
+    }
+    effects[effect.kind](ctx,effect);
+    if(direct && imageAttackAvailable && (effect.kind==='ROW_DAMAGE' || ctx.target?.kind==='enemy')) {
+      imageAttackAvailable=false;
+      releaseAfterimages(ctx,effect);
+    }
+  }
   let catalyst: EffectContext | undefined;
   let catalystRule: TargetRule | undefined;
   for (const step of context.card.effects) {
     if (step.perEnergy && context.spent === 0) continue;
     const effect = step.perEnergy ? { ...step, amount: step.amount * context.spent } : step;
     if (!effect.targeting) {
-      effects[effect.kind](context, effect);
+      apply(context,effect);
       continue;
     }
     if (effect.targeting !== catalystRule) {
@@ -136,7 +150,7 @@ function resolveEffects(context: EffectContext, logStart: number): void {
         catalyst = pos ? { ...context, geometry, materialTarget:catalystRule, pos: { ...pos }, target: unitAt(context.state, pos) } : undefined;
       }
     }
-    if (catalyst) effects[effect.kind](catalyst, effect);
+    if (catalyst) apply(catalyst,effect);
   }
   runSigils(context.frame ? { ...context, sigilPush: unit => resonantPush(context, unit, 1) } : context, 'resolve', logStart);
 }

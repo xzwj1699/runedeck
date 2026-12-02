@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: M1–M16 已全部完成
+- **Next Milestone**: M18 · 大师残局与无尽星塔
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -24,6 +24,9 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 14** 三大首领棋盘破局
 - [x] **Milestone 15** 双首领池、三枚秘钥与隐藏终局
 - [x] **Milestone 16** 首领演出、AI 与生产验收
+- [x] **Milestone 17** 时序影刃与时间残影
+- [ ] **Milestone 18** 大师残局与无尽星塔
+- [ ] **Milestone 19** 四幕演出、战局回放与生产验收
 
 ## Changelog & Metrics
 - *Scaffold initialized*: Vite + TypeScript (dual strict `tsconfig.json` & DOM-free `tsconfig.engine.json`) + Vitest + seeded PRNG baseline.
@@ -200,3 +203,12 @@ M15 提交为 `a838525`。每位首领有双语登场卡、常驻破防法则和
 - 生产版 Google Chrome 147.0.7727.56，1440×900 桌面与 390×844 触屏各 25 项，50/50 通过，零重试。七位首领均从实际种子远征取得入场和反制局面，浏览器经正常按键或触摸提交，逐项比较预览、实战日志和存档。验证占天元、星镜存活断线、清空炉心、锚点冷却后全盘移位与改格，以及从三钥分支到完整主宰战、刷新后的真结局徽章与历史。两种屏宽的入场实拍均无横向溢出。
 
 M16 提交可用 `git log -1 --format=%h --grep='^feat: stage boss encounters and verify seven tactical duels$'` 定位。
+
+## Milestone 17 · 时序影刃
+
+M16 提交为 `b8cbd1d`。时序影刃起始生命 60、初始牌组 10 张，独占 36 张双语卡和折光沙漏。全游戏共 156 张基础牌，图鉴共 300 条。三职业旧档读入时为第四职业单独建立 A0 进阶记录，既有远征、收藏与战绩保留。
+
+- 沙漏只在每回合第一次主动移位时于出发格留影。两枚残影按先后顺序跨回合保留。攻击从各自格子按真实射程、阻挡、地形与背刺结算首段，回溯则消耗选中的空格残影，触发落脚地形。复刻、落空与回溯都有双语读数。预览和实战走同一解析器。
+- 新职业的材料可配齐全部 14 种共鸣。分别通过古炉常规融合和二阶升华，在战斗中结算 28 组配方。AI 根据明牌比较先留影再攻击的收益。早期 A5 种子 1814678620 遇到一次单回合出牌护栏；布影和直接攻击的评分相同时优先可兑现的追加伤害，复验普通与三钥路线均正常。
+- 5,000 回合逐次重放棋盘与日志，含 1,876 次留影、423 次复刻命中、359 次落空与 178 次回溯。固定种子完整跑 400 局，普通路线 A0 198/200、A5 37/40、A10 28/40 胜；其中影刃为 49/50、9/10、4/10。影刃在 A0 留影 3,660 次、复刻命中 1,672 次、回溯 122 次。三钥路线另计三档 39/40、32/40、18/40 胜。四类行动护栏与首回合击杀首领均为 0。
+- 双重严格类型检查、69 个文件的 800 项 Vitest、Vite 生产构建通过。生产 Chrome 桌面与 390px 触屏各 28 项，56/56 通过。种子 0 实测 B2→C2 步移后刷新，分别从 B2 复刻 6 点伤害和回溯 B2，浏览器实战存档与引擎预演完整相等。

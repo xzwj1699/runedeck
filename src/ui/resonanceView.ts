@@ -20,6 +20,7 @@ const effectNames:Record<EffectStep['kind'],Text> = {
   DAMAGE:{zh:'伤害',en:'Damage'}, BLOCK:{zh:'格挡',en:'Block'}, ROW_DAMAGE:{zh:'范围伤害',en:'Area damage'},
   BLOCK_SLAM:{zh:'格挡加伤',en:'Block + damage'}, COUNTER:{zh:'反击',en:'Counter'}, DRAW:{zh:'抽牌',en:'Draw'},
   MOVE:{zh:'移动',en:'Move'}, PUSH:{zh:'击退',en:'Push'}, PULL:{zh:'牵引',en:'Pull'}, SWAP:{zh:'易位',en:'Swap'},
+  AFTERIMAGE:{zh:'留影',en:'Place afterimage'}, REWIND:{zh:'回溯',en:'Rewind'},
   GAIN_STEP:{zh:'战术步',en:'Steps'}, GAIN_ENERGY:{zh:'能量',en:'Energy'}, SET_TILE:{zh:'地形',en:'Terrain'},
   SUMMON:{zh:'机关耐久',en:'Construct HP'}, OVERCHARGE:{zh:'充能',en:'Charge'}, DETONATE_CONSTRUCTS:{zh:'引爆',en:'Detonate'},
 };
@@ -29,7 +30,7 @@ export function fusedValues(card:Card,lang:Lang):string {
   const steps=card.effects.map(e=>{
     if(e.kind==='SET_TILE' && e.tile) return tileNames[e.tile][lang];
     const label=effectNames[e.kind][lang];
-    if(e.kind==='MOVE' || e.kind==='SWAP') return label;
+    if(e.kind==='MOVE' || e.kind==='SWAP' || e.kind==='AFTERIMAGE' || e.kind==='REWIND') return label;
     return label+' '+e.amount+(e.perEnergy?' × X':'');
   });
   return `<span class="forge-values">${t('基础效果','Base effects')} · ${escape(steps.join(' → '))}</span>`;

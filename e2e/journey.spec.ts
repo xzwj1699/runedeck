@@ -21,6 +21,7 @@ async function startHero(page: Page, hero: HeroDef): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
   await page.locator('[data-seed]').fill('167');
   await page.locator('[data-new]').click();
+  await expect(page.locator('input[data-hero]')).toHaveCount(4);
   await page.locator('label.hero-choice').filter({ has: page.locator(`[data-hero="${hero.id}"]`) }).click();
   await expect(page.locator(`[data-hero="${hero.id}"]`)).toBeChecked();
   await expect(page.locator('.hero-details')).toContainText(hero.lore.zh);
@@ -51,6 +52,7 @@ for (const hero of heroes) {
     expect(getHero(entered.combat!).name.zh).toBe(hero.name.zh);
     expect(getHero(entered.combat!).hp).toBe(hero.maxHp);
     await expect(page.locator('[data-unit="hero"]')).toHaveAttribute('data-hp',String(hero.maxHp));
+    if (hero.id === 'chronoblade') await expect(page.locator('[data-afterimage-panel] summary b')).toHaveText('0/2');
     if (hero.id === 'artificer') await expect(page.locator('[data-unit^="glimmer-turret"]')).toHaveCount(1);
     await page.reload();
     await expect(page.locator('main')).toHaveAttribute('data-screen','combat');

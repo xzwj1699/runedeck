@@ -61,18 +61,22 @@ export interface Unit {
 }
 
 export interface CombatEvent {
-  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw' | 'reaction' | 'tile' | 'status' | 'summon' | 'relic' | 'phase' | 'affix' | 'vanish' | 'free-step' | 'backstab' | 'resonance' | 'boss';
+  kind: 'move' | 'collision' | 'damage' | 'death' | 'turn' | 'play' | 'intent' | 'block' | 'draw' | 'reaction' | 'tile' | 'status' | 'summon' | 'relic' | 'phase' | 'affix' | 'vanish' | 'free-step' | 'backstab' | 'resonance' | 'boss' | 'afterimage';
   unitId?: string;
   targetId?: string;
   amount?: number;
   from?: Pos;
   to?: Pos;
   detail?: string;
+  reason?: 'no-target' | 'range' | 'blocked';
+  backstab?: boolean;
 }
 
 export interface BoardState {
   turn?: number;
   playerAction?: boolean;
+  afterimages?: Pos[];
+  hourglassTurn?: number;
   starPowerTurn?: number;
   starRewardPending?: boolean;
   units: Unit[];

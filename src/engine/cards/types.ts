@@ -3,10 +3,10 @@ import type { ResonanceId } from './resonances';
 
 export type Refinement = 'discount' | 'power';
 
-export type HeroId = 'vanguard' | 'elementalist' | 'artificer';
+export type HeroId = 'vanguard' | 'elementalist' | 'artificer' | 'chronoblade';
 export type Rarity = 'starter' | 'common' | 'uncommon' | 'rare' | 'fused';
 export type CardType = 'attack' | 'skill' | 'power' | 'construct' | 'status' | 'curse';
-export type TargetRule = 'SELF' | 'ANY_CONSTRUCT' | 'ANY_ENEMY' | 'ANY_TILE' | 'EMPTY_TILE' | 'ADJACENT' | 'ROW' | 'DIRECTION' | 'NONE';
+export type TargetRule = 'SELF' | 'ANY_CONSTRUCT' | 'AFTERIMAGE_TILE' | 'ANY_ENEMY' | 'ANY_TILE' | 'EMPTY_TILE' | 'ADJACENT' | 'ROW' | 'DIRECTION' | 'NONE';
 export type SigilId = 'ECHO' | 'SWIFT' | 'REFUND' | 'RETAIN' | 'PIERCE' | 'SPLASH' | 'IGNITE' | 'CHILL' | 'VOLT' | 'FORCE' | 'LEECH' | 'INNATE';
 
 export type CardRange = 'MELEE' | 'REACH_2' | 'HERO_ROW' | 'RANGED_2_4' | 'AROUND_HERO' | 'GLOBAL';
@@ -17,7 +17,7 @@ export interface RangeSpec {
 }
 
 export interface EffectStep extends Partial<RangeSpec> {
-  kind: 'DAMAGE' | 'BLOCK' | 'MOVE' | 'PUSH' | 'PULL' | 'SWAP' | 'DRAW' | 'GAIN_ENERGY' | 'ROW_DAMAGE' | 'BLOCK_SLAM' | 'SET_TILE' | 'COUNTER' | 'SUMMON' | 'OVERCHARGE' | 'DETONATE_CONSTRUCTS' | 'GAIN_STEP';
+  kind: 'DAMAGE' | 'BLOCK' | 'MOVE' | 'PUSH' | 'PULL' | 'SWAP' | 'DRAW' | 'GAIN_ENERGY' | 'ROW_DAMAGE' | 'BLOCK_SLAM' | 'SET_TILE' | 'COUNTER' | 'SUMMON' | 'OVERCHARGE' | 'DETONATE_CONSTRUCTS' | 'GAIN_STEP' | 'AFTERIMAGE' | 'REWIND';
   construct?: ConstructKind;
   shape?: 'row' | 'cross';
   amount: number;

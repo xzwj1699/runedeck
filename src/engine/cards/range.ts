@@ -68,6 +68,9 @@ type Aim = RangeSpec & { targeting: TargetRule };
 
 export function legalCardTargets(board: BoardState, hero: Unit, card: Aim): Pos[] {
   const rule = card.targeting;
+  if (rule === 'AFTERIMAGE_TILE') {
+    return (board.afterimages ?? []).filter(p => !unitAt(board,p) && inRange(board,hero,card,p));
+  }
   if (rule === 'NONE' || rule === 'SELF') return [hero.pos];
   if (card.range === 'AROUND_HERO' && (rule === 'ROW' || rule === 'ANY_TILE')) {
     const hasVictim = board.units.some(u => u.kind === 'enemy' && u.hp > 0 && manhattan(u.pos, hero.pos) === 1);

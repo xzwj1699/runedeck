@@ -1,3 +1,4 @@
+import { leaveMovementImage } from './combat/afterimageMarks';
 import { triggerCoreImpact } from './combat/constructImpact';
 import { chainDisplaced } from './combat/bosses/chain';
 import { chronoForcedLanding } from './combat/bosses/chrono';
@@ -19,6 +20,7 @@ function relocate(state: BoardState, unit: Unit, pos: Pos): void {
 export function moveUnit(state: BoardState, unit: Unit, pos: Pos, forced = false): boolean {
   if (unit.hp <= 0 || !inBounds(pos) || unitAt(state, pos)) return false;
   const from = unit.pos;
+  if(!forced) leaveMovementImage(state,unit,from);
   relocate(state, unit, pos);
   enterTerrain(state, unit, from);
   if (forced) chronoForcedLanding(state,unit);
@@ -30,6 +32,8 @@ export function swap(state: BoardState, a: Unit, b: Unit): boolean {
   if (a === b || a.hp <= 0 || b.hp <= 0) return false;
   const origin = a.pos;
   const otherOrigin = b.pos;
+  leaveMovementImage(state,a,origin);
+  leaveMovementImage(state,b,otherOrigin);
   relocate(state, a, otherOrigin);
   relocate(state, b, origin);
   enterTerrain(state, a, origin);

@@ -1,4 +1,5 @@
 import { artificerStarterDeck } from './cards/artificer';
+import { chronobladeStarterDeck } from './cards/chronoblade';
 import { elementalistStarterDeck } from './cards/elementalist';
 import type { Card, HeroId } from './cards/types';
 import { starterDeck } from './cards/vanguard';
@@ -32,6 +33,12 @@ export const heroCatalog: Record<HeroId, HeroDef> = {
     lore: { zh: '巡修师背着一座折叠工坊。将炮台对准敌阵，推送爆芯，或为机关上弦以提高输出。',
       en: 'A traveling mechanic carries a folding workshop. Sight turrets down a lane, deliver explosive cores, or wind up your machines.' },
     starterRelic: starterRelics.artificer, starterDeck: artificerStarterDeck,
+  },
+  chronoblade: {
+    id:'chronoblade',name:{zh:'时序影刃',en:'Chronoblade'},maxHp:60,
+    lore:{zh:'时序影刃曾看守星盘的擒纵轮。移动时留下残影，让下一刀从多个方向落下，也可回溯到影中避开敌方预告。',
+      en:'Once the keeper of the astrolabe’s escapement, the Chronoblade leaves afterimages in motion. Strike from several angles or rewind to evade an announced attack.'},
+    starterRelic:starterRelics.chronoblade,starterDeck:chronobladeStarterDeck,
   },
 };
 

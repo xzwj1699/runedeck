@@ -14,7 +14,7 @@ export interface MotionSnapshot {
   units: Piece[];
   source?: Point;
 }
-export type CueKind = 'launch' | 'move' | 'impact' | 'burst' | 'damage' | 'block' | 'phase';
+export type CueKind = 'launch' | 'move' | 'impact' | 'burst' | 'damage' | 'block' | 'phase' | 'afterimage';
 export interface Cue {
   kind: CueKind;
   pos: Pos;
@@ -51,7 +51,7 @@ export function motionCues(events: readonly CombatEvent[], units: readonly Piece
   const cues: Cue[] = [];
   for (const e of events) {
     if ((e.kind === 'move' || e.kind === 'summon') && e.unitId && e.to) positions.set(e.unitId,e.to);
-    const pos = e.to ?? (e.unitId ? positions.get(e.unitId) : undefined);
+    const pos = e.to ?? (e.kind==='afterimage' ? e.from : undefined) ?? (e.unitId ? positions.get(e.unitId) : undefined);
     if (!pos) continue;
     const common = { pos, id: e.unitId, amount: e.amount, detail: e.detail };
     if (e.kind === 'play') cues.push({ ...common, kind:'launch' });
@@ -59,6 +59,7 @@ export function motionCues(events: readonly CombatEvent[], units: readonly Piece
     if (e.kind === 'collision') cues.push({ ...common, kind:'impact' });
     if (e.kind === 'reaction') cues.push({ ...common, kind:'burst' });
     if ((e.kind === 'block' || e.kind === 'damage') && e.amount) cues.push({ ...common, kind:e.kind });
+    if (e.kind === 'afterimage') cues.push({...common,kind:'afterimage',from:e.from});
     if (e.kind === 'phase') cues.push({ ...common, kind:'phase' });
   }
   return cues;
@@ -175,6 +176,18 @@ export function playMotion(snapshot: MotionSnapshot, events: readonly CombatEven
     }
     if (cue.kind === 'burst' || cue.kind === 'phase') {
       burst(layer,p,colors[cue.detail as Reaction] ?? '#e8c5ff',delay,cue.kind === 'phase' ? 10 : 7);
+    }
+    if(cue.kind==='afterimage'){
+      const from=cue.from && layout.cells.get(cellIndex(cue.from));
+      if(from){
+        const dx=p.x-from.x,dy=p.y-from.y;
+        const trace=place(layer,'afterimage-trace',from);
+        trace.style.width=Math.hypot(dx,dy)+'px';
+        trace.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';
+        trace.style.animationDelay=delay+'ms';
+      }
+      if(cue.detail!=='miss') burst(layer,p,'#a3e4d2',delay,4);
+      return;
     }
     const labels = {
       damage: '−' + cue.amount, block:'◇ +' + cue.amount,

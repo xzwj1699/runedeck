@@ -1,3 +1,4 @@
+import { heroes as heroRegistry } from '../heroes';
 import { allCards } from '../cards/catalog';
 import { rangeNames } from '../cards/range';
 import { resonanceCatalog } from '../cards/resonances';
@@ -23,8 +24,8 @@ const between = (value: unknown, min: number, max: number): value is number => i
 const localized = (value: unknown) => record(value) && string(value.zh) && string(value.en);
 const option = (value: unknown, values: readonly string[]) => string(value) && values.includes(value);
 const position = (value: unknown) => record(value) && integer(value.x) && integer(value.y) && inBounds({ x: value.x, y: value.y });
-const heroes = ['vanguard', 'elementalist', 'artificer'];
-const rules = ['SELF', 'ANY_ENEMY', 'ANY_CONSTRUCT', 'ANY_TILE', 'EMPTY_TILE', 'ADJACENT', 'ROW', 'DIRECTION', 'NONE'];
+const heroes = heroRegistry.map(hero => hero.id);
+const rules = ['SELF', 'ANY_ENEMY', 'ANY_CONSTRUCT', 'AFTERIMAGE_TILE', 'ANY_TILE', 'EMPTY_TILE', 'ADJACENT', 'ROW', 'DIRECTION', 'NONE'];
 const kinds = new Set(allCards.flatMap(card => card.effects.map(step => String(step.kind))));
 const tiles = Object.keys(tileNames);
 const ranges = Object.keys(rangeNames);
@@ -87,9 +88,24 @@ function unit(value: unknown): boolean {
       integer(intent.range) && option(intent.direction, ['left', 'right', 'up', 'down'])));
 }
 
+function savedEvent(value:unknown):boolean {
+  if(!record(value) || !string(value.kind) || (value.from!==undefined && !position(value.from)) ||
+    (value.to!==undefined && !position(value.to))) return false;
+  if(value.kind!=='afterimage') return true;
+  if(value.detail==='place') return position(value.to);
+  if(value.detail==='replace') return position(value.from);
+  if(!position(value.from) || !position(value.to)) return false;
+  if(value.detail==='rewind') return string(value.unitId);
+  if(value.detail==='strike') return string(value.targetId) && integer(value.amount) && optionalBoolean(value.backstab);
+  return value.detail==='miss' && option(value.reason,['range','blocked','no-target']);
+}
+
 function combat(value: unknown): boolean {
   if (!record(value) || !list(value.units, unit) || value.units.filter(u => record(u) && u.kind === 'hero').length !== 1) return false;
   return (value.collisionMultiplier === undefined || between(value.collisionMultiplier, 1, 2)) && (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
+    (value.afterimages === undefined || (list(value.afterimages,position) && value.afterimages.length<=2 &&
+      new Set(value.afterimages.filter(record).map(p=>String(p.x)+','+String(p.y))).size===value.afterimages.length)) &&
+    (value.hourglassTurn === undefined || between(value.hourglassTurn,1,value.turn)) &&
     value.playerAction === undefined && optionalBoolean(value.starRewardPending) &&
     (value.starPowerTurn === undefined || integer(value.starPowerTurn)) &&
     integer(value.energy) && integer(value.maxEnergy) && integer(value.rng) &&
@@ -97,8 +113,7 @@ function combat(value: unknown): boolean {
     (value.landingStrike === undefined || integer(value.landingStrike)) &&
     (value.crucibleMaterials === undefined || list(value.crucibleMaterials, c => permanentCard(c) && !c.fusedFrom)) &&
     option(value.outcome, ['active', 'victory', 'defeat']) && [value.hand, value.drawPile, value.discardPile].every(p => list(p, isSavedCard)) &&
-    list(value.log, e => record(e) && string(e.kind) && (e.to === undefined || position(e.to)) &&
-      (e.from === undefined || position(e.from))) && list(value.relics, id => string(id) && relicCatalog.has(id)) &&
+    list(value.log, savedEvent) && list(value.relics, id => string(id) && relicCatalog.has(id)) &&
     record(value.relicCharges) && Object.values(value.relicCharges).every(n => n === -1 || integer(n));
 }
 

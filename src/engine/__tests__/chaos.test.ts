@@ -32,7 +32,7 @@ function encounter(id: number): CombatState {
   };
   const hidden = id % 31 === 30;
   const act = hidden ? 4 : 1 + Math.floor(id / heroes.length) % 3;
-  const rank = hidden ? 'boss' : ranks[Math.floor(id / 9) % ranks.length];
+  const rank = hidden ? 'boss' : ranks[Math.floor(id / (heroes.length * 3)) % ranks.length];
   const spawn = createEncounter(rng, act, rng.nextInt(12), rank);
   const pool = rng.shuffle(allCards.filter(card => card.hero === hero.id || card.hero === 'neutral'));
   const deck = [...hero.starterDeck(), ...pool.slice(0, 8).map(copyCard)];
@@ -53,6 +53,7 @@ function encounter(id: number): CombatState {
 type Action = CardAction | { step:Pos } | 'end';
 interface Coverage {
   plays: number; fused: number; mythicPlays:number; steps:number; backstabs:number; summons: number; maxEvents: number;
+  shadows:Map<string,number>;
   ranges:Map<CardRange,number>; ordinary:Map<ResonanceId,number>; mythic:Map<ResonanceId,number>;
   reactions: Set<string>; sigils: Set<string>; stepHeroes:Set<string>; backstabHeroes:Set<string>;
 }
@@ -128,6 +129,7 @@ function record(coverage:Coverage, events:CombatEvent[], hero:string, card?:Card
     }
     if (event.kind==='free-step') { coverage.steps++; coverage.stepHeroes.add(hero); }
     if (event.kind==='backstab') { coverage.backstabs++; coverage.backstabHeroes.add(hero); }
+    if (event.kind==='afterimage' && event.detail) increment(coverage.shadows,event.detail);
     if (event.kind==='summon') coverage.summons++;
     if (event.kind==='reaction' && event.detail) coverage.reactions.add(event.detail);
   }
@@ -154,7 +156,7 @@ function perform(state: CombatState, action: Action, reset: () => void, coverage
 describe('combat chaos and replay', () => {
   it('resolves 5,000 live enemy/turn phases and independently replays every card, state and log', () => {
     const coverage: Coverage = { plays:0, fused:0, mythicPlays:0, steps:0, backstabs:0, summons:0, maxEvents:0,
-      ranges:new Map(), ordinary:new Map(), mythic:new Map(), reactions:new Set(), sigils:new Set(),stepHeroes:new Set(),backstabHeroes:new Set() };
+      shadows:new Map(), ranges:new Map(), ordinary:new Map(), mythic:new Map(), reactions:new Set(), sigils:new Set(),stepHeroes:new Set(),backstabHeroes:new Set() };
     const bossFights = new Map<string,number>();
     const breakEvents = new Set<string>();
     let completedTurns = 0;
@@ -194,12 +196,13 @@ describe('combat chaos and replay', () => {
     console.info('Chaos audit', { completedTurns, randomTurns:completedTurns-scriptedRuns, plays: coverage.plays,
       fused:coverage.fused, mythicPlays:coverage.mythicPlays, steps:coverage.steps, backstabs:coverage.backstabs,
       summons:coverage.summons, maxEventsPerAction:coverage.maxEvents, reactions:coverage.reactions.size, sigils:coverage.sigils.size,
-      ranges:Object.fromEntries(coverage.ranges), ordinary:Object.fromEntries(coverage.ordinary), mythic:Object.fromEntries(coverage.mythic) });
+      afterimages:Object.fromEntries(coverage.shadows), ranges:Object.fromEntries(coverage.ranges), ordinary:Object.fromEntries(coverage.ordinary), mythic:Object.fromEntries(coverage.mythic) });
     console.info('Boss replay coverage',Object.fromEntries(bossFights),[...breakEvents].sort());
     expect(new Set(bossFights.keys())).toEqual(new Set(enemies.filter(e=>e.rank==='boss').map(e=>e.id)));
     for (const key of ['shell-break','crucible-overload','cut-laser','anchor-break','loom-overload','chrono-recoil','rift-lock']) {
       expect(breakEvents.has(key), key).toBe(true);
     }
+    for (const event of ['place','rewind','strike']) expect(coverage.shadows.get(event) ?? 0,event).toBeGreaterThan(0);
     expect(completedTurns).toBe(turnGoal);
     expect(coverage.plays).toBeGreaterThan(turnGoal);
     expect(coverage.fused).toBeGreaterThan(100);

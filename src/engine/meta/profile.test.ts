@@ -28,10 +28,10 @@ function completed(profile: Profile, run: RunState, won: boolean): void {
 
 describe('progress journal', () => {
   it('indexes the complete bilingual catalogs and normalizes multi-word queries and category filters', () => {
-    expect(codexEntries).toHaveLength(263);
-    expect(new Set(codexEntries.map(e=>e.key)).size).toBe(263);
-    expect(searchCodex('','card')).toHaveLength(120);
-    expect(searchCodex('','relic')).toHaveLength(66);
+    expect(codexEntries).toHaveLength(300);
+    expect(new Set(codexEntries.map(e=>e.key)).size).toBe(300);
+    expect(searchCodex('','card')).toHaveLength(156);
+    expect(searchCodex('','relic')).toHaveLength(67);
     expect(searchCodex('','sigil')).toHaveLength(12);
     expect(searchCodex('','reaction')).toHaveLength(5);
     expect(searchCodex('','enemy')).toHaveLength(46);
@@ -151,4 +151,19 @@ describe('progress journal', () => {
     expect(new Set(profile.achievements)).toEqual(new Set(achievements.map(rule=>rule.id)));
     expect(readProfile(writeProfile(profile)).achievements).toEqual(profile.achievements);
   });
+});
+
+it('preserves a three-hero journal and allocates a separate ladder for Chronoblade', () => {
+  const original = createProfile();
+  completed(original, createRun(94, 'vanguard'), true);
+  const { chronoblade: _newHero, ...oldLadders } = original.ascension;
+  const migrated = readProfile(JSON.stringify({ ...original, ascension:oldLadders }));
+  expect(migrated).toEqual(original);
+  const run = createRun(94, 'chronoblade');
+  completed(migrated, run, true);
+  expect(migrated.ascension).toEqual({ ...oldLadders, chronoblade:1 });
+  expect(migrated.discovered).toContain('relic:refracting-hourglass');
+  expect(migrated.history.map(entry => entry.hero)).toEqual(['chronoblade','vanguard']);
+  expect(readProfile(writeProfile(migrated))).toEqual(migrated);
+  expect(deserializeRun(serializeRun(run))).toEqual(run);
 });

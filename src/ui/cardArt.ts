@@ -6,6 +6,7 @@ const inks: Record<Card['hero'], Ink> = {
   vanguard:{paper:'#3b372c',shadow:'#24251f',edge:'#ac855c',light:'#ead2a1'},
   elementalist:{paper:'#303a40',shadow:'#22282f',edge:'#80a9b3',light:'#c8e3da'},
   artificer:{paper:'#40372e',shadow:'#292a26',edge:'#bd9464',light:'#e8cca0'},
+  chronoblade:{paper:'#343043',shadow:'#211f31',edge:'#a194b5',light:'#b8e5d8'},
   neutral:{paper:'#393540',shadow:'#292630',edge:'#a497b8',light:'#dfd4e7'},
 };
 const symbols: Record<CardType,string> = {
@@ -25,10 +26,15 @@ const elementMotifs: Partial<Record<Tile,{color:string;shape:string}>> = {
   SPIKE:{color:'#d8b7a2',shape:'<path d="m54 47 8-25 5 18 13-31 5 30 12-17-4 29-17 7Z"/>'},
   CHASM:{color:'#b8aad0',shape:'<path d="m56 16 23 6 17-10-12 20 10 8-28 20 8-21-16-5 14-7Z"/>'},
 };
+const temporalMotifs:Partial<Record<Card['effects'][number]['kind'],{color:string;shape:string}>>={
+  REWIND:{color:'#d4bee9',shape:'<path d="M61 19q21-20 36 6 4 14-6 24-12 12-26 3l4-6q13 7 19-4 7-11-2-19-9-8-18-1l9 3-21 6 1-21Z"/><path class="cut" d="M78 29v9l-7 5"/>'},
+  AFTERIMAGE:{color:'#b0e7d6',shape:'<path opacity=".45" d="m47 54 5-18 13-13-2 10-10 16Zm12-6 8-22 13-12-3 15-10 15Z"/><path d="m69 52 7-22 20-19-4 20-13 18-6 6Z"/><path class="cut" d="m76 46 14-22"/>'},
+};
 const seal: Record<Card['hero'],string> = {
   vanguard:'<path d="m21 41 8-18 8 18-8-5Z"/>',
   elementalist:'<path d="m29 22 6 13-6 9-6-9Z"/><circle cx="21" cy="27" r="2"/><circle cx="37" cy="28" r="2"/>',
   artificer:'<path d="m29 22 9 6v11l-9 5-9-5V28Z"/><circle cx="29" cy="33" r="4"/>',
+  chronoblade:'<path d="M20 22h17l-1 4-6 7 6 7 1 4H20l1-4 6-7-6-7Zm3 4h11m-11 14h11"/>',
   neutral:'<path d="m29 23 10 10-10 10-9-10Z"/>',
 };
 function hash(id:string):number {
@@ -41,7 +47,8 @@ function hash(id:string):number {
 export function cardArt(card:Card):string {
   const seed=hash(card.id);
   const element=card.effects.find(effect=>effect.tile && elementMotifs[effect.tile])?.tile;
-  const motif=element && elementMotifs[element];
+  const temporal=card.effects.find(e=>e.kind==='REWIND' || e.kind==='AFTERIMAGE')?.kind;
+  const motif=(element && elementMotifs[element]) || (temporal && temporalMotifs[temporal]);
   const ink=card.mythic?{paper:'#161511',shadow:'#080908',edge:'#ad8742',light:'#ffe3a2'}:inks[card.hero];
   const light=motif?.color ?? ink.light;
   const fused=card.rarity==='fused';

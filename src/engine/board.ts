@@ -59,7 +59,7 @@ export function firstInLine(state: BoardState, from: Pos, dir: Direction, range 
   }
 }
 
-export function damage(state: BoardState, unit: Unit, amount: number, pierce = false, type: DamageType = 'physical', playerSource = state.playerAction): number {
+export function damage(state: BoardState, unit: Unit, amount: number, pierce = false, type: DamageType = 'physical', playerSource = state.playerAction, origin?: 'afterimage'): number {
   if (unit.hp <= 0 || !Number.isFinite(amount) || amount <= 0) return 0;
   const vulnerable = !pierce && (unit.status?.vulnerable ?? 0) > 0;
   const star = playerSource && state.starPowerTurn === state.turn && state.starPowerTurn !== undefined &&
@@ -77,7 +77,7 @@ export function damage(state: BoardState, unit: Unit, amount: number, pierce = f
   unit.block -= blocked;
   unit.hp -= lost;
   state.log.push({ kind: 'damage', unitId: unit.id, amount: lost });
-  if (unit.hp === 0) state.log.push({ kind: 'death', unitId: unit.id, to: { ...unit.pos } });
+  if (unit.hp === 0) state.log.push({ kind: 'death', unitId: unit.id, to: { ...unit.pos }, ...(origin && {detail:origin}) });
   return lost;
 }
 

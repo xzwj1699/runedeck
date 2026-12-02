@@ -1,3 +1,4 @@
+import { rewindUnavailable } from './afterimageView';
 import { presentBossFeedback } from './bossFeedback';
 import { resonanceCatalog } from '../engine/cards/resonances';
 import type { Card } from '../engine/cards/types';
@@ -21,7 +22,7 @@ function has(list:readonly Pos[],pos:Pos):boolean {return list.some(p=>samePos(p
 export function battleTargets(state:CombatState,index:number) {
   const card=state.hand[index],steps=freeStepTargets(state),hero=getHero(state);
   const legal=card?validTargets(state,index):[];
-  const targetsEnemies=card && !['SELF','NONE','EMPTY_TILE','ANY_CONSTRUCT'].includes(card.targeting);
+  const targetsEnemies=card && !['SELF','NONE','EMPTY_TILE','ANY_CONSTRUCT','AFTERIMAGE_TILE'].includes(card.targeting);
   const area=card && cardRange(card)==='AROUND_HERO' ? rangeTiles(state,hero,card) : undefined;
   const geometry=card?legalCardTargets(state,hero,card):[];
   const outside=targetsEnemies ? state.units.filter(u=>u.kind==='enemy' && u.hp>0 && !has(area??geometry,u.pos)).map(u=>u.pos) : [];
@@ -59,6 +60,8 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       const i=Number(el.dataset.cell),p={x:i%WIDTH,y:Math.floor(i/WIDTH)};
       const direct=has(plan!.legal,p),canStep=has(plan!.steps,p);
       const approach=plan!.enables.find(s=>samePos(s.step,p));
+      const rewind=state.hand[selected]?.targeting==='AFTERIMAGE_TILE' && direct;
+      el.toggleAttribute('data-rewind-target',rewind);
       el.classList.toggle('legal',direct);
       el.classList.toggle('step-target',canStep);
       el.classList.toggle('step-enable',!!approach);
@@ -66,7 +69,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       el.classList.toggle('aim',!!aim && samePos(aim.pos,p));
       const base=el.dataset.baseLabel??el.getAttribute('aria-label')??'';
       el.dataset.baseLabel=base;
-      const tag=approach?t('先步移到此格即可命中','Step here to hit')+' '+approach.targets.map(coord).join(', '):
+      const tag=rewind?t('回溯落点','Rewind destination'):approach?t('先步移到此格即可命中','Step here to hit')+' '+approach.targets.map(coord).join(', '):
         has(plan!.outside,p)?outOfRangeText(state,p,lang):canStep?t('可步移','Available step'):'';
       el.setAttribute('aria-label',base+(tag?' · '+tag:''));
       const title=el.dataset.baseTitle??el.title;
@@ -74,7 +77,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       el.title=title+(tag?' · '+tag:'');
     });
     const card=state.hand[selected];
-    let summary=card?card.name[lang]+' · '+(state.energy<cardEnergyCost(state,card)?t('能量不足','Insufficient energy'):t('没有合法目标','No legal targets')):
+    let summary=card?card.name[lang]+' · '+(state.energy<cardEnergyCost(state,card)?t('能量不足','Insufficient energy'):card.targeting==='AFTERIMAGE_TILE'?rewindUnavailable(state,lang,card):t('没有合法目标','No legal targets')):
       touch?t('轻点手牌，再点目标查看预览','Tap a card, then a target to preview'):t('选择手牌，或查看绿色步移格','Choose a card or inspect a green step');
     let forecast, triggered=false;
     if(aim?.kind==='cast' && card){
@@ -216,7 +219,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   function keyboard(e:KeyboardEvent):void {
     const state=host.state(),key=e.key.toLowerCase();
     if(!state || host.inPanel()) return;
-    if(e.target instanceof Element && e.target.closest('[data-law-trigger]') && ['enter',' ','tab','escape'].includes(key)) return;
+    if(e.target instanceof Element && e.target.closest('[data-law-trigger],[data-afterimage-panel] summary') && ['enter',' ','tab','escape'].includes(key)) return;
     if(key==='m' && plan?.steps.length){
       e.preventDefault();
       const i=aim?.kind==='step'?plan.steps.findIndex(p=>samePos(p,aim!.pos)):-1;
@@ -235,7 +238,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     }else if(/^[1-9]$/.test(key)){
       e.preventDefault();
       const index=Number(key)-1;
-      if(e.target instanceof Element && e.target.closest('[data-law-trigger]')) root.querySelector<HTMLElement>(`[data-card="${index}"]`)?.focus();
+      if(e.target instanceof Element && e.target.closest('[data-law-trigger],[data-afterimage-panel] summary')) root.querySelector<HTMLElement>(`[data-card="${index}"]`)?.focus();
       select(index);
     }
     else if(key==='e'){e.preventDefault();apply('end');}

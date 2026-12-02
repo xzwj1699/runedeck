@@ -18,6 +18,7 @@ export interface RunReport {
   hero:HeroId; seed:number; ascension:number; outcome:'victory'|'defeat'|'guard'; act:number; rooms:number;
   turns:number; battles:number; bossWins:number; bossFights:number; bossTurns:number; bossOpeningKills:number; actions:number; guardedEnds:number; maxBattleTurns:number; maxTurnPlays:number;
   freeSteps:number; backstabs:number; resonantFusions:number; mythics:number; resonanceTriggers:number; fusions:number; imprints:number; relicPurchases:number; collisions:number; reactions:number;
+  imagesPlaced:number; imageHits:number; rewinds:number;
   lastFoes:string[]; defeatedAt?:string; failure?:string; cards:CardLedger;
   bossEncounters:BossEncounter[]; keys:string[];
 }
@@ -42,6 +43,7 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
   const run=createRun(seed,hero,{ascension});
   const report:RunReport={
     hero,seed,ascension,outcome:'guard',act:1,rooms:0,turns:0,battles:0,bossWins:0,bossFights:0,bossTurns:0,bossOpeningKills:0,actions:0,guardedEnds:0,
+    imagesPlaced:0,imageHits:0,rewinds:0,
     freeSteps:0,backstabs:0,resonantFusions:0,mythics:0,resonanceTriggers:0,maxBattleTurns:0,maxTurnPlays:0,fusions:0,imprints:0,relicPurchases:0,collisions:0,reactions:0,lastFoes:[],cards:{},bossEncounters:[],keys:[],
   };
   let playsThisTurn=0;
@@ -96,6 +98,12 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
     if(combat){
       report.maxBattleTurns=Math.max(report.maxBattleTurns,combat.turn);
       for(let i=logStart;i<combat.log.length;i++){
+        const event = combat.log[i];
+        if (event.kind === 'afterimage') {
+          if (event.detail === 'place') report.imagesPlaced++;
+          if (event.detail === 'strike') report.imageHits++;
+          if (event.detail === 'rewind') report.rewinds++;
+        }
         if(combat.log[i].kind==='backstab') report.backstabs++;
         if(combat.log[i].kind==='resonance') report.resonanceTriggers++;
         if(combat.log[i].kind==='collision') report.collisions++;

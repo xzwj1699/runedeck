@@ -19,7 +19,7 @@ export interface Relic {
 }
 
 export const starterRelics: Record<HeroId, string> = {
-  vanguard: 'iron-bracer', elementalist: 'prism', artificer: 'clockwork-core',
+  vanguard: 'iron-bracer', elementalist: 'prism', artificer: 'clockwork-core', chronoblade:'refracting-hourglass',
 };
 const triggers: Record<RelicHook, Text> = {
   passive: { zh: '持续生效', en: 'Always active' },
@@ -63,6 +63,9 @@ function relic(id: string, zh: string, en: string, rarity: RelicRarity, hook: Re
 }
 
 export const relics: Relic[] = [
+  { id:'refracting-hourglass',name:{zh:'折光沙漏',en:'Refracting Hourglass'},rarity:'common',hook:'passive',rewards:{},
+    description:{zh:'每回合首次主动移位时，在出发格留下一道时间残影。最多保有两道，下一次直接攻击由残影从各自位置复刻首段伤害。',
+      en:'The first voluntary move each turn leaves a time afterimage on the departure tile. Keep up to two. Each repeats the first damage step of your next direct attack from its own tile.'} },
   { id:'pocket-crucible', name:{zh:'随身坩埚',en:'Pocket Crucible'}, rarity:'rare', hook:'onCardPlay', rewards:{},
     description:{zh:'每场战斗首次打出两张满足共鸣配方的基础牌时，把其零费临时融合牌放入手牌，满手则置于抽牌堆顶。打出后消散。',en:'The first two compatible base cards played each battle create a free hybrid in hand, or on top of your draw pile if full. It exhausts on play.'} },
   { id:'longhaft-rune', name:{zh:'长柄符文',en:'Longhaft Rune'}, rarity:'uncommon', hook:'passive', rewards:{},

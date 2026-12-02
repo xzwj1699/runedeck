@@ -70,6 +70,8 @@ const diagnostic={
   freeSteps:runs.reduce((s,r)=>s+r.freeSteps,0),backstabs:runs.reduce((s,r)=>s+r.backstabs,0),
   resonantFusions:runs.reduce((s,r)=>s+r.resonantFusions,0),mythics:runs.reduce((s,r)=>s+r.mythics,0),
   resonanceTriggers:runs.reduce((s,r)=>s+r.resonanceTriggers,0),
+  imagesPlaced:runs.reduce((n,r)=>n+r.imagesPlaced,0),imageHits:runs.reduce((n,r)=>n+r.imageHits,0),
+  rewinds:runs.reduce((n,r)=>n+r.rewinds,0),
   collisions:runs.reduce((s,r)=>s+r.collisions,0),reactions:runs.reduce((s,r)=>s+r.reactions,0),
 };
 const guardTotals={
@@ -84,6 +86,7 @@ if (allRuns.some(r=>r.bossOpeningKills>0)) failures.push('A boss unit died on tu
 if (riftCohorts.some(c=>c.minDeathTurn!==null && c.minDeathTurn<3)) failures.push('The Sovereign fell before turn three.');
 if (allRuns.some(r=>r.bossEncounters.some(f=>f.outcome==='victory' && f.deathTurn===null))) failures.push('Missing boss death event in a won fight.');
 if (seeds.length>=50) {
+  if (diagnostic.imagesPlaced===0 || diagnostic.imageHits===0 || diagnostic.rewinds===0) failures.push('Missing Chronoblade board actions in the A0 cohort.');
   if (regularBosses.some(f=>!f.wins)) failures.push('At least one regular boss has no victory in a full difficulty cohort.');
   if (riftCohorts.some(f=>!f.wins || f.encounters<3)) failures.push('Insufficient Sovereign encounters or no Sovereign victory in a full difficulty cohort.');
   if ([...regularBosses,...riftCohorts].some(f=>!Object.keys(f.counters).length)) failures.push('No resolved counterplay recorded for a sampled boss and difficulty.');

@@ -33,6 +33,15 @@ assign('RANGED_2_4','hot-rivet retrieval-line');
 assign('RANGED_2_4','armored-turret cold-circuit capacitor-bank crumple-zone blast-cart arc-foundry glacier-press', { lob:true });
 assign('AROUND_HERO','bench-cover ground-plate chain-igniter blueprint-roll safety-cutoff rig-collapse');
 
+// Rewinds use their printed reach from the hero to an unoccupied afterimage.
+assign('MELEE','pendulum-edge bell-strike');
+assign('REACH_2','split-second-cut rewind-guard mirrored-debt storm-dial wind-hour glass-sentinel dial-winder turnstile clockwork-wake orbit-lock receding-sun');
+assign('RANGED_2_4','minute-needle refracted-needle');
+assign('RANGED_2_4','needle-blink ember-epoch frost-hand verdigris-edge sunset-recall sundown-pulse midnight-return',{lob:true});
+assign('HERO_ROW','reverse-thread rift-lance');
+assign('HERO_ROW','sundial-cut cleft-hour',{linePierce:true});
+assign('AROUND_HERO','inscribe-moment swift-parry sand-flurry second-hand dead-reckoning banked-second iron-hour occluded-minute century-guard hollow-noon');
+
 // Neutral inscriptions, movement and afflictions retain their own targeting geometry.
 assign('RANGED_2_4','ember-script rime-script spark-script venom-script flicker', { lob:true });
 assign('REACH_2','waystone');

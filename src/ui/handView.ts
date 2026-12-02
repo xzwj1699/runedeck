@@ -25,7 +25,7 @@ export function cardName(card: Card, lang: Lang): string {
     (card.temporary ? ` <span class="temporary-label">${tr(lang)('临时 · 打出后消失','Temporary · exhausts on play')}</span>` : '');
 }
 export function handView(cards: readonly Card[], energy: number, lang: Lang, costFor: (card: Card) => number = card => card.cost, relics:readonly string[]=[]): string {
-  return cards.map((card, i) => `<button type="button" data-card="${i}" aria-pressed="false" class="card ${card.type} ${card.rarity}${card.mythic?' mythic':''}" ${energy < costFor(card) ? 'disabled' : ''}>
+  return cards.map((card, i) => `<button type="button" data-card="${i}" data-school="${card.hero}" aria-pressed="false" class="card ${card.type} ${card.rarity}${card.mythic?' mythic':''}" ${energy < costFor(card) ? 'disabled' : ''}>
     <span class="card-top"><b class="cost">${card.xCost ? 'X·' + costFor(card) : costFor(card)}</b><span>${types[card.type][lang]}</span><kbd>${i+1}</kbd></span>
     ${cardArt(card)}<strong>${cardName(card,lang)}</strong>${rangeBadge(card,lang,relics)}${resonanceTerm(card,lang,true)}<small>${escape(card.description[lang])}</small>${sigilList(card,lang)}
   </button>`).join('');

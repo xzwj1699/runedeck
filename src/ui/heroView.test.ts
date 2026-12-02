@@ -19,7 +19,7 @@ describe('hero loadout and construct inspection',()=>{
       expect(view).toContain(relicCatalog.get(hero.starterRelic)!.name[lang]);
       for(const c of hero.starterDeck()) expect(view).toContain(c.name[lang]);
     }
-    expect(new Set(heroes.map(h=>tokenArt(h.id,true))).size).toBe(3);
+    expect(new Set(heroes.map(h=>tokenArt(h.id,true))).size).toBe(4);
     expect(new Set(constructKinds.map(id=>tokenArt(id,false))).size).toBe(5);
   });
   it('reports the summoned machine HP, exact charge transition, explosion and destruction',()=>{

@@ -28,7 +28,7 @@ export interface Profile {
 }
 
 export function createProfile(): Profile {
-  return { version:1,nextAttempt:1,ascension:{vanguard:0,elementalist:0,artificer:0},achievements:[],discovered:[],history:[],dailyBest:[],mythicHall:[] };
+  return { version:1,nextAttempt:1,ascension:{vanguard:0,elementalist:0,artificer:0,chronoblade:0},achievements:[],discovered:[],history:[],dailyBest:[],mythicHall:[] };
 }
 
 /** Allocate an identity only when the local player actually starts an attempt. Simulation RNG is independent. */
@@ -142,6 +142,9 @@ export function readProfile(raw: string): Profile {
   try {
     const value: unknown = JSON.parse(raw);
     if (record(value) && value.mythicHall === undefined) value.mythicHall = [];
+    if (record(value) && record(value.ascension) && value.ascension.chronoblade === undefined) {
+      value.ascension.chronoblade = 0;
+    }
     if (validProfile(value)) return value;
   } catch { /* Missing or damaged local journal. Gameplay saves are independent. */ }
   return createProfile();

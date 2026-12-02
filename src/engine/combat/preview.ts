@@ -26,6 +26,7 @@ export interface ActionPreview {
   units: UnitDelta[];
   summons?: { id: string; name: Text; pos: Pos; hp: number }[];
   tiles: TileDelta[];
+  afterimagesAfter?: Pos[];
   events: CombatEvent[];
   energyDelta: number;
   freeStepsDelta?: number;
@@ -78,6 +79,10 @@ export function combatDifference(state: CombatState, simulated: CombatState): Ac
     energyDelta: simulated.energy - state.energy, blockDelta: getHero(simulated).block - getHero(state).block,
     goldDelta: (simulated.bonusGold ?? 0) - (state.bonusGold ?? 0),
   };
+  const beforeImages=state.afterimages??[], afterImages=simulated.afterimages??[];
+  if(beforeImages.length!==afterImages.length || afterImages.some((p,i)=>!samePos(beforeImages[i],p))) {
+    forecast.afterimagesAfter=afterImages.map(p=>({...p}));
+  }
   if ((simulated.landingStrike ?? 0) !== (state.landingStrike ?? 0)) forecast.landingStrikeAfter = simulated.landingStrike ?? 0;
   const generated = forecast.events.find(e => e.kind === 'relic' && e.detail === 'pocket-crucible');
   if (generated) {

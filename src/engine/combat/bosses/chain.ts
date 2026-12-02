@@ -9,7 +9,7 @@ export function chainAllowsCrossing(board: BoardState, from: Pos, to: Pos, swapW
 }
 
 export function chainAllowsAim(board: BoardState, hero: Unit, pos: Pos, effects: readonly EffectStep[]): boolean {
-  const movement=effects.find(e=>e.kind==='MOVE' || e.kind==='SWAP');
+  const movement=effects.find(e=>e.kind==='MOVE' || e.kind==='REWIND' || e.kind==='SWAP');
   return !movement || chainAllowsCrossing(board,hero.pos,pos,movement.kind==='SWAP'?unitAt(board,pos):undefined);
 }
 

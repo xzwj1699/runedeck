@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { endTurn, playCard } from '../combat/resolver';
+import { heroes } from '../heroes';
 import { getHero } from '../combat/state';
 import { vanguardCards } from '../cards/vanguard';
 import { push } from '../grid';
@@ -49,7 +50,7 @@ describe('calendar challenge', () => {
       const date = dateWith(id), a = dailyChallenge(date);
       expect(a).toEqual(dailyChallenge(date));
       expect(new Set(a.mutators).size).toBe(2);
-      for (const hero of ['vanguard', 'elementalist', 'artificer'] as const) {
+      for (const { id: hero } of heroes) {
         const run = createRun(1, hero, { daily: date, ascension: 10 });
         expect([run.seed, run.daily, run.ascension]).toEqual([Number(date), a, 0]);
         expect(run).toEqual(createRun(31337, hero, { daily: date }));

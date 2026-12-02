@@ -1,3 +1,4 @@
+import { afterimageAt } from './afterimageView';
 import { bossBoard } from './bossBoard';
 import { polarityName } from './bossView';
 import { tileAt, tileNames } from '../engine/elements';
@@ -28,21 +29,22 @@ export function boardView(state: CombatState, lang: Lang): string {
     const terrain = tileAt(state, pos);
     const symbols = { NORMAL: '·', FIRE: '♨', FROST: '❄', SHOCK: 'ϟ', POISON: '♧', SPIKE: '▲', RUNE_AMP: '✦', CHASM: '◈' };
     const marks=board.marks.get(index)??[];
-    const mark=marks.map(m=>m.label).join(' · ');
+    const shadow=afterimageAt(state,pos,lang);
+    const mark=[...marks.map(m=>m.label),shadow?.label].filter(Boolean).join(' · ');
     const attrs=marks.map(m=>'data-'+m.attr+'-cell').join(' ');
     const glyphs=marks.filter(m=>m.glyph).map(m=>'<i class="mark-'+m.attr+'">'+m.glyph+'</i>').join('');
     const terrainName = tileNames[terrain][lang];
     const label = coord(pos) + ' ' + terrainName + ' ' + mark + ' ' + (unit ? unit.name[lang] + (unit.polarity?' '+polarityName(unit.polarity,lang):'') + ' ' + unit.hp + '/' + unit.maxHp + ' ' + (unit.kind !== 'hero' ? inspectIntent(state,unit,lang).summary : '') + ' ' + statusText(unit,lang) : t('空地', 'Empty'));
-    return `<button type="button" class="tile ${unit?.kind ?? ''}" data-cell="${index}" ${attrs} ${mark || unit?.polarity ? 'data-square-law="'+escape([mark,unit?.polarity ? polarityName(unit.polarity,lang):''].filter(Boolean).join(' · '))+'"':''} ${unit && unit.kind !== 'hero' ? `data-inspect="${escape(unit.id)}"` : ''} data-terrain="${terrain}" aria-label="${escape(label)}" title="${escape(label)} · ${escape(terrainHelp[terrain][lang])}">
-      ${glyphs ? '<span class="boss-cell-symbol" aria-hidden="true">'+glyphs+'</span>' : ''}<span class="coordinate">${coord(pos)}${mark ? ' ✧' : ''}</span>
-      ${unit ? `<span class="piece" data-unit="${escape(unit.id)}" data-hp="${unit.hp}" ${unit.polarity?'data-polarity="'+unit.polarity+'"':''}>${tokenArt(unit.templateId, unit.kind === 'hero')}<b class="unit-hp">${unit.hp}</b></span>` : '<span class="etch">✧</span>'}
+    return `<button type="button" class="tile ${unit?.kind ?? ''}" data-cell="${index}" ${shadow?'data-afterimage-cell="'+shadow.number+'"':''} ${attrs} ${mark || unit?.polarity ? 'data-square-law="'+escape([mark,unit?.polarity ? polarityName(unit.polarity,lang):''].filter(Boolean).join(' · '))+'"':''} ${unit && unit.kind !== 'hero' ? `data-inspect="${escape(unit.id)}"` : ''} data-terrain="${terrain}" aria-label="${escape(label)}" title="${escape(label)} · ${escape(terrainHelp[terrain][lang])}">
+      ${shadow?.markup??''}${glyphs ? '<span class="boss-cell-symbol" aria-hidden="true">'+glyphs+'</span>' : ''}<span class="coordinate">${coord(pos)}${mark ? ' ✧' : ''}</span>
+      ${unit ? `<span class="piece" data-unit="${escape(unit.id)}" data-hp="${unit.hp}" ${unit.polarity?'data-polarity="'+unit.polarity+'"':''}>${tokenArt(unit.templateId, unit.kind === 'hero')}<b class="unit-hp">${unit.hp}</b></span>` : shadow?'':'<span class="etch">✧</span>'}
       ${unit?.kind === 'construct' ? `<span class="construct-charge">ϟ ${unit.charge ?? 0}</span>` : ''}
       ${unit?.status && statusText(unit, lang) ? `<span class="status-mark" aria-hidden="true">✥</span>` : ''}
       ${terrain !== 'NORMAL' ? `<span class="ground-label"><i>${symbols[terrain]}</i><span>${terrainName}</span></span>` : ''}
       ${intent ? `<span class="intent-marker">${intentBadge(state,unit!)}</span>` : ''}
     </button>`;
   });
-  return `<div class="arena"><span class="arena-corner l"></span><span class="arena-corner r"></span><div class="grid" role="group" aria-label="${t('战术棋盘','Tactical board')}">${cells.join('')}${board.overlay}</div></div>${boss ? `<div class="square-law" data-square-readout role="status" aria-live="polite"></div>` : ''}`;
+  return `<div class="arena"><span class="arena-corner l"></span><span class="arena-corner r"></span><div class="grid" role="group" aria-label="${t('战术棋盘','Tactical board')}">${cells.join('')}${board.overlay}</div></div>${boss || state.afterimages?.length ? `<div class="square-law" data-square-readout role="status" aria-live="polite"></div>` : ''}`;
 }
 
 export function enemiesView(state: CombatState, lang: Lang): string {

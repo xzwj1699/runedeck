@@ -50,7 +50,7 @@ function fusedId(base: Card, catalyst: Card, refinement?: Refinement): string {
 }
 
 const powerEffects = new Set<EffectStep['kind']>(['DAMAGE', 'ROW_DAMAGE', 'BLOCK_SLAM', 'BLOCK', 'COUNTER', 'SUMMON', 'DETONATE_CONSTRUCTS']);
-const unscaledEffects = new Set<EffectStep['kind']>(['SET_TILE', 'SWAP', 'MOVE']);
+const unscaledEffects = new Set<EffectStep['kind']>(['SET_TILE', 'SWAP', 'MOVE', 'AFTERIMAGE', 'REWIND']);
 
 function strengthen(effects: EffectStep[]): void {
   const first = effects.find(step => powerEffects.has(step.kind));

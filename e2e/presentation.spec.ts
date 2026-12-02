@@ -96,6 +96,7 @@ test('bilingual catalog lookup, discovered entries and the achievement wall use 
   const toast = page.locator('.achievement-toast').filter({hasText:'第一步'});
   await expect(toast).toBeVisible();
   await page.locator('[data-open-codex]').click();
+  await expect(page.locator('[data-codex-results] .codex-count')).toContainText('300 项');
   await page.locator('[data-codex-category]').selectOption('reaction');
   const search=page.locator('[data-codex-search]');
   await search.fill('Melt');
@@ -116,6 +117,10 @@ test('bilingual catalog lookup, discovered entries and the achievement wall use 
   await page.locator('[data-codex-category]').selectOption('reaction');
   await search.fill('超导');
   await expect(page.locator('[data-entry] summary')).toContainText('Superconduct');
+  await page.locator('[data-codex-category]').selectOption('card');
+  await search.fill('时序影刃');
+  await expect(page.locator('[data-entry][data-school=chronoblade]')).toHaveCount(36);
+  await expect(page.locator('[data-entry="card:split-second-cut"]')).toContainText('Split-second Cut');
   await checkViewport(page);
 });
 

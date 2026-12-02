@@ -1,3 +1,4 @@
+import { afterimageForecast,imageList } from './afterimageView';
 import { bossMessages } from '../engine/combat/bosses/messages';
 import { resonances } from '../engine/cards/resonances';
 import type { ActionPreview } from '../engine/combat/preview';
@@ -19,6 +20,7 @@ export interface PreviewView {
 export function previewView(state: CombatState, preview: ActionPreview, lang: Lang): PreviewView {
   const t = tr(lang);
   const paths: string[] = [];
+  const imagePaths:string[]=[];
   const badges = new Map<number, string[]>();
   const text: string[] = [];
   const add = (pos: Pos, label: string) => {
@@ -28,7 +30,12 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
     badges.set(index, labels);
   };
   for (const e of preview.events) {
-    if (e.kind === 'move' && e.from && e.to) {
+    const shadow=afterimageForecast(state,e,lang);
+    if(shadow){
+      add(shadow.at,shadow.badge);
+      text.push(shadow.summary);
+      if(shadow.path) imagePaths.push(shadow.path);
+    } else if (e.kind === 'move' && e.from && e.to) {
       paths.push(`<line x1="${e.from.x*100+50}" y1="${e.from.y*100+50}" x2="${e.to.x*100+50}" y2="${e.to.y*100+50}" marker-end="url(#trajectory-tip)"/>`);
     } else if (e.kind === 'boss' && e.detail && bossMessages[e.detail]) {
       const absorbed = e.detail === 'opening-ward' || e.detail === 'rift-limit';
@@ -117,10 +124,12 @@ export function previewView(state: CombatState, preview: ActionPreview, lang: La
     const location=pile==='hand'?t('加入手牌','to hand'):t('加入抽牌堆','to draw pile');
     text.push(t('熔炉生成','Crucible forges')+' '+card.name[lang]+' · '+card.cost+t(' 能量',' Energy')+' · '+location);
   }
+  if (preview.afterimagesAfter) text.push(imageList(preview.afterimagesAfter,lang));
   if (preview.freeStepsDelta) text.push(t('步数','Steps')+' '+signed(preview.freeStepsDelta));
   if (preview.goldDelta) text.push(t('金币','Gold') + ' ' + signed(preview.goldDelta));
   text.push(t('能量','Energy') + ' ' + state.energy + '→' + (state.energy + preview.energyDelta));
-  const trajectories = paths.length ? `<svg class="trajectory" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="trajectory-tip" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="m0 0 9 4.5L0 9Z"/></marker></defs>${paths.join('')}</svg>` : '';
+  paths.push(...imagePaths);
+  const trajectories = paths.length ? `<svg class="trajectory" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="trajectory-tip" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="m0 0 9 4.5L0 9Z"/></marker><marker id="afterimage-tip" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path fill="#a9f1da" d="m0 0 8 4-8 4Z"/></marker></defs>${paths.join('')}</svg>` : '';
   return { trajectories, badges, summary: text.join(' · ') };
 }
 export function paintPreview(root: HTMLElement, view?: PreviewView): void {
@@ -128,6 +137,6 @@ export function paintPreview(root: HTMLElement, view?: PreviewView): void {
   if (!view) return;
   if (view.trajectories) root.querySelector('.grid')?.insertAdjacentHTML('beforeend', view.trajectories);
   for (const [i, labels] of view.badges) {
-    root.querySelector(`[data-cell="${i}"]`)?.insertAdjacentHTML('beforeend', `<span class="forecast" aria-hidden="true">${labels.map(s => `<b${s.startsWith('✦ ')?' class="resonance-impact"':''}>${escape(s)}</b>`).join('')}</span>`);
+    root.querySelector(`[data-cell="${i}"]`)?.insertAdjacentHTML('beforeend', `<span class="forecast" aria-hidden="true">${labels.map(s => `<b${s.startsWith('✦ ')?' class="resonance-impact"':s.startsWith('◴ ')?' class="afterimage-impact"':''}>${escape(s)}</b>`).join('')}</span>`);
   }
 }

@@ -67,7 +67,8 @@ function copyUnit(unit: Unit): Unit {
 /** Cards, localized labels, and past log entries are immutable during combat. */
 export function cloneCombat(state: CombatState): CombatState {
   return {
-    ...state, relics: [...state.relics], relicCharges: { ...state.relicCharges }, tiles: [...state.tiles], units: state.units.map(copyUnit), log: [...state.log],
+    ...state, ...(state.afterimages && { afterimages: state.afterimages.map(p => ({...p})) }),
+    relics: [...state.relics], relicCharges: { ...state.relicCharges }, tiles: [...state.tiles], units: state.units.map(copyUnit), log: [...state.log],
     hand: [...state.hand], drawPile: [...state.drawPile], discardPile: [...state.discardPile],
   };
 }

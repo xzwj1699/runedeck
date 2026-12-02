@@ -18,8 +18,8 @@ function battle(id: string, ...enemies: Unit[]) {
 const pos = (x: number, y: number): Pos => ({ x, y });
 
 describe('spatial card catalog', () => {
-  it('gives each of 120 unique cards a declared, bilingual range and reserves global reach for rare expensive spells', () => {
-    expect(new Set(allCards.map(c => c.id)).size).toBe(120);
+  it('gives each of 156 unique cards a declared, bilingual range and reserves global reach for rare expensive spells', () => {
+    expect(new Set(allCards.map(c => c.id)).size).toBe(156);
     expect(new Set(allCards.map(c => c.range))).toEqual(new Set(Object.keys(rangeNames)));
     for (const c of allCards) {
       for (const text of [rangeNames[c.range], rangeDescription(c)]) {

@@ -7,6 +7,7 @@ import { unitAt } from '../board';
 import type { Pos } from '../types';
 import { positioning } from './positioning';
 import { bossPositionValue } from './bossTactics';
+import { followupImageDamage } from './afterimageValue';
 
 export const MAX_PLAYS_PER_TURN = 16;
 export type CombatChoice = {kind:'end'; guarded:boolean} | {kind:'play'; index:number; pos:Pos} | {kind:'step';pos:Pos};
@@ -72,8 +73,9 @@ function bestPlay(state: CombatState, recent: Map<string, number>, canRetreat=fa
     if (tried.has(identity)) continue;
     tried.add(identity);
     for (const pos of validTargets(state,index)) {
-      let tactical=0;
+      let tactical=0,followup=0;
       const forecast=previewCardPlay(state,index,pos,simulated=>{
+        followup=followupImageDamage(state,simulated,index);
         // A shove can break a time shield before the hero steps out of the announced ray.
         // Price this ordering too: stepping first can put the same attack out of range.
         let retreat=-Infinity;
@@ -85,7 +87,8 @@ function bestPlay(state: CombatState, recent: Map<string, number>, canRetreat=fa
           }
         }
         tactical=evaluate(simulated,state.hand.length-1);
-        tactical=Math.max(tactical,retreat);
+        // Count only extra HP actually lost to the newly placed image in a known follow-up.
+        tactical=Math.max(tactical,retreat)+followup*1.25;
       });
       if (!forecast) continue;
       const drawn=forecast.events.reduce((sum,e)=>sum+(e.kind==='draw'?e.amount??0:0),0);
@@ -95,7 +98,8 @@ function bestPlay(state: CombatState, recent: Map<string, number>, canRetreat=fa
       const slam=forecast.blockDelta>0 && available>0 && state.hand.some((c,i)=>i!==index && c.cost<=available && c.effects.some(s=>s.kind==='BLOCK_SLAM'));
       const setup=slam ? Math.min(forecast.blockDelta,15)*.5 : 0;
       const score=tactical+options+forecast.energyDelta*.65+setup+forecast.goldDelta*.06;
-      if (score>best.score+.04) best={score,action:{kind:'play',index,pos}};
+      // At equal value, set the blade up first while the physical attack is still in hand.
+      if (score>best.score+.04 || (followup>0 && score>=best.score)) best={score,action:{kind:'play',index,pos}};
     }
   }
   return best;

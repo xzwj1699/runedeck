@@ -69,7 +69,7 @@ const combinations: [ResonanceId, Test, Test][] = [
   ['launch-rig',summons,pushes], ['overclock',summons,c => shock(c) || has('OVERCHARGE')(c)],
   ['venom-flare',fire,element('POISON')], ['storm-circuit',shock,frost],
   ['ember-impact',pushes,fire], ['frost-ram',pushes,frost], ['tidal-push',row,pushes],
-  ['hook-execution',has('PULL'),area], ['blink-blade',has('MOVE'),melee],
+  ['hook-execution',has('PULL'),area], ['blink-blade',has('MOVE','REWIND'),melee],
   ['aegis-edge',has('BLOCK'),attack], ['flow',draws,refunds], ['shadow-step',swapOrRear,attack],
 ];
 

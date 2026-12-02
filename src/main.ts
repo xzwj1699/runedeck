@@ -2,6 +2,7 @@ import './style.css';
 import './ui/expedition.css';
 import './ui/motion.css';
 import './ui/boss.css';
+import './ui/afterimage.css';
 import { clearBossFeedback, translateBossFeedback } from './ui/bossFeedback';
 import { bindBossLaws } from './ui/bossView';
 import { cancelMotion } from './ui/motion';

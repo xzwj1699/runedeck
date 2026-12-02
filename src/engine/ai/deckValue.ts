@@ -4,6 +4,7 @@ import type { Card, EffectStep } from '../cards/types';
 const weights: Record<EffectStep['kind'],number> = {
   DAMAGE:1, ROW_DAMAGE:1.35, BLOCK:.72, BLOCK_SLAM:1, COUNTER:.82, PUSH:3.3, PULL:2.6, SWAP:3.2, MOVE:1.05,
   DRAW:3, GAIN_ENERGY:5.2, GAIN_STEP:3, SET_TILE:0, SUMMON:0, OVERCHARGE:3.2, DETONATE_CONSTRUCTS:.8,
+  AFTERIMAGE:3, REWIND:1.5,
 };
 
 const roles = (card: Card) => card.effects.map(e => e.construct ?? e.tile ?? e.kind);
@@ -44,6 +45,8 @@ function utility(step: EffectStep, profile: Profile): number {
   if (step.kind==='DETONATE_CONSTRUCTS') return step.amount*(.5+Math.min(.9,summons*.28));
   if (step.kind==='OVERCHARGE') return step.amount*(2.5+Math.min(3,summons*.8));
   if (step.kind==='PULL') return step.amount*(2.1+Math.min(1.4,melee*.3));
+  if (step.kind==='AFTERIMAGE') return 2+Math.min(3,(count('DAMAGE')+count('ROW_DAMAGE'))*.5);
+  if (step.kind==='REWIND') return 1+Math.min(3,count('AFTERIMAGE')*.8);
   if (step.kind==='PUSH') return step.amount*(3+Math.min(1.7,count('CHASM')+count('FROST')*.3));
   return step.amount*weights[step.kind];
 }
