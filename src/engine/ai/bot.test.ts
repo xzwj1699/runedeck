@@ -29,14 +29,14 @@ describe('tactical bot',()=>{
 
   it('looks through the enemy turn to preserve lethal HP when printed damage cannot win',()=>{
     const state=createCombat(12,{enemies:[makeStarterEnemies()[0]]});
-    state.hand=[card('strike'),card('guard')];state.energy=1;
+    state.hand=[card('strike'),card('guard')];state.energy=1;state.freeSteps=0;
     getHero(state).hp=3;
     expect(chooseCombatAction(state)).toEqual({kind:'play',index:1,pos:getHero(state).pos});
   });
 
   it('can dodge the telegraphed row by moving, and emits explicit end-turn guard diagnostics',()=>{
     const state=createCombat(12,{enemies:[makeStarterEnemies()[0]]});
-    state.hand=[card('dash')];getHero(state).hp=1;
+    state.hand=[card('dash')];state.freeSteps=0;getHero(state).hp=1;
     const action=chooseCombatAction(state);
     expect(action.kind).toBe('play');
     if(action.kind==='play') expect(action.pos.y).not.toBe(1);

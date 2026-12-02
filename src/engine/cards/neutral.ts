@@ -7,7 +7,7 @@ export const neutralCards = [...terrainRunes, ...inscribe('neutral', [
   ['resonance', '秘术共振', 'Arcane Resonance', 1, 'skill', 'SELF', 'rare',
     '抽 2 张牌，获得 1 点能量。', 'Draw 2 cards and gain 1 energy.', e('DRAW', 2), e('GAIN_ENERGY', 1)],
   ['scribe', '抄录', 'Transcribe', 0, 'skill', 'SELF', 'common',
-    '抽 1 张牌。', 'Draw 1 card.', e('DRAW', 1)],
+    '抽 1 张牌，获得 2 格挡。', 'Draw 1 card and gain 2 Block.', e('DRAW', 1), e('BLOCK', 2)],
   ['waystone', '路标石', 'Waystone', 1, 'skill', 'ANY_TILE', 'uncommon',
     '把一个格子刻为增幅符阵，抽 1 张牌。', 'Inscribe an Amplifier tile and draw 1 card.', {kind:'SET_TILE', amount:0, tile:'RUNE_AMP'}, e('DRAW', 1)],
   ['scorch', '灼伤', 'Scorch', 1, 'status', 'SELF', 'common',

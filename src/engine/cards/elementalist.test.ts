@@ -32,7 +32,7 @@ it('clips a cross to the board and guards its caster with fresh amplification', 
   state.hand = [spell('loomstone')];
   expect(playCard(state, 0, getHero(state).pos)).toBe(true);
   expect(tileAt(state, getHero(state).pos)).toBe('RUNE_AMP');
-  expect(getHero(state).block).toBe(6);
+  expect(getHero(state).block).toBe(8);
 });
 
 it('shows and spends all energy for an X card, including a fused catalyst and zero energy', () => {

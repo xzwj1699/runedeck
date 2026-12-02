@@ -25,6 +25,9 @@ Open the address printed by Vite. Choose **New expedition**, or enter a numeric 
 | `→` / `↓` / `Tab` | 选牌后切到下一个合法目标 | Cycle to the next legal target |
 | `←` / `↑` / `Shift+Tab` | 切到上一个合法目标 | Cycle to the previous legal target |
 | `Enter` / `Space` | 确认出牌或激活聚焦的按钮 | Play the selected card or activate a focused button |
+| `W` / `A` / `S` / `D` | 向上／左／下／右步移，保留所选手牌 | Step up, left, down or right while keeping the selected card |
+| `M` | 依次预览可步移格，按 `Enter` 确认 | Inspect possible steps and press `Enter` to move |
+| `R` | 查看射程外敌人与接敌落点 | Inspect distant enemies and tiles that bring them into reach |
 | `Esc` | 取消选牌或关闭弹窗 | Cancel selection or close a dialog |
 | `E` | 结束回合，执行敌方预告 | End the turn and resolve enemy intents |
 | `U` | 打开或关闭牌堆，可切换牌组、抽牌堆和弃牌堆 | Open or close the deck inspector and choose a pile |
@@ -40,13 +43,72 @@ Open the address printed by Vite. Choose **New expedition**, or enter a numeric 
 | 英雄 / Heroes | 阵纹剑士擅长推撞与格挡。元素织者通过改变地形触发反应。秘术机关师可以架设炮台、推送爆裂核心。 | The Vanguard pushes and blocks, the Elementalist primes terrain for reactions, and the Artificer places turrets and moves explosive cores. |
 | 棋盘 / Board | 撞墙基础伤害为 4，单位相撞时双方各受 5 点伤害。冰面或冰缓会让碰撞伤害翻倍。聚焦敌人查看预告，再用位移改变其命中对象。 | Wall impacts deal 4 base damage. A collision between units deals 5 to each. Ice or Chill doubles the impact. Inspect an enemy's intent, then move pieces to change who it hits. |
 | 预览 / Preview | 选牌和目标后，引擎复制当前状态并模拟整次出牌，显示血量、格挡、位移、碰撞、反应与击杀。 | The preview resolves the entire play on a copy of the current state. Check health, block, destination, impacts, reactions and lethal hits before committing. |
-| 熔炉 / Forge | 基础牌决定目标，素材牌随后结算，两张牌永久合为一张。铭刻可为一张牌添加印记，每张最多两枚不同印记。 | The base card sets the target and resolves first, then the catalyst follows. Fusion replaces both cards with one permanent hybrid. Each card holds up to two distinct sigils. |
-| 远征 / Expedition | 在战斗、商店、事件、营地和熔炉间选路。三职业共 120 张基础牌，另有 60 件遗物与 12 种印记。 | Choose a route through battles, shops, events, camps and forges. The card pool spans 120 base cards across hero and neutral sets, with 60 relics and 12 sigils. |
+| 熔炉 / Forge | 主牌决定瞄准射程，副牌一般随后结算。两张素材永久合成一张牌，普通牌有两枚印记槽，传奇牌有三枚。 | The base sets the aiming range. The catalyst usually resolves second. Two materials become one permanent hybrid. Standard cards hold two distinct sigils, mythic cards three. |
+| 远征 / Expedition | 在战斗、商店、事件、营地和熔炉间选路。三职业共 120 张基础牌，另有 66 件遗物与 12 种印记。 | Choose a route through battles, shops, events, camps and forges. The card pool spans 120 base cards across hero and neutral sets, with 66 relics and 12 sigils. |
 | 挑战 / Challenges | 每日挑战用本地日期决定种子与两项变律，成绩保存在本机。通关第三幕可为该职业解锁下一阶进阶，最高十阶。 | Each local calendar date sets a seed and two daily modifiers. Scores stay in the browser. Clear Act III to unlock the next Ascension for that hero, up to 10. |
+
+### 射程与步移 · Range and movement
+
+| 射程 / Range | 瞄准规则 / Targeting |
+| --- | --- |
+| 贴身 / Melee | 仅正交相邻 1 格。有长柄符文时延长到 2 格。 · Aim at orthogonally adjacent targets. Longhaft Rune extends reach to two tiles. |
+| 中距 / Reach | 曼哈顿距离 1–2。 · Aim one or two tiles away by Manhattan distance. |
+| 同行 / Hero row | 直射止于每侧首个单位。贯穿可命中同排多个敌人。 · Direct shots stop at the first piece on each side. Piercing shots can hit multiple enemies in the row. |
+| 远程 / Ranged | 距离 2–4，需要一条无阻挡的最短路径。标有「越障」的牌可以抛射。 · Range 2–4 with at least one clear shortest path. Lobbed shots arc over pieces. |
+| 自身周围 / Hero cross | 以英雄为中心，含自身或四个正交邻格，具体看牌面。 · Covers the hero or their orthogonal neighbors as indicated on the card. |
+| 全场 / Global | 少数高费稀有牌可瞄准棋盘上任意合格目标。 · A few expensive rare cards can aim at any eligible target on the board. |
+
+每回合基础步移次数为 1，可进入绿色的相邻空格并触发地形。通常不耗能，冰缓时消耗 1 能量。青色格表示步移后所选牌可新命中敌人。步移预览给出实际落点、地形和可避开的敌方意图。英雄在敌人右侧时，贴身与中距攻击触发背刺，格挡结算前伤害乘 1.3 并向下取整。
+
+Each turn starts with one tactical step onto a green adjacent empty tile. Entry terrain resolves immediately. The usual cost is zero Energy or one while Chilled. Cyan marks a step that brings an enemy into reach of the selected card. Inspect the landing tile and the enemy intents you would evade. A melee or reach attack from the enemy’s right gains 30% damage, rounded down before Block.
+
+### 熔炉与传奇 · Fusion and elevation
+
+在熔炉或篝火选两张常规牌。用 **⇄ 互换主/副** 比较射程、结算顺序、奖励印记与金色共鸣。比如「回钩索＋裂地猛推」产生「锁喉处决」，互换后变为「幻影折跃」。**减费调谐** 降低 1 费，最低为零。**强化数值** 使首个可强化的伤害、格挡、反击或机关耐久加 2，没有相应效果时获得 2 格挡。普通熔炉可各融合、铭刻一次。篝火的一次行动也可用来休息或升级。
+
+At a Forge or Campfire, pick two eligible base cards. **Swap base / catalyst** compares the results before you commit. Grapnel followed by Tremor Shove creates Hook Execution. Swapping them produces Phantom Fold. **Cost tuning** lowers the cost by one to a minimum of zero. **Amplify power** adds two to the first eligible damage, Block, counter or construct HP value, or adds two Block when none exists. A Forge offers one fusion and one imprint. A Campfire offers one action, including rest or a card upgrade.
+
+| 配方 / Materials | 共鸣 / Resonance | 实战效果 / Effect |
+| --- | --- | --- |
+| 击退＋火 / Push + Fire | 焚城冲撞 / Siegefire | 首次碰撞点燃落点十字并造成额外伤害。 · The first push impact ignites and damages the landing cross. |
+| 击退＋冰 / Push + Frost | 冰川碎撞 / Glacial Ram | 先施冰缓，碰撞时可碎冰。 · Chill before pushing to enable Shatter on impact. |
+| 位移＋近战 / Move + melee | 影袭突进 / Blinkblade | 落地后下一次直接攻击穿甲并加伤。 · The next direct hit after moving pierces Block and gains damage. |
+| 格挡＋攻击 / Block + attack | 铁壁反震 / Aegis Reprisal | 直接命中附加当前格挡的一部分。 · Add a share of current Block to each direct hit. |
+| 拉近＋近战或范围 / Pull + melee or area | 锁喉处决 / Hook Execution | 拉至身边的敌人承受更多直接伤害。 · Deal bonus direct damage to enemies pulled adjacent. |
+| 火＋毒 / Fire + Poison | 瘟火连爆 / Plaguefire | 对元素首个命中敌人施毒并爆燃。 · Poison and detonate the first enemy touched by an element. |
+| 雷＋冰 / Shock + Frost | 极寒超导 / Cryocircuit | 沿相连导电格破甲并造成伤害。 · Strip enemy Block and deal damage along connected conduits. |
+| 召唤＋击退 / Summon + push | 机关弹射 / Rig Launcher | 将新机关向外弹射。 · Launch the new construct away from the hero. |
+| 召唤＋雷或充能 / Summon + Shock or charge | 超频阵列 / Overclock Array | 存活机关额外行动。 · Living constructs take an extra action. |
+| 抽牌＋零费或返能 / Draw + zero cost or refund | 思维超流 / Thoughtflow | 本回合第三张及以后打出可回能。 · Refund Energy on the third or later play of the turn. |
+| 行攻击＋击退 / Row attack + push | 串刺贯推 / Skewering Tide | 推开本次行攻击命中的存活敌人。 · Push surviving enemies hit by the row attack. |
+| 易位或背刺＋攻击 / Swap or backstab + attack | 幻影折跃 / Phantom Fold | 打出共鸣牌后恢复步数。 · Regain a tactical step after playing this hybrid. |
+| 两张同名牌 / Two matching cards | 双生极意 / Twin Mastery | 主效果数值放大，执行一组。 · Amplify and resolve one set of base effects. |
+| 两张均至少 2 费 / Both cost at least 2 | 秘术超载 / Arcane Overload | 费用封顶、抽牌、首击加伤并获得回响。 · Cap the cost, draw, boost the first hit and gain Echo. |
+
+第二、三幕的**远古熔炉**共享每局一次的传奇升华。选择一张融合牌检查黑金成品，确认后增强共鸣并开放第三个印记槽。可在「图鉴 → 融合共鸣谱 & 神牌名人堂」查看 14 种配方的具体数值以及实际收藏的传奇牌和印记。
+
+**Ancient Forges** in Acts II and III share one elevation per expedition. Preview and confirm a fused card to amplify its resonance and unlock its third sigil slot. The **Resonance recipes & Mythic hall** journal tab lists the exact values for all 14 recipes and keeps the actual mythic cards you earned, including their sigils.
+
+### 融合与射程遗物 · Forge and range relics
+
+| 遗物 / Relic | 效果 / Effect |
+| --- | --- |
+| 随身坩埚 / Pocket Crucible | 每战首次打出满足配方的两张基础牌，生成零费临时融合牌。手满置于抽牌堆顶，打出后消散。 · The first compatible pair played each battle creates a free temporary hybrid in hand, or on top of the draw pile if the hand is full. It exhausts on play. |
+| 长柄符文 / Longhaft Rune | 贴身射程延长至 2 格，保留背刺。 · Extend melee reach to two and retain backstab. |
+| 共鸣音叉 / Resonance Fork | 共鸣附加伤害增加 35%，向下取整。 · Gain 35% extra resonance bonus damage, rounded down. |
+| 观星照尺 / Sightline Glass | 每回合首次打出同行或远程攻击牌，获得 4 格挡。 · Gain four Block on the first row or ranged attack card each turn. |
+| 回声金箔 / Echo Foil | 每回合首次打出共鸣牌，抽 1 张。 · Draw one on the first resonant card each turn. |
+| 玄金纺锤 / Gilt Spindle | 每战首次打出传奇牌，获得 1 步和 1 能量。 · Gain one step and one Energy on the first mythic card each battle. |
 
 游戏会自动保存远征。刷新可恢复进度，也可在标题页选择「继续远征」。要将当前局面带到另一个浏览器，复制远征分享码，并在另一端导入。
 
 Runs save automatically to local browser storage. Refresh to resume, or use **Continue run** on the title screen. To move a position between browsers, export its **RD1** share code and import it on the other device.
+
+## 首领战 · Boss encounters
+
+首领居中，精英护卫从侧翼切入。第二、三幕的另一侧还有一名普通敌人。按 `M` 检查走位后还会受到哪些预告攻击。巨岩守卫与星穹织弈者身上的「荆刺」会在它们被牌伤及并存活时反击，每张牌最多一次。第一阶段反击 5 点，第二阶段 8 点。先叠格挡、用高伤害单击，或让机关在回合末开火，都能减少损血。
+
+Bosses start near the center with an elite on one flank. In Acts II and III, a regular enemy holds the other wing. Press `M` to inspect which attacks a step will avoid. The Warden and the Grandmaster retaliate once per damaging card they survive, for 5 damage in phase I and 8 in phase II. Block absorbs the retaliation. A heavy hit or an end-of-turn turret volley can save health.
 
 ## 工程验证 · Verification
 
@@ -55,12 +117,12 @@ Runs save automatically to local browser storage. Refresh to resume, or use **Co
 | `npm run typecheck` | 全项目严格类型检查，另用纯 ECMAScript 库编译引擎 · Strict project types and a separate DOM-free engine check |
 | `npm test` | 机制、存档、融合与确定性，包括 5,000 回合混沌重放 · Mechanics, saves, fusion and deterministic replay across 5,000 chaos turns |
 | `npm run build` | 构建可部署的静态站点至 `dist/` · Build the static release in `dist/` |
-| `npm run bench:balance` | 每职业 50 局，共 150 局完整 AI 远征 · Run 50 paired seeds per hero and report picks, win rates and throughput |
+| `npm run bench:balance` | A0 每职业 50 局，A5、A10 每职业各 10 局，共 210 局 · Run 150 paired-seed expeditions at A0 plus 30 at A5 and 30 at A10 |
 | `npm run test:e2e` | 构建后启动生产预览，用 Google Chrome 验证桌面与 390px 触屏布局 · Build, serve and test the release in desktop and 390px touch Chrome |
 
-E2E 使用本机 Google Chrome。尚未安装时执行 `npx playwright install chrome`。若需逐局平衡数据，执行 `npm run bench:balance -- --json`。
+E2E 使用本机 Google Chrome。尚未安装时执行 `npx playwright install chrome`。平衡报告列出各阶胜率、冷门牌的提供／选择／使用次数、战术动作与循环护栏。用 `npm run bench:balance -- --json` 导出逐局数据，或用 `--seeds=10` 做短跑。加 `--compare-steps` 可对照同批 A0 种子下主动走位与优先原地出牌的差别。
 
-The E2E suite launches the Google Chrome channel. Install it with `npx playwright install chrome` if needed. Pass `--json` to the balance command for per-run data or `--seeds=10` for a shorter, ten-seed-per-hero sample.
+The E2E suite launches the Google Chrome channel. Install it with `npx playwright install chrome` if needed. The balance report includes win rates by difficulty, offers, picks and plays for the previously unused cards, tactical actions and loop guards. Pass `--json` for per-run data or `--seeds=10` to sample ten paired seeds per hero at each difficulty. Add `--compare-steps` to replay the paired A0 sample with a card-first movement policy.
 
 视觉由 SVG 与 CSS 绘制，声音由 Web Audio 实时合成。无界面 TypeScript 引擎在 Node 中也能逐步重放同一种子与行动序列。规则、验收标准与逐阶段实测记录见 [SPEC.md](SPEC.md)、[MILESTONES.md](MILESTONES.md) 和 [PROGRESS.md](PROGRESS.md)。
 

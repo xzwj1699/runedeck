@@ -27,9 +27,9 @@ describe('keyboard and pointer enemy inspection', () => {
   it('shows the actual attack power, boss phase and a legal arrow-key focus destination at the board edge', () => {
     const state = createCombat(17), enemy=state.units[1];
     enemy.intent={kind:'line',direction:'left',amount:7,range:4,name:{zh:'光束',en:'Ray'}};
-    enemy.phase=2;enemy.boss=true;enemy.strength=2;
+    enemy.phase=2;enemy.boss=true;enemy.strength=2;enemy.affix='barbed';
     expect(intentBadge(state,enemy)).toBe('← 9');
-    expect(inspectIntent(state,enemy,'en').summary).toContain('Boss · Phase II');
+    expect(inspectIntent(state,enemy,'en').summary).toContain('Boss · Phase II · Barbed 8');
     expect(nextBoardFocus(0,'arrowup')).toBe(0);
     expect(nextBoardFocus(4,'arrowright')).toBe(4);
     expect(nextBoardFocus(10,'arrowdown')).toBe(10);

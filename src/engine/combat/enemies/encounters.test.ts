@@ -50,6 +50,26 @@ it('enters and restores each stage boss with its own template and live telegraph
   }
 });
 
+it('scales flanking patrols with the chapter while keeping boss and escort forecasts distinct', () => {
+  for (const act of [1,2,3]) {
+    const run=createRun(91);
+    run.act=act;
+    run.map[0].type='boss';
+    expect(enterRoom(run,run.map[0].id)).toBe(true);
+    const [hero,boss,...escorts]=run.combat!.units;
+    expect(boss.boss).toBe(true);
+    expect(boss.pos.y).toBe(hero.pos.y);
+    expect(escorts).toHaveLength(act===1?1:2);
+    expect(new Set(escorts.map(u=>u.pos.y)).size).toBe(escorts.length);
+    for(const escort of escorts){
+      const def=enemyCatalog.get(escort.templateId)!;
+      expect(escort.maxHp).toBe(Math.ceil(def.hp*(100+35*(act-1))/100));
+      expect(escort.strength??0).toBe((act-1)*2);
+      expect(escort.intent).toBeDefined();
+    }
+  }
+});
+
 it('keeps legacy starter encounters playable after an RD1 restore', () => {
   const run = createRun(90);
   enterRoom(run, run.map[0].id);

@@ -43,7 +43,8 @@ export function generateMap(seed: number, act: number): MapNode[] {
   const rng = new PRNG(seed ^ Math.imul(act, 0x9e3779b1));
   const rows = layout.map((types, row) => rng.shuffle([...types]).map((type, i): MapNode => {
     const lane = types.length === 1 ? 1 : i;
-    return { id: `a${act}r${row}l${lane}`, row, lane, type, next: [] };
+    const patrol = act >= 2 && row === 6 && type === 'event';
+    return { id: `a${act}r${row}l${lane}`, row, lane, type: patrol ? 'elite' : type, next: [] };
   }));
   for (let row = 0; row < rows.length - 1; row++) {
     const next = rows[row + 1];

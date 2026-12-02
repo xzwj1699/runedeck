@@ -3,7 +3,7 @@ import { paintTile, setTerrain, tileAt } from '../../elements';
 import { damage, moveUnit, push, samePos, toward, unitAt, WIDTH } from '../../grid';
 import type { Intent, Pos, Tile, Unit } from '../../types';
 import type { CombatState } from '../state';
-import { attackPower, cells, intentTiles } from './intentGeometry';
+import { attackPower, barbDamage, cells, intentTiles } from './intentGeometry';
 
 export { affixes, intentDescription, intentTiles } from './intentGeometry';
 
@@ -124,8 +124,9 @@ export function resolveAffixes(state: CombatState, start: number, cardPlay = fal
     }
     if (cardPlay && event.kind === 'damage' && actor?.affix === 'barbed' && actor.hp > 0 && !retaliated.has(actor.id)) {
       retaliated.add(actor.id);
-      state.log.push({ kind: 'affix', detail: 'barbed', unitId: actor.id });
-      damage(state, hero, 2);
+      const amount = barbDamage(actor);
+      state.log.push({ kind: 'affix', detail: 'barbed', unitId: actor.id, amount });
+      damage(state, hero, amount);
     }
   }
 }

@@ -5,9 +5,14 @@ import type { Affix, BoardState, Direction, Intent, Pos, Text, Unit } from '../.
 export const cells: Pos[] = Array.from({ length: WIDTH * HEIGHT }, (_, i) => ({ x: i % WIDTH, y: Math.floor(i / WIDTH) }));
 export const affixes: Record<Affix, { name: Text; description: Text }> = {
   armored: { name: { zh: '重甲', en: 'Armored' }, description: { zh: '执行意图前获得 3 格挡。', en: 'Gains 3 Block before carrying out an intent.' } },
-  barbed: { name: { zh: '荆刺', en: 'Barbed' }, description: { zh: '被卡牌伤及且存活时，反击英雄 2 点。每牌一次。', en: 'After surviving damage from a card, retaliates for 2 once per play.' } },
+  barbed: { name: { zh: '荆刺', en: 'Barbed' }, description: { zh: '被卡牌伤及且存活时反击，每牌一次。精英 2 点，首领 5 点，首领第二阶段 8 点。格挡可抵消。', en: 'Retaliates once per damaging card survived. Elites deal 2, bosses deal 5, or 8 in phase two. Block absorbs it.' } },
   volatile: { name: { zh: '易爆', en: 'Volatile' }, description: { zh: '死亡时对正交邻格所有单位造成 4 点伤害。', en: 'On death, deals 4 damage to all orthogonally adjacent units.' } },
 };
+
+export function barbDamage(unit: Unit): number {
+  if (!unit.boss) return 2;
+  return unit.phase === 2 ? 8 : 5;
+}
 
 const facing: Record<Direction, Text> = {
   left: { zh: '左', en: 'left' }, right: { zh: '右', en: 'right' },

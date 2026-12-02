@@ -1,3 +1,4 @@
+import type { StepPolicy } from './tactics';
 import { allCards } from '../cards/catalog';
 import type { HeroId } from '../cards/types';
 import { validTargets } from '../combat/resolver';
@@ -13,9 +14,9 @@ const emptyCard = ():CardStats=>({rewardOffers:0,shopOffers:0,rewardPicks:0,purc
 const counter = (cards:CardLedger,id:string):CardStats => cards[id] ??= emptyCard();
 
 export interface RunReport {
-  hero:HeroId; seed:number; outcome:'victory'|'defeat'|'guard'; act:number; rooms:number;
+  hero:HeroId; seed:number; ascension:number; outcome:'victory'|'defeat'|'guard'; act:number; rooms:number;
   turns:number; battles:number; bossWins:number; bossFights:number; bossTurns:number; bossOpeningKills:number; actions:number; guardedEnds:number; maxBattleTurns:number; maxTurnPlays:number;
-  fusions:number; imprints:number; relicPurchases:number; collisions:number; reactions:number;
+  freeSteps:number; backstabs:number; resonantFusions:number; mythics:number; resonanceTriggers:number; fusions:number; imprints:number; relicPurchases:number; collisions:number; reactions:number;
   lastFoes:string[]; defeatedAt?:string; failure?:string; cards:CardLedger;
 }
 export interface RunLimits { maxActions:number; maxBattleTurns:number; maxRoomActions?:number }
@@ -35,11 +36,11 @@ function inspectHand(run:RunState,cards:CardLedger):void {
     if (validTargets(combat,index).length) stat.legalChecks++;
   }
 }
-export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimits):RunReport {
-  const run=createRun(seed,hero);
+export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimits,ascension=0,steps:StepPolicy='plan'):RunReport {
+  const run=createRun(seed,hero,{ascension});
   const report:RunReport={
-    hero,seed,outcome:'guard',act:1,rooms:0,turns:0,battles:0,bossWins:0,bossFights:0,bossTurns:0,bossOpeningKills:0,actions:0,guardedEnds:0,
-    maxBattleTurns:0,maxTurnPlays:0,fusions:0,imprints:0,relicPurchases:0,collisions:0,reactions:0,lastFoes:[],cards:{},
+    hero,seed,ascension,outcome:'guard',act:1,rooms:0,turns:0,battles:0,bossWins:0,bossFights:0,bossTurns:0,bossOpeningKills:0,actions:0,guardedEnds:0,
+    freeSteps:0,backstabs:0,resonantFusions:0,mythics:0,resonanceTriggers:0,maxBattleTurns:0,maxTurnPlays:0,fusions:0,imprints:0,relicPurchases:0,collisions:0,reactions:0,lastFoes:[],cards:{},
   };
   let playsThisTurn=0;
   let roomActions=0;
@@ -51,7 +52,7 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
     }
     if (roomActions>=(limits.maxRoomActions ?? 600)) { report.failure='room action limit'; break; }
     inspectHand(run,report.cards);
-    const action=nextBotAction(run,playsThisTurn);
+    const action=nextBotAction(run,playsThisTurn,steps);
     const played=action.kind==='play' ? combat?.hand[action.index]?.id : undefined;
     const offer=action.kind==='buy' ? run.shop?.offers.find(o=>o.id===action.id) : undefined;
     const reward=action.kind==='reward' && action.index!==null ? run.reward?.cards[action.index] : undefined;
@@ -60,14 +61,20 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
     const lostAt=action.kind==='finish' && combat?.outcome==='defeat' ? report.lastFoes.join('+') : action.kind==='event' ? run.eventId : undefined;
     const logStart=combat?.log.length??0;
     if(action.kind==='done' || !applyBotAction(run,action)){report.failure='illegal '+action.kind+' at '+run.phase;break;}
-    if(lostAt) report.defeatedAt=lostAt;
+    if(lostAt && run.hp<=0) report.defeatedAt=lostAt;
     report.actions++;
     roomActions=action.kind==='enter'?0:roomActions+1;
     if(played) {counter(report.cards,played).plays++;playsThisTurn++;report.maxTurnPlays=Math.max(report.maxTurnPlays,playsThisTurn);}
     if(reward) counter(report.cards,reward.id).rewardPicks++;
     if(offer?.card) counter(report.cards,offer.card.id).purchases++;
     if(offer?.kind==='relic') report.relicPurchases++;
-    if(action.kind==='fuse') report.fusions++;
+    if(action.kind==='step') report.freeSteps++;
+    if(action.kind==='elevate') report.mythics++;
+    if(action.kind==='fuse') {
+      report.fusions++;
+      const fusedIndex = action.a - (action.b < action.a ? 1 : 0);
+      if (run.deck[fusedIndex]?.resonance) report.resonantFusions++;
+    }
     if(action.kind==='imprint' || offer?.kind==='imprint') report.imprints++;
     if (bossBattle && combat) {
       report.bossFights++;
@@ -92,6 +99,8 @@ export function simulateRun(seed:number,hero:HeroId,limits:RunLimits=defaultLimi
     if(combat){
       report.maxBattleTurns=Math.max(report.maxBattleTurns,combat.turn);
       for(let i=logStart;i<combat.log.length;i++){
+        if(combat.log[i].kind==='backstab') report.backstabs++;
+        if(combat.log[i].kind==='resonance') report.resonanceTriggers++;
         if(combat.log[i].kind==='collision') report.collisions++;
         if(combat.log[i].kind==='reaction') report.reactions++;
       }
@@ -148,6 +157,6 @@ export function summarizeRuns(runs:readonly RunReport[]) {
     };
   });
 }
-export function runBatch(seeds:readonly number[]=pairedSeeds()):RunReport[] {
-  return heroes.flatMap(h=>seeds.map(seed=>simulateRun(seed,h.id)));
+export function runBatch(seeds:readonly number[]=pairedSeeds(),ascension=0,steps:StepPolicy='plan'):RunReport[] {
+  return heroes.flatMap(h=>seeds.map(seed=>simulateRun(seed,h.id,defaultLimits,ascension,steps)));
 }

@@ -23,6 +23,7 @@ it('connects every node in both directions for 50 seeds in each of three acts', 
     expect(canFinish.size).toBe(map.length);
     expect(finish.type).toBe('boss');
     expect(finish.row).toBe(11);
+    if (act >= 2) expect(new Set(map.filter(n=>n.row===6).map(n=>n.type))).toEqual(new Set(['battle','elite']));
     expect(new Set(map.map(n => n.type)).size).toBe(8);
     expect(map.filter(n => n.type === 'campfire').every(n => n.row >= 4)).toBe(true);
     expect(map.filter(n => n.type === 'elite').every(n => n.row >= 3 && n.row <= 9)).toBe(true);

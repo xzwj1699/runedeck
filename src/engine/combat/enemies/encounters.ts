@@ -1,3 +1,4 @@
+import { WIDTH } from '../../board';
 import type { PRNG } from '../../prng';
 import type { Pos, Tile, Unit } from '../../types';
 import { galleryTiles } from '../gallery';
@@ -26,13 +27,27 @@ export function createEncounter(rng: PRNG, act: number, row: number, rank: Encou
     [tiles[8], tiles[opening]] = [tiles[opening], tiles[8]];
   }
   // The first foe threatens the center. The second can intercept an attack after a displacement.
-  const positions: Pos[] = [{ x: rank === 'boss' ? 4 : 3, y: 1 }, { x: 4, y: rng.chance(.5) ? 0 : 2 }];
-  if (rank === 'boss') return { tiles, enemies: [makeEnemy(enemyPool(act, 'boss')[0], positions[0])] };
+  const center: Pos = { x: 3, y: 1 };
+  const flankRow = rng.chance(.5) ? 0 : 2;
+  if (rank === 'boss') {
+    // Offset the boss from its escort so one free step cannot simply sidestep both lanes.
+    const boss = makeEnemy(enemyPool(act, 'boss')[0], center);
+    const flank = { x: 1, y: flankRow };
+    const escort = makeEnemy(rng.pick(enemyPool(act, 'elite')), flank);
+    const enemies = [boss, escort];
+    if (act >= 2) {
+      // The other wing can be used as cover or knocked into the escort.
+      const y = 2 - flank.y;
+      const x = tiles[y * WIDTH + 2] === 'CHASM' ? 3 : 2;
+      enemies.push(makeEnemy(rng.pick(enemyPool(act, 'normal')), { x, y }));
+    }
+    return { tiles, enemies };
+  }
   const normals = rng.shuffle(enemyPool(act, 'normal'));
   const first = rank === 'elite' ? rng.pick(enemyPool(act, 'elite')) : normals.pop()!;
-  const enemies = [makeEnemy(first, positions[0])];
-  if ((rank === 'battle' && row >= 4) || (rank === 'elite' && act > 1)) {
-    enemies.push(makeEnemy(normals[0], positions[1]));
+  const enemies = [makeEnemy(first, center)];
+  if ((rank === 'battle' && row >= 4) || rank === 'elite') {
+    enemies.push(makeEnemy(normals[0], {x:4,y:flankRow}));
   }
   return { enemies, tiles };
 }

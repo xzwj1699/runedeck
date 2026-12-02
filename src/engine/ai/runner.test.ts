@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deadCardAudit, mergeCards, pairedSeeds, simulateRun, summarizeRuns, type CardStats } from './runner';
+import { deadCardAudit, mergeCards, pairedSeeds, runBatch, simulateRun, summarizeRuns, type CardStats } from './runner';
 import { heroes } from '../heroes';
 
 describe('paired balance audit',()=>{
@@ -12,6 +12,21 @@ describe('paired balance audit',()=>{
     expect(short.outcome).toBe('guard');
     expect(summarizeRuns([short])[0]).toMatchObject({runs:1,wins:0,defeats:0,guards:1});
     expect(mergeCards([short])).toEqual({});
+  });
+  it('replays paired ascension runs and counts only committed steps, resonances and elevations',()=>{
+    const seeds=pairedSeeds(1);
+    const atFive=runBatch(seeds,5);
+    expect(atFive.map(r=>r.hero)).toEqual(heroes.map(h=>h.id));
+    expect(atFive.every(r=>r.seed===seeds[0] && r.ascension===5 && !r.failure)).toBe(true);
+    for (const report of atFive) {
+      expect(report).toEqual(simulateRun(seeds[0],report.hero,undefined,5));
+      expect(report.freeSteps).toBeGreaterThan(0);
+      expect(report.resonanceTriggers).toBeGreaterThan(0);
+      expect(report.resonantFusions).toBeGreaterThan(0);
+      expect(report.resonantFusions).toBeLessThanOrEqual(report.fusions);
+      expect([0,1]).toContain(report.mythics);
+    }
+    expect(atFive.some(r=>r.mythics===1 && r.backstabs>0)).toBe(true);
   });
   it('distinguishes lack of offers from low pick rate, missing hand observations, and lack of a legal play',()=>{
     const offered:CardStats={rewardOffers:1,shopOffers:0,rewardPicks:0,purchases:0,handChecks:0,legalChecks:0,plays:0};
@@ -30,6 +45,7 @@ describe('legal three-act hero victories',()=>{
     const report=simulateRun(2654393344,hero.id);
     expect(report.outcome).toBe('victory');
     expect(report.failure).toBeUndefined();
+    expect(report.defeatedAt).toBeUndefined();
     expect(report.bossWins).toBe(3);
     expect(report.bossFights).toBe(3);
     expect(report.bossTurns).toBeGreaterThanOrEqual(report.bossFights);

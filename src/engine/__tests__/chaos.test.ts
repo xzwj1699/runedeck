@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { allCards } from '../cards/catalog';
-import { canFuse, canImprint, fuseCards, imprintCard } from '../cards/fusion';
+import { canFuse, canImprint, elevateCard, fuseCards, imprintCard } from '../cards/fusion';
+import { rangeNames } from '../cards/range';
+import { resonances, type ResonanceId } from '../cards/resonances';
 import { sigilIds } from '../cards/sigils';
-import { copyCard } from '../cards/types';
+import { copyCard, type Card, type CardRange } from '../cards/types';
 import { createEncounter, type EncounterRank } from '../combat/enemies/encounters';
 import { freeStep, freeStepTargets } from '../combat/freeStep';
 import { endTurn, playCard, validTargets } from '../combat/resolver';
-import { createCombat, HAND_CAP, type CombatState } from '../combat/state';
+import { createCombat, getHero, HAND_CAP, type CombatState } from '../combat/state';
 import { inBounds } from '../grid';
 import { heroes } from '../heroes';
 import { PRNG } from '../prng';
 import { relicPool } from '../relics/catalog';
 import { tileNames } from '../terrain';
 import type { CombatEvent, Pos, Tile, Unit } from '../types';
+import { recipeAction, recipeEncounter, scriptedRecipes, type CardAction } from './resonanceScenarios';
 
 const ranks: EncounterRank[] = ['battle', 'elite', 'boss'];
 const tiles = Object.keys(tileNames) as Tile[];
@@ -35,7 +38,8 @@ function encounter(id: number): CombatState {
     if (canImprint(deck[i], sigil)) deck[i] = imprintCard(deck[i], sigil);
   }
   const candidates = deck.filter(card => canFuse(card, card));
-  deck.push(fuseCards(rng.pick(candidates), rng.pick(candidates)));
+  const hybrid=fuseCards(rng.pick(candidates), rng.pick(candidates));
+  deck.push(Math.floor(id/3)%5===0 ? elevateCard(hybrid) : hybrid);
   const relics = [hero.starterRelic, ...rng.shuffle([...allRelics]).slice(0, 3).map(r => r.id)];
   return createCombat(rng.nextU32(), {
     hero: unit, deck, relics, enemies: spawn.enemies, tiles: spawn.tiles.map(t => rng.chance(.5) ? rng.pick(tiles) : t),
@@ -43,15 +47,23 @@ function encounter(id: number): CombatState {
   });
 }
 
-type Action = { index: number; pos: Pos; card: string } | { step:Pos } | 'end';
-interface TurnRecord { actions: Action[]; snapshot: string }
-interface Coverage { plays: number; fused: number; summons: number; reactions: Set<string>; sigils: Set<string>; maxEvents: number }
+type Action = CardAction | { step:Pos } | 'end';
+interface Coverage {
+  plays: number; fused: number; mythicPlays:number; steps:number; backstabs:number; summons: number; maxEvents: number;
+  ranges:Map<CardRange,number>; ordinary:Map<ResonanceId,number>; mythic:Map<ResonanceId,number>;
+  reactions: Set<string>; sigils: Set<string>; stepHeroes:Set<string>; backstabHeroes:Set<string>;
+}
 
 function assertBoard(state: CombatState): void {
-  if (state.tiles.length !== 15 || state.hand.length > HAND_CAP || state.energy < 0) throw new Error('Illegal board or resources');
+  const legalValue = (n:number) => Number.isSafeInteger(n) && n>=0;
+  if (state.tiles.length !== 15 || state.hand.length > HAND_CAP || !legalValue(state.energy) ||
+    !legalValue(state.freeSteps)) throw new Error('Illegal board or resources');
   const occupied = new Set<number>();
   for (const unit of state.units) {
-    if (!inBounds(unit.pos) || unit.hp < 0 || unit.hp > unit.maxHp || unit.block < 0) throw new Error('Invalid unit ' + unit.id);
+    if (!inBounds(unit.pos) || unit.hp>unit.maxHp ||
+      ![unit.hp,unit.maxHp,unit.block,unit.charge??0,...Object.values(unit.status??{})].every(legalValue)) {
+      throw new Error('Invalid unit ' + unit.id);
+    }
     if (unit.hp <= 0) continue;
     const tile = unit.pos.y * 5 + unit.pos.x;
     if (occupied.has(tile)) throw new Error('Two living units share tile ' + tile);
@@ -94,9 +106,34 @@ function randomAction(state: CombatState, rng: PRNG): Action {
   return { index, card: card.id, pos: { ...rng.pick(targets) } };
 }
 
+function increment<K>(counts:Map<K,number>,key:K):void { counts.set(key,(counts.get(key) ?? 0)+1); }
+
+function record(coverage:Coverage, events:CombatEvent[], hero:string, card?:Card):void {
+  coverage.maxEvents=Math.max(coverage.maxEvents,events.length);
+  for (const event of events) {
+    if (event.kind==='play') {
+      if (!card || card.id!==event.detail) throw new Error('Card play attribution failed');
+      coverage.plays++;
+      if (card.fusedFrom) coverage.fused++;
+      if (card.mythic) coverage.mythicPlays++;
+      increment(coverage.ranges,card.range);
+      card.sigils.forEach(mark=>coverage.sigils.add(mark));
+    }
+    if (event.kind==='resonance') {
+      if (!card?.resonance || event.detail!==card.resonance) throw new Error('Unattributed resonance trigger');
+      increment(card.mythic ? coverage.mythic : coverage.ordinary,card.resonance);
+    }
+    if (event.kind==='free-step') { coverage.steps++; coverage.stepHeroes.add(hero); }
+    if (event.kind==='backstab') { coverage.backstabs++; coverage.backstabHeroes.add(hero); }
+    if (event.kind==='summon') coverage.summons++;
+    if (event.kind==='reaction' && event.detail) coverage.reactions.add(event.detail);
+  }
+}
+
 function perform(state: CombatState, action: Action, reset: () => void, coverage?: Coverage): void {
   reset();
   const start = state.log.length;
+  let played:Card|undefined;
   if (action === 'end') {
     const turn = state.turn;
     endTurn(state);
@@ -104,58 +141,65 @@ function perform(state: CombatState, action: Action, reset: () => void, coverage
   } else if ('step' in action) {
     if (!freeStep(state,action.step)) throw new Error('Illegal recorded tactical step');
   } else {
-    const card = state.hand[action.index];
-    if (card?.id !== action.card || !playCard(state, action.index, action.pos)) throw new Error('Illegal recorded card play');
-    if (coverage) {
-      coverage.plays++;
-      if (card.fusedFrom) coverage.fused++;
-      card.sigils.forEach(mark => coverage.sigils.add(mark));
-    }
+    played = state.hand[action.index];
+    if (played?.id !== action.card || !playCard(state, action.index, action.pos)) throw new Error('Illegal recorded card play');
   }
   assertBoard(state);
-  if (coverage) {
-    coverage.maxEvents = Math.max(coverage.maxEvents, state.log.length - start);
-    for (const event of state.log.slice(start)) {
-      if (event.kind === 'summon') coverage.summons++;
-      if (event.kind === 'reaction' && event.detail) coverage.reactions.add(event.detail);
-    }
-  }
+  if (coverage) record(coverage,state.log.slice(start),getHero(state).templateId,played);
 }
 
 describe('combat chaos and replay', () => {
   it('resolves 5,000 live enemy/turn phases and independently replays every card, state and log', () => {
-    const coverage: Coverage = { plays: 0, fused: 0, summons: 0, reactions: new Set(), sigils: new Set(), maxEvents: 0 };
+    const coverage: Coverage = { plays:0, fused:0, mythicPlays:0, steps:0, backstabs:0, summons:0, maxEvents:0,
+      ranges:new Map(), ordinary:new Map(), mythic:new Map(), reactions:new Set(), sigils:new Set(),stepHeroes:new Set(),backstabHeroes:new Set() };
     let completedTurns = 0;
+    const scriptedRuns = scriptedRecipes.length*2;
     for (let id = 0; completedTurns < turnGoal; id++) {
       const rng = new PRNG(id ^ 0x704ac592);
-      const live = encounter(id), reset = guardLog(live), history: TurnRecord[] = [];
+      const recipe=id<scriptedRuns ? scriptedRecipes[id%scriptedRecipes.length] : undefined;
+      const mythic=id>=scriptedRecipes.length;
+      const initialize=()=>recipe ? recipeEncounter(recipe,mythic) : encounter(id-scriptedRuns);
+      const live=initialize(), replay=initialize(), reset=guardLog(live), resetReplay=guardLog(replay);
+      let turns=0;
       while (live.outcome === 'active' && completedTurns < turnGoal) {
-        if (history.length >= 150) throw new Error('Encounter did not reach a terminal result within 150 turns: ' + id);
+        if (++turns>150) throw new Error('Encounter did not reach a terminal result within 150 turns: ' + id);
         const actions: Action[] = [];
         while (live.outcome === 'active') {
           if (actions.length > 32) throw new Error('Possible unbounded card cycle in encounter ' + id);
-          const action = randomAction(live, rng);
+          const action = recipe ? recipeAction(live,recipe,actions.length) : randomAction(live,rng);
           actions.push(action);
           perform(live, action, reset, coverage);
           if (action === 'end') { completedTurns++; break; }
         }
-        history.push({ actions, snapshot: snapshot(live) });
-      }
-      const replay = encounter(id), resetReplay = guardLog(replay);
-      for (const [index, turn] of history.entries()) {
-        for (const action of turn.actions) perform(replay, action, resetReplay);
-        // Compare the full snapshot including log ordering. Never clone live state to initialize replay.
-        if (JSON.stringify(replay) !== turn.snapshot) throw new Error('Replay diverged: encounter ' + id + ' turn ' + (index + 1));
+        for (const action of actions) perform(replay,action,resetReplay);
+        // Both engines built the board, materials and shuffle from scratch. Retain only this turn's input.
+        if (JSON.stringify(replay)!==snapshot(live)) throw new Error('Replay diverged: encounter ' + id + ' turn ' + turns);
+        if (recipe) {
+          expect((mythic ? coverage.mythic : coverage.ordinary).get(recipe)).toBe(1);
+          expect(actions.at(-1)).toBe('end');
+          break;
+        }
       }
     }
-    console.info('Chaos audit', { completedTurns, plays: coverage.plays, fused: coverage.fused, summons: coverage.summons,
-      maxEventsPerAction: coverage.maxEvents, reactions: coverage.reactions.size, sigils: coverage.sigils.size });
+    console.info('Chaos audit', { completedTurns, randomTurns:completedTurns-scriptedRuns, plays: coverage.plays,
+      fused:coverage.fused, mythicPlays:coverage.mythicPlays, steps:coverage.steps, backstabs:coverage.backstabs,
+      summons:coverage.summons, maxEventsPerAction:coverage.maxEvents, reactions:coverage.reactions.size, sigils:coverage.sigils.size,
+      ranges:Object.fromEntries(coverage.ranges), ordinary:Object.fromEntries(coverage.ordinary), mythic:Object.fromEntries(coverage.mythic) });
     expect(completedTurns).toBe(turnGoal);
     expect(coverage.plays).toBeGreaterThan(turnGoal);
     expect(coverage.fused).toBeGreaterThan(100);
     expect(coverage.summons).toBeGreaterThan(100);
     expect(coverage.reactions.size).toBe(5);
     expect(coverage.sigils.size).toBe(12);
+    expect(new Set(coverage.ranges.keys())).toEqual(new Set(Object.keys(rangeNames)));
+    for (const counts of [coverage.ordinary,coverage.mythic]) {
+      expect(new Set(counts.keys())).toEqual(new Set(resonances.map(r=>r.id)));
+    }
+    expect(coverage.steps).toBeGreaterThan(100);
+    expect(coverage.backstabs).toBeGreaterThan(scriptedRuns);
+    expect(coverage.stepHeroes).toEqual(new Set(heroes.map(hero=>hero.id)));
+    expect(coverage.backstabHeroes).toEqual(coverage.stepHeroes);
+    expect(coverage.mythicPlays).toBeGreaterThan(scriptedRecipes.length);
     expect(coverage.maxEvents).toBeLessThanOrEqual(512);
   }, 20_000);
 });

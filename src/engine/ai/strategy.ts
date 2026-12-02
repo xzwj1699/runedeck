@@ -1,25 +1,10 @@
-import { canFuse, canImprint } from '../cards/fusion';
-import type { Card, EffectStep } from '../cards/types';
+import { canFuse, canImprint, fuseCards } from '../cards/fusion';
+import type { Card } from '../cards/types';
+import { cardValue, deckProfile, rewardValue } from './deckValue';
 import { canChooseEvent, eventCatalog } from '../run/events';
-import { availableNodes, type RunState } from '../run/runState';
+import { availableNodes, canForgeElevate, type RunState } from '../run/runState';
 import type { RoomType } from '../run/mapGen';
 import type { BotAction } from './bot';
-
-const weights: Record<EffectStep['kind'],number> = {
-  DAMAGE:1,ROW_DAMAGE:1.32,BLOCK:.64,BLOCK_SLAM:1.7,COUNTER:.72,PUSH:2.65,PULL:1.5,SWAP:2,MOVE:3,
-  DRAW:2.4,GAIN_ENERGY:4,GAIN_STEP:2,SET_TILE:0,SUMMON:0,OVERCHARGE:2.6,DETONATE_CONSTRUCTS:.86,
-};
-
-function value(card:Card):number {
-  if (card.type==='status' || card.type==='curse') return -12;
-  let total=0;
-  for(const step of card.effects){
-    if(step.kind==='SET_TILE') total+=step.tile==='CHASM' ? 8.5 : step.tile==='RUNE_AMP' ? 3.5 : step.shape ? 7 : 4.5;
-    else if(step.kind==='SUMMON') total+=(step.construct==='turret' ? 7.8 : 5.0)+step.amount*.15;
-    else total+=step.amount*weights[step.kind];
-  }
-  return (total+card.sigils.length*2.5)/(0.8+card.cost*.54);
-}
 
 function bestIndex<T>(items:readonly T[],score:(item:T,index:number)=>number):number {
   let index=-1, best=-Infinity;
@@ -27,21 +12,27 @@ function bestIndex<T>(items:readonly T[],score:(item:T,index:number)=>number):nu
   return index;
 }
 
-function rewardValue(run:RunState,card:Card):number {
-  const copies=run.deck.filter(c=>c.id===card.id).length;
-  return value(card) - copies*1.8 + (card.hero===run.hero ? .4 : 0);
-}
-
-function materials(run:RunState):[number,number]|undefined {
-  let best=-Infinity, pair:[number,number]|undefined;
-  for(const [i,a] of run.deck.entries()) for(const [j,b] of run.deck.entries()){
+function materials(run: RunState): BotAction<'fuse'> | undefined {
+  const profile=deckProfile(run.deck);
+  let best=-Infinity, choice: BotAction<'fuse'> | undefined;
+  const visited=new Set<string>();
+  for(const [i,a] of run.deck.entries()) for(const [j,b] of run.deck.entries()) {
     if(i===j || !canFuse(a,b)) continue;
-    const cost=Math.min(3, Math.max(a.cost,b.cost)+Number(a.cost>0 && b.cost>0 && a.rarity!==b.rarity));
-    const total=(value(a)+value(b)) / (1+cost*.22) + Number(a.targeting==='ANY_ENEMY')*1.5 +
-      Number(a.targeting===b.targeting) + Number(!a.sigils.length && !b.sigils.length)*1.5;
-    if(total>best){best=total;pair=[i,j];}
+    const id=[a,b].map(c=>[c.id,c.upgraded,c.cost,c.sigils.join('/')].join('|')).join('>');
+    if(visited.has(id)) continue;
+    visited.add(id);
+    for(const refinement of ['power','discount'] as const) {
+      const hybrid=fuseCards(a,b,refinement);
+      // The two source cards ultimately occupy one draw slot. A useful, accessible base aim matters.
+      const access = a.targeting==='ANY_CONSTRUCT' ? Math.min(0,profile.summons-2) :
+        a.targeting==='SELF' || a.targeting==='ANY_TILE' || a.targeting==='EMPTY_TILE' ? .9 : .45;
+      const repeated = hybrid.resonance && run.deck.some(c=>c.resonance===hybrid.resonance) ? 1.7 : 0;
+      const score=cardValue(hybrid,profile)-.28*(cardValue(a,profile)+cardValue(b,profile))+
+        access+Number(!!hybrid.resonance)*1.8-repeated;
+      if(score>best) { best=score; choice={kind:'fuse',a:i,b:j,refinement}; }
+    }
   }
-  return pair;
+  return choice;
 }
 
 function route(run:RunState):BotAction {
@@ -49,7 +40,7 @@ function route(run:RunState):BotAction {
   const health=run.hp/run.maxHp;
   const values:Record<RoomType,number>={
     battle:4, boss:15, elite:health>.78 ? 6.5 : 2, shop:run.gold>=64 ? 9 : 3,
-    forge:run.deck.length>=7 ? 8 : 4, event:6, campfire:health<.68 ? 11 : 7, treasure:9.5,
+    forge:health>.3 && run.act>=2 && !run.mythicUsed && run.deck.some(c=>c.fusedFrom) ? 13 : run.deck.length>=7 ? 8 : 4, event:6, campfire:health<.68 ? 11 : 7, treasure:9.5,
   };
   // Seeded route variety is independent of the hidden contents and RNG of each room.
   const i=bestIndex(nodes,node=>values[node.type]+((run.seed + node.lane*7+node.row*3)%13)*.17);
@@ -58,10 +49,13 @@ function route(run:RunState):BotAction {
 
 export function roomAction(run:RunState):BotAction {
   if(run.phase==='map') return route(run);
+  const profile=deckProfile(run.deck);
+  const value=(card:Card)=>cardValue(card,profile);
+  const reward=(card:Card)=>rewardValue(card,profile);
   if(run.phase==='reward'){
     const cards=run.reward?.cards ?? [];
-    const index=bestIndex(cards,c=>rewardValue(run,c));
-    return {kind:'reward',index:index>=0 && (run.deck.length<12 || rewardValue(run,cards[index])>7) ? index : null};
+    const index=bestIndex(cards,c=>reward(c));
+    return {kind:'reward',index:index>=0 && (run.deck.length<12 || reward(cards[index])>7) ? index : null};
   }
   if(run.phase==='shop'){
     const offers=(run.shop?.offers ?? []).filter(o=>!o.sold && o.price<=run.gold);
@@ -76,8 +70,8 @@ export function roomAction(run:RunState):BotAction {
       if(i>=0) return {kind:'buy',id:imprint.id,index:i};
     }
     const cards=offers.filter(o=>o.card);
-    const i=bestIndex(cards,o=>rewardValue(run,o.card!));
-    if(i>=0 && rewardValue(run,cards[i].card!)>6) return {kind:'buy',id:cards[i].id};
+    const i=bestIndex(cards,o=>reward(o.card!));
+    if(i>=0 && reward(cards[i].card!)>6) return {kind:'buy',id:cards[i].id};
     return {kind:'leave'};
   }
   if(run.phase==='campfire'){
@@ -87,8 +81,12 @@ export function roomAction(run:RunState):BotAction {
   }
   if(run.phase==='forge'){
     if(!run.forgeUsed?.fusion && run.deck.length>=5){
-      const pair=materials(run);
-      if(pair) return {kind:'fuse',a:pair[0],b:pair[1]};
+      const action=materials(run);
+      if(action) return action;
+    }
+    if(!run.mythicUsed && run.act>=2) {
+      const index=bestIndex(run.deck,(card,i)=>canForgeElevate(run,i) ? value(card)+Number(!!card.resonance)*2 : -Infinity);
+      if(index>=0) return {kind:'elevate',index};
     }
     if(!run.forgeUsed?.imprint){
       for(const sigil of ['ECHO','LEECH','PIERCE','INNATE'] as const) {

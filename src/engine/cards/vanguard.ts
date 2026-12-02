@@ -32,7 +32,7 @@ export const vanguardCards: Card[] = [
   rune('sweep', '横断斩', 'Row Cleave', 1, 'attack', 'ROW',
     '对自身正交相邻的所有敌人造成 6 点伤害。', 'Deal 6 damage to each orthogonally adjacent enemy.', { kind: 'ROW_DAMAGE', amount: 6 }),
   rune('exchange', '易位诀', 'Crossing Paths', 0, 'skill', 'ANY_ENEMY',
-    '与敌人交换位置。', 'Swap positions with an enemy.', { kind: 'SWAP', amount: 1 }),
+    '与敌人交换位置，再对其造成 4 伤害。', 'Swap with an enemy, then deal 4 damage to it.', { kind: 'SWAP', amount: 1 }, { kind: 'DAMAGE', amount: 4 }),
   rune('domino', '叠山劲', 'Domino Chain', 2, 'attack', 'ANY_ENEMY',
     '造成 8 点伤害并重推 2 格。相撞时连锁击退。', 'Deal 8 damage and push 2 tiles with domino force.', { kind: 'DAMAGE', amount: 8 }, { kind: 'PUSH', amount: 2, domino: true }),
   rune('brace', '叠甲印', 'Layered Ward', 2, 'skill', 'SELF',

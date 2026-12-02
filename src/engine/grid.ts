@@ -60,5 +60,10 @@ export function push(state: BoardState, unit: Unit, dir: Direction, distance: nu
 }
 
 export function pull(state: BoardState, unit: Unit, anchor: Pos, distance: number): void {
-  if (!samePos(unit.pos, anchor)) push(state, unit, toward(unit.pos, anchor), distance);
+  for (let i = 0; i < distance && unit.hp > 0 && !samePos(unit.pos, anchor); i++) {
+    const dir = toward(unit.pos, anchor);
+    const next = step(unit.pos, dir);
+    push(state, unit, dir, 1);
+    if (!samePos(unit.pos, next)) break;
+  }
 }

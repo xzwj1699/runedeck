@@ -74,6 +74,7 @@ describe('telegraphed intent execution', () => {
   it('rotates runes and creates an owner-bound sigil mimic', () => {
     const { s, foe } = setup('astral-grandmaster');
     setTerrain(s, { x: 4, y: 0 }, 'SPIKE');
+    stance(foe, 'shift', 0);
     executeIntent(s, foe);
     expect([tileAt(s, { x: 0, y: 0 }), tileAt(s, foe.pos)]).toEqual(['SPIKE', 'RUNE_AMP']);
     stance(foe, 'mirror', 7);
@@ -121,6 +122,21 @@ describe('telegraphed intent execution', () => {
     refreshOutcome(s);
     expect(foe.phase).toBe(2);
     expect(s.log.filter(e => e.kind === 'phase')).toHaveLength(1);
+  });
+  it.each([[1,5],[2,8]] as const)('forecasts boss thorns once per damaging play in phase %i', (phase, amount) => {
+    const { s, hero, foe } = setup('astral-grandmaster');
+    foe.phase = phase;
+    hero.pos = { x: 3, y: 1 };
+    hero.block = 3;
+    s.hand = [{ ...vanguardCards[0], effects: [{ kind:'DAMAGE', amount:3 }, { kind:'DAMAGE', amount:3 }] }];
+    const forecast = previewCardPlay(s, 0, foe.pos)!;
+    const start = s.log.length;
+    expect(playCard(s, 0, foe.pos)).toBe(true);
+    expect(s.log.slice(start)).toEqual(forecast.events);
+    expect(s.log.filter(e => e.kind === 'affix' && e.detail === 'barbed')).toEqual([
+      expect.objectContaining({ unitId:foe.id, amount }),
+    ]);
+    expect(hero.hp).toBe(hero.maxHp - amount + 3);
   });
   it('armored guards, barbed retaliates once per card and volatile explodes on death', () => {
     const armor = setup('basalt-bailiff');

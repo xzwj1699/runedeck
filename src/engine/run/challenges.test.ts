@@ -113,10 +113,10 @@ describe('cumulative ascension and saves', () => {
     const hp = at(0, 'battle').combat!.units[1].maxHp;
     for (let level = 0; level <= 10; level++) {
       const r = at(level, 'battle'), enemy = r.combat!.units[1];
-      expect(enemy.maxHp).toBe(level >= 1 ? Math.ceil(hp * 110 / 100) : hp);
+      expect(enemy.maxHp).toBe(level >= 1 ? Math.ceil(hp * 120 / 100) : hp);
       expect(r.gold).toBe(level >= 2 ? 53 : 65);
-      expect(enemy.strength ?? 0).toBe(level >= 3 ? 1 : 0);
-      expect(r.maxHp).toBe(level >= 4 ? 59 : 64);
+      expect(enemy.strength ?? 0).toBe(level >= 3 ? 3 : 0);
+      expect(r.maxHp).toBe(level >= 4 ? 57 : 64);
     }
   });
   it('applies A5 prices and A6 camp healing to actual transactions', () => {
@@ -130,15 +130,15 @@ describe('cumulative ascension and saves', () => {
   });
   it('boosts A7 elite HP beyond normal encounters and reduces A8 gold', () => {
     const elite = at(0, 'elite').combat!.units[1].maxHp;
-    expect(at(7, 'elite').combat!.units[1].maxHp).toBe(Math.ceil(elite * 132 / 100));
+    expect(at(7, 'elite').combat!.units[1].maxHp).toBe(Math.ceil(elite * 144 / 100));
     expect(clearBattle(at(7, 'battle')).gold - clearBattle(at(8, 'battle')).gold).toBe(6);
   });
   it('limits A9 act healing and strengthens A10 bosses only', () => {
     for (const level of [8, 9, 10]) {
       const r = at(level, 'boss'), foe = r.combat!.units[1];
-      expect(foe.strength).toBe(level === 10 ? 3 : 1);
+      expect(foe.strength).toBe(level === 10 ? 7 : 3);
       const base = at(0, 'boss').combat!.units[1].maxHp;
-      expect(foe.maxHp).toBe(Math.ceil(base * 1.1 * (level === 10 ? 1.25 : 1)));
+      expect(foe.maxHp).toBe(Math.ceil(base * (level === 10 ? 162 : 120) / 100));
       getHero(r.combat!).hp = 1;
       clearBattle(r); takeReward(r, null);
       expect([r.act, r.hp]).toEqual([2, 1 + Math.ceil(r.maxHp * (level >= 9 ? .125 : .25))]);

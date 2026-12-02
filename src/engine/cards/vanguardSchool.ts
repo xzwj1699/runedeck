@@ -9,7 +9,7 @@ export const vanguardSchool = inscribe('vanguard', [
   ['shoulder', '沉肩', 'Shoulder Check', 1, 'skill', 'ANY_ENEMY', 'common',
     '获得 5 点格挡，将敌人推开 1 格。', 'Gain 5 Block and push an enemy 1 tile.', e('BLOCK', 5), e('PUSH', 1)],
   ['iron-lure', '引铁诀', 'Lodestone Lure', 1, 'skill', 'ANY_ENEMY', 'common',
-    '拉近 2 格，抽 1 张牌。', 'Pull 2 tiles and draw 1 card.', e('PULL', 2), e('DRAW', 1)],
+    '拉近 2 格，获得 5 格挡，抽 1 张牌。', 'Pull 2 tiles, gain 5 Block and draw 1 card.', e('PULL', 2), e('BLOCK', 5), e('DRAW', 1)],
   ['faultline', '断层劲', 'Fault Line', 2, 'attack', 'ANY_ENEMY', 'uncommon',
     '重推 3 格，再造成 8 点伤害。', 'Push 3 tiles with domino force, then deal 8 damage.', { kind:'PUSH', amount:3, domino:true }, e('DAMAGE', 8)],
   ['mirror-step', '镜步', 'Mirror Step', 1, 'skill', 'ANY_ENEMY', 'uncommon',

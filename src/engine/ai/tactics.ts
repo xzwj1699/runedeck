@@ -2,97 +2,113 @@ import { previewCardPlay } from '../combat/preview';
 import { freeStep, freeStepTargets } from '../combat/freeStep';
 import { endTurn, validTargets } from '../combat/resolver';
 import { cloneCombat, getHero, type CombatState } from '../combat/state';
-import { tileAt } from '../elements';
+import { neighbors, tileAt } from '../elements';
+import { unitAt } from '../board';
 import type { Pos } from '../types';
+import { positioning } from './positioning';
 
 export const MAX_PLAYS_PER_TURN = 16;
 export type CombatChoice = {kind:'end'; guarded:boolean} | {kind:'play'; index:number; pos:Pos} | {kind:'step';pos:Pos};
+type Scored = { action: CombatChoice; score: number };
 
-/** When the old deck policy would pass, close the distance or open a shot on a real enemy. */
-function approach(state: CombatState): Pos | undefined {
-  const enemies = state.units.filter(u => u.kind === 'enemy' && u.hp > 0);
-  if (!enemies.length) return;
-  const score = (board: CombatState) => {
-    const hero = getHero(board);
-    const distance = Math.min(...enemies.map(u=>Math.abs(hero.pos.x-u.pos.x)+Math.abs(hero.pos.y-u.pos.y)));
-    const attacks = board.hand.filter((card, i)=>card.type==='attack' && validTargets(board,i).length).length;
-    const travelPriority = state.turn > 8 && hero.hp > 15 ? 13 : 1;
-    return attacks*3 - distance*travelPriority + hero.hp*2 - (hero.status?.burn??0) - (hero.status?.poison??0);
-  };
-  let high = score(state), best:Pos|undefined;
-  for (const pos of freeStepTargets(state)) {
-    const next = cloneCombat(state);
-    freeStep(next,pos);
-    const value = score(next);
-    if (next.outcome!=='defeat' && value>high) {high=value;best=pos;}
-  }
-  return best;
-}
-
-/** Evaluate only public board information. Future draw identities never enter this score. */
 function positionValue(state: CombatState): number {
   const hero = getHero(state);
   if (state.outcome === 'defeat') return -10000;
   const foes = state.units.filter(u=>u.kind==='enemy' && u.hp>0);
   let score = hero.hp * (hero.hp < 12 ? 3.5 : 2.6);
-  // Keep the low-health weighting continuous across the threshold.
   if (hero.hp>=12) score+=10.8;
   if (state.outcome==='victory') return score + 2500;
   score += tileAt(state,hero.pos)==='RUNE_AMP' ? 3 : 0;
+  score += state.landingStrike ? state.landingStrike * .6 : 0;
   score -= (hero.status?.poison ?? 0) * 2 + (hero.status?.burn ?? 0) * 1.3;
   for (const foe of foes) {
     const weight = foe.templateId==='rock-pillar' ? .08 : foe.templateId==='sigil-mirror' ? .35 : 1;
     score -= weight * (foe.hp + foe.block*.28 + 4);
     score += weight * ((foe.status?.poison ?? 0)*1.4 + (foe.status?.burn ?? 0) + (foe.status?.vulnerable ?? 0)*1.6);
   }
-  for(const unit of state.units){
-    if(unit.hp<=0 || unit.kind!=='construct') continue;
+  const machines=state.units.filter(u=>u.kind==='construct' && u.hp>0);
+  for (const unit of machines) {
     const aligned = foes.some(foe=>foe.pos.y===unit.pos.y);
-    const near = foes.some(foe=>Math.abs(foe.pos.x-unit.pos.x)+Math.abs(foe.pos.y-unit.pos.y)===1);
-    const cannon = unit.templateId.endsWith('turret');
-    score += 1 + (unit.charge??0)*1.8 + (cannon && aligned ? 4 : near ? 2.5 : 0);
+    const adjacent = foes.some(foe=>Math.abs(foe.pos.x-unit.pos.x)+Math.abs(foe.pos.y-unit.pos.y)===1);
+    // Pulses and interception on the announced turn are already simulated. Only credit a useful
+    // future firing position; charge on an isolated turret cannot damage the current encounter.
+    const turret=unit.templateId.endsWith('turret');
+    const active=turret ? aligned : unit.templateId!=='shield-pillar' && adjacent;
+    if (active) score+=2.5+Math.min(unit.charge??0,4)*.7;
+  }
+  if (machines.length) {
+    // Keep room for the hero to reach a firing lane. An idle device in the last exit costs
+    // more than one in an unused pocket, especially on a board that is already crowded.
+    const exits=neighbors(hero.pos).filter(p=>!unitAt(state,p) && tileAt(state,p)!=='CHASM').length;
+    score-=Math.max(0,machines.length-3)*1.5 + (exits===0?4:exits===1?1.2:0);
   }
   return score;
 }
 
-function passValue(state: CombatState): number {
-  if (state.outcome==='active') endTurn(state);
+function passValue(state: CombatState, knownHand: number): number {
+  if (state.outcome==='active') {
+    // A forecast may draw a face-down curse. Its identity cannot inform this decision.
+    for (let i=knownHand; i<state.hand.length; i++) {
+      const card=state.hand[i];
+      if (card.endTurnPenalty) state.hand[i]={...card,endTurnPenalty:undefined};
+    }
+    endTurn(state);
+  }
   return positionValue(state);
 }
 
-export function chooseCombatAction(state: CombatState, playsThisTurn=0): CombatChoice {
-  if (playsThisTurn >= MAX_PLAYS_PER_TURN) return {kind:'end',guarded:true};
-  const baseline = passValue(cloneCombat(state));
-  const immediate = positionValue(state);
-  let best: CombatChoice = {kind:'end',guarded:false};
-  let bestScore = 0.04;
-  const recent = new Map<string,number>();
-  for(let i=state.log.length-1;i>=0 && state.log[i].kind!=='turn';i--){
+function evaluate(state: CombatState, knownHand: number): number {
+  return .25 * positionValue(state) + passValue(state,knownHand);
+}
+
+function bestPlay(state: CombatState, recent: Map<string, number>): Scored {
+  const pass=evaluate(cloneCombat(state),state.hand.length);
+  let best: Scored={action:{kind:'end',guarded:false},score:pass};
+  const tried=new Set<string>();
+  for (const [index,card] of state.hand.entries()) {
+    const identity=[card.id,card.upgraded,card.cost,card.mythic,card.sigils.join('/'),card.recycledTurn].join('|');
+    if (tried.has(identity)) continue;
+    tried.add(identity);
+    for (const pos of validTargets(state,index)) {
+      let tactical=0;
+      const forecast=previewCardPlay(state,index,pos,simulated=>{
+        tactical=evaluate(simulated,state.hand.length-1);
+      });
+      if (!forecast) continue;
+      const drawn=forecast.events.reduce((sum,e)=>sum+(e.kind==='draw'?e.amount??0:0),0);
+      const available=state.energy+forecast.energyDelta;
+      const handNeed=Math.max(0,Math.min(1,(7-state.hand.length)/4));
+      const options=Math.max(0,drawn-(recent.get(card.id)??0))*handNeed*(available>0?1.4:.1);
+      const slam=forecast.blockDelta>0 && available>0 && state.hand.some((c,i)=>i!==index && c.cost<=available && c.effects.some(s=>s.kind==='BLOCK_SLAM'));
+      const setup=slam ? Math.min(forecast.blockDelta,15)*.5 : 0;
+      const score=tactical+options+forecast.energyDelta*.65+setup+forecast.goldDelta*.06;
+      if (score>best.score+.04) best={score,action:{kind:'play',index,pos}};
+    }
+  }
+  return best;
+}
+
+export type StepPolicy = 'plan' | 'fallback';
+
+export function chooseCombatAction(state: CombatState, playsThisTurn=0, steps:StepPolicy='plan'): CombatChoice {
+  if (playsThisTurn>=MAX_PLAYS_PER_TURN) return {kind:'end',guarded:true};
+  const recent=new Map<string,number>();
+  for(let i=state.log.length-1;i>=0 && state.log[i].kind!=='turn';i--) {
     const e=state.log[i];
     if(e.kind==='play' && e.detail) recent.set(e.detail,(recent.get(e.detail)??0)+1);
   }
-  for (const [index,card] of state.hand.entries()) {
-    // Equivalent physical copies offer the same action at the same target.
-    if (state.hand.slice(0,index).some(other=>other===card)) continue;
-    for (const pos of validTargets(state,index)) {
-      let tactical = 0;
-      const preview = previewCardPlay(state,index,pos,simulated=>{
-        const now = positionValue(simulated);
-        tactical = (now-immediate)*.25 + passValue(simulated)-baseline;
-      });
-      if (!preview) continue;
-      const drawn = preview.events.reduce((sum,e)=>sum+(e.kind==='draw' ? e.amount??0 : 0),0);
-      const available = state.energy+preview.energyDelta;
-      const options = Math.max(0,drawn-(recent.get(card.id)??0)) * (available>0 ? 1.45 : .12);
-      const blockSetup = preview.blockDelta>0 && state.hand.some(c=>c.effects.some(s=>s.kind==='BLOCK_SLAM')) && available>0 ?
-        Math.min(preview.blockDelta,15)*.5 : 0;
-      const score = tactical + options + preview.energyDelta*.65 + blockSetup + preview.goldDelta*.06;
-      if (score>bestScore) { bestScore=score; best={kind:'play',index,pos}; }
-    }
+  const stay=bestPlay(state,recent);
+  if (steps==='fallback' && stay.action.kind==='play') return stay.action;
+  const destinations=freeStepTargets(state);
+  if (!destinations.length) return stay.action;
+  const position=positioning(state);
+  let best={...stay,score:stay.score+position(getHero(state).pos)};
+  for (const pos of destinations) {
+    const next=cloneCombat(state);
+    if (!freeStep(next,pos) || next.outcome==='defeat') continue;
+    const continuation=bestPlay(next,recent);
+    const score=continuation.score+position(getHero(next).pos)+(next.energy-state.energy)*.65-.28;
+    if (score>best.score+.04) best={score,action:{kind:'step',pos}};
   }
-  if (best.kind === 'end') {
-    const pos=approach(state);
-    if(pos) return {kind:'step',pos};
-  }
-  return best;
+  return best.action;
 }

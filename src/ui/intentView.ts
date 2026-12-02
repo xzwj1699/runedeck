@@ -1,5 +1,5 @@
 import { constructCatalog, constructKind } from '../engine/combat/constructs';
-import { affixes, attackPower, intentDescription, intentTiles } from '../engine/combat/enemies/intentGeometry';
+import { affixes, attackPower, barbDamage, intentDescription, intentTiles } from '../engine/combat/enemies/intentGeometry';
 import type { CombatState } from '../engine/combat/state';
 import { HEIGHT, WIDTH } from '../engine/grid';
 import type { Intent, Pos, Unit } from '../engine/types';
@@ -18,7 +18,10 @@ export function intentBadge(state: CombatState,unit: Unit): string {
   return (marks[intent.kind] ?? '✦') + (['guard','buff','area'].includes(intent.kind) ? ' '+(intent.kind === 'area' ? power : intent.amount) : '');
 }
 export function rankText(unit: Unit, lang: Lang): string {
-  if (unit.boss) return tr(lang)('首领 · 阶段 ','Boss · Phase ') + (unit.phase === 2 ? 'II' : 'I');
+  if (unit.boss) {
+    const phase = tr(lang)('首领 · 阶段 ','Boss · Phase ') + (unit.phase === 2 ? 'II' : 'I');
+    return unit.affix === 'barbed' ? phase + ' · ' + affixes.barbed.name[lang] + ' ' + barbDamage(unit) : phase;
+  }
   return unit.affix ? tr(lang)('精英 · ','Elite · ') + affixes[unit.affix].name[lang] : '';
 }
 export function inspectIntent(state: CombatState,unit: Unit,lang: Lang): {tiles: number[],summary:string} {

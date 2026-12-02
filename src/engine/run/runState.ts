@@ -77,10 +77,12 @@ function startBattle(run: RunState, row: number, rank: EncounterRank, rng: PRNG)
   const encounter = createEncounter(rng, run.act, row, rank);
   const rules = difficulty(run.ascension);
   for (const enemy of encounter.enemies) {
-    const scale = rules.hpScale * (rank === 'elite' ? rules.eliteHp : enemy.boss ? rules.bossHp : 1);
+    // Later halls contain sturdier patrols alongside the player's growing deck.
+    const chapterScale = enemy.boss ? 1 : 1 + (run.act - 1) * .35;
+    const scale = chapterScale * rules.hpScale * (rank === 'elite' ? rules.eliteHp : enemy.boss ? rules.bossHp : 1);
     enemy.maxHp = Math.ceil(enemy.maxHp * Math.round(scale * 10_000) / 10_000);
     enemy.hp = enemy.maxHp;
-    const strength = rules.strength + (enemy.boss ? rules.bossStrength : 0);
+    const strength = rules.strength + (enemy.boss ? rules.bossStrength : (run.act - 1) * 2);
     if (strength) enemy.strength = strength;
   }
   if (hasMutator(run.daily, 'conduit')) encounter.tiles.fill('SHOCK');

@@ -120,3 +120,54 @@ test('触屏先预览再确认，鼠标悬浮后单击确认', async ({ page }, 
   await expect(page.locator('.hand-cards .card')).toHaveCount(4);
   await expect(page.locator('.touch-aim-hint')).toBeHidden();
 });
+
+test('选牌后从灰色射程外敌人走到青色落点，再按预览命中', async ({page},info)=>{
+  const touch=info.project.use.hasTouch===true;
+  await page.goto('/');
+  await page.locator('[data-seed]').fill('9');
+  await page.locator('[data-new]').click();
+  await page.locator('[data-start]').click();
+  await page.locator('[data-node]:enabled').click();
+
+  const card=page.locator('[data-card="1"]'),approach=page.locator('[data-cell="7"]'),enemy=page.locator('[data-cell="8"]');
+  await expect(card.locator('strong')).toHaveText('裂地猛推');
+  if(touch) await card.tap();
+  else await page.keyboard.press('2');
+  await expect(card.locator('[data-range]')).toContainText('贴身1');
+  await expect(card).toHaveAttribute('aria-pressed','true');
+  await expect(enemy).toHaveClass(/out-of-range/);
+  await expect(enemy).not.toHaveClass(/\blegal\b/);
+  await expect(enemy).toHaveAccessibleName(/超出射程（当前距离 2）/);
+  await expect(approach).toHaveClass(/step-enable/);
+  await expect(approach).toHaveAccessibleName(/先步移到此格即可命中 D2/);
+  if(touch){
+    await enemy.tap();
+    await expect(page.locator('.aim-readout')).toContainText('先步移到此格即可命中 C2');
+    await approach.tap();
+    await expect(page.locator('.aim-readout')).toContainText('步移 B2→C2');
+    await expect(page.locator('.touch-aim-hint')).toContainText('再点同格确认步移');
+    await expect(page.locator('[data-step-budget]')).toHaveText('1/1');
+    await expect(page.locator('[data-cell="6"] [data-unit="hero"]')).toHaveCount(1);
+    await approach.tap();
+  }else await page.keyboard.press('d');
+
+  await expect(approach.locator('[data-unit="hero"]')).toHaveCount(1);
+  await expect(page.locator('[data-step-budget]')).toHaveText('0/1');
+  await expect(card).toHaveAttribute('aria-pressed','true');
+  await expect(enemy).toHaveClass(/\blegal\b/);
+  await expect(enemy).not.toHaveClass(/out-of-range/);
+  if(touch){
+    await enemy.tap();
+    await expect(page.locator('.touch-aim-hint')).toContainText('再点 D2 出牌');
+  }
+  const summary=await page.locator('.aim-readout').innerText();
+  const amounts=/盾甲蛮兵 生命 (\d+)→(\d+) \/ D2→E2/.exec(summary);
+  expect(amounts,summary).toBeTruthy();
+  const [,before,after]=amounts!;
+  await expect(enemy.locator('[data-unit="brute"]')).toHaveAttribute('data-hp',before);
+  expect(Number(after)).toBeLessThan(Number(before));
+  if(touch) await enemy.tap();
+  else await page.keyboard.press('Enter');
+  await expect(page.locator('[data-cell="9"] [data-unit="brute"]')).toHaveAttribute('data-hp',after);
+  await expect(enemy.locator('[data-unit="brute"]')).toHaveCount(0);
+});

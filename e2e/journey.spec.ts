@@ -1,5 +1,6 @@
 import type { Page } from 'playwright/test';
 import { test, expect } from './fixtures';
+import { firstBranch, restore, savedRun } from './runHelpers';
 import { applyBotAction, nextBotAction } from '../src/engine/ai/bot';
 import { canImprint } from '../src/engine/cards/fusion';
 import { previewCardPlay } from '../src/engine/combat/preview';
@@ -10,33 +11,6 @@ import { relicCatalog } from '../src/engine/relics/catalog';
 import { eventCatalog } from '../src/engine/run/events';
 import { availableNodes, createRun, resolveEvent, type RunState } from '../src/engine/run/runState';
 import { deserializeRun, importRun, shareRun } from '../src/engine/run/serialization';
-
-async function savedRun(page: Page): Promise<RunState> {
-  const json = await page.evaluate(() => localStorage.getItem('runedeck.run.v1'));
-  const run = deserializeRun(json ?? '');
-  if (!run) throw new Error('No valid persisted run after a completed UI action');
-  return run;
-}
-
-/** Generate a checkpoint through the same legal actions as a player. The browser enters the next room. */
-function firstBranch(seed: number): RunState {
-  const run = createRun(seed);
-  let plays = 0;
-  for (let i = 0; i < 150; i++) {
-    const action = nextBotAction(run, plays);
-    if (!applyBotAction(run, action)) throw new Error('Illegal first-room checkpoint action ' + action.kind);
-    plays = action.kind === 'play' ? plays + 1 : 0;
-    if (run.phase === 'map' && run.visited.length === 1) return run;
-  }
-  throw new Error('First battle did not lead to a map');
-}
-
-async function restore(page: Page, code: string): Promise<void> {
-  await page.locator('[data-share]').click();
-  await page.locator('[data-code]').fill(code);
-  await page.locator('[data-import]').click();
-  await expect(page.locator('dialog')).toHaveCount(0);
-}
 
 async function fits(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
@@ -232,7 +206,8 @@ function beforeGrandmasterFinisher() {
       }
     }
     if (!applyBotAction(run,action)) break;
-    plays = action.kind==='play' ? plays+1 : 0;
+    if (action.kind === 'play') plays++;
+    else if (action.kind !== 'step') plays = 0;
   }
   throw new Error('Expected a legal killing card against the Act III boss on the fixed winning route');
 }

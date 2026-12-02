@@ -47,16 +47,16 @@ function tier(level: number, zh: string, en: string, desc: string, english: stri
   return { level, ...modifier(zh, en, desc, english), rules };
 }
 export const ascensions = [
-  tier(1, '顽石', 'Endurance', '初始敌人生命增加 10%。', 'Encounter enemies gain 10% max HP.', { hpScale: 1.1 }),
+  tier(1, '顽石', 'Endurance', '初始敌人生命增加 20%。', 'Encounter enemies gain 20% max HP.', { hpScale: 1.2 }),
   tier(2, '路税', 'Road Tax', '开局金币减少 12。', 'Start with 12 less gold.', { initialGold: 53 }),
-  tier(3, '厉兵', 'Sharpened Arms', '初始敌人力量增加 1。', 'Encounter enemies start with 1 extra Strength.', { strength: 1 }),
-  tier(4, '旧伤', 'Old Wounds', '英雄生命上限减少 5。', 'Lose 5 starting max HP.', { maxHpLoss: 5 }),
+  tier(3, '厉兵', 'Sharpened Arms', '初始敌人力量增加 3。', 'Encounter enemies start with 3 extra Strength.', { strength: 3 }),
+  tier(4, '旧伤', 'Old Wounds', '英雄生命上限减少 7。', 'Lose 7 starting max HP.', { maxHpLoss: 7 }),
   tier(5, '物稀', 'Scarcity', '所有商店价格提高 20%，向上取整。', 'Shop prices rise 20%, rounded up.', { priceScale: 1.2 }),
   tier(6, '冷焰', 'Cold Embers', '篝火仅恢复 20% 最大生命。', 'Campfires restore 20% max HP.', { restFraction: .2 }),
   tier(7, '精钢', 'Tempered Elites', '精英房初始敌人生命再提高 20%。', 'Enemies in elite rooms gain a further 20% max HP.', { eliteHp: 1.2 }),
   tier(8, '薄赏', 'Lean Spoils', '每场战斗奖励减少 6 金币。', 'Combat rewards yield 6 less gold.', { lootPenalty: 6 }),
   tier(9, '短歇', 'Brief Respite', '幕间只恢复 12.5% 最大生命。', 'Recover only 12.5% max HP between acts.', { actHeal: .125 }),
-  tier(10, '终局', 'Endgame', '首领生命再提高 25%，力量额外增加 2。', 'Bosses gain another 25% HP and 2 extra Strength.', { bossHp: 1.25, bossStrength: 2 }),
+  tier(10, '终局', 'Endgame', '首领生命再提高 35%，力量额外增加 4。', 'Bosses gain another 35% HP and 4 extra Strength.', { bossHp: 1.35, bossStrength: 4 }),
 ];
 
 export function difficulty(level: number): Difficulty {
