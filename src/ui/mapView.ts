@@ -14,7 +14,7 @@ export function runBar(run: RunState,lang: Lang): string {
   const hero = run.combat?.units.find(u => u.kind === 'hero');
   const daily=run.daily;
   const challenge=daily ? `<details class="run-challenge"><summary>${t('每日','Daily')} · ${escape(daily.date)}</summary><ul>${daily.mutators.map(id=>`<li><b>${escape(mutators[id].name[lang])}</b> · ${escape(mutators[id].description[lang])}</li>`).join('')}</ul></details>` : run.ascension ? `<span>${t('进阶','Ascension')} ${run.ascension}</span>` : '';
-  return `<div class="run-bar">${challenge}<span>${icon('heart')} <span data-run-hp>${hero?.hp ?? run.hp} / ${run.maxHp}</span></span><span>◈ ${run.gold} ${t('金币','gold')}</span>${run.tower?'':keyRing(run,lang)}${relicStrip(run.relics,lang,run.phase==='combat'?run.combat:undefined)}</div>`+(run.phase==='combat' || run.phase==='defeat' || run.phase==='victory'?'':beltView(run.belt,run.relics,lang,false));
+  return `<div class="run-bar">${challenge}<span>${icon('heart')} <span data-run-hp>${hero?.hp ?? run.hp} / ${run.maxHp}</span></span><span>◈ ${run.gold} ${t('金币','gold')}</span>${run.tower?'':keyRing(run,lang)}${run.phase==='defeat'||run.phase==='victory'?'':relicStrip(run.relics,lang,run.phase==='combat'?run.combat:undefined)}</div>`+(run.phase==='combat' || run.phase==='defeat' || run.phase==='victory'?'':beltView(run.belt,run.relics,lang,false));
 }
 const marks = {battle:'⚔',elite:'♜',event:'?',shop:'◈',campfire:'♨',forge:'⚒',treasure:'✧',boss:'♛'};
 const legendNames={...roomNames,battle:{zh:'战斗',en:'Battle'},campfire:{zh:'篝火',en:'Camp'},

@@ -48,7 +48,7 @@ function advance(frame:Frame,input:CombatInput,hashes:ReturnType<typeof stampCac
   if((rules===LEGACY_RULES || rules===RESET_RULES) && (input.kind==='charm' || input.kind==='discard-charm')) return;
   if(!applyCombatInput(state,input) || state.units.length>512 || state.log.length>60_000) return;
   if(rules===LEGACY_RULES) delete state.turnStart;
-  const next=stamp(state,input.kind==='reset'?undefined:frame.stamp.log,hashes);
+  const next=stamp(state,input.kind==='reset'||input.kind==='undo-approach'?undefined:frame.stamp.log,hashes);
   return {state,stamp:next,cursor:frame.cursor+1,check:checksum([frame.check,input,next.digest])};
 }
 
@@ -91,7 +91,8 @@ export function appendReplay(replay:BattleReplay,input:CombatInput,afterState:Co
   if(replay.actions.length>=MAX_ACTIONS || !validReplayInput(input,handCapacity(replay.initial))) return false;
   const memo=cached(replay);
   if(!memo) return false;
-  if(replay.rules===LEGACY_RULES && input.kind==='reset') return upgradeAndReset(replay,afterState);
+  if((replay.rules===LEGACY_RULES && input.kind==='reset') ||
+    (input.kind==='approach' && replay.rules!==REPLAY_RULES && replay.rules!==CUSTOM_RULES)) return upgradeDraft(replay,input,afterState);
   const command=wireCopy(input);
   const next=advance({...memo.head,state:cloneCombat(memo.head.state)},command,memo.hashes,replay.rules);
   if(!next || next.stamp.digest!==liveDigest(afterState,replay.rules)) return false;
@@ -117,22 +118,23 @@ function liveDigest(state:CombatState,rules:ReplayRules):string {
 }
 
 /** Keep archived M19 receipts intact. Only an active draft adopting the new action needs new receipts. */
-function upgradeAndReset(replay:BattleReplay,afterState:CombatState):boolean {
+function upgradeDraft(replay:BattleReplay,command:CombatInput,afterState:CombatState):boolean {
   const start=wireCopy(replay.initial);
-  recoverLegacyTurnStart(start);
+  if(replay.rules===LEGACY_RULES) recoverLegacyTurnStart(start);
+  const rules=start.custom?CUSTOM_RULES:REPLAY_RULES;
   const hashes=stampCache();
-  let head=opening(start,replay.act,hashes,REPLAY_RULES);
+  let head=opening(start,replay.act,hashes,rules);
   const checks=[head.check];
   for(const input of replay.actions) {
-    const next=advance(head,input,hashes,REPLAY_RULES);
+    const next=advance(head,input,hashes,rules);
     if(!next) return false;
     checks.push(next.check);
     head=next;
   }
-  const reset={kind:'reset'} as const;
-  const result=advance(head,reset,hashes,REPLAY_RULES);
+  const nextCommand=wireCopy(command);
+  const result=advance(head,nextCommand,hashes,rules);
   if(!result || result.stamp.digest!==stamp(afterState).digest) return false;
-  Object.assign(replay,{rules:REPLAY_RULES,initial:start,actions:[...replay.actions,reset],checks:[...checks,result.check],final:summary(result)});
+  Object.assign(replay,{rules,initial:start,actions:[...replay.actions,nextCommand],checks:[...checks,result.check],final:summary(result)});
   remember(replay,result,hashes);
   return true;
 }

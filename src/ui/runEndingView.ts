@@ -3,6 +3,7 @@ import { endingStats } from '../engine/run/runEnding';
 import type { RunState } from '../engine/run/runState';
 import { escape,tr,type Lang } from './i18n';
 import { towerEntry,towerEnding } from './towerView';
+import { buildCard } from './buildCard';
 import './runEnding.css';
 
 export function runEndingView(run:RunState,lang:Lang):string {
@@ -28,5 +29,5 @@ export function runEndingView(run:RunState,lang:Lang):string {
     <dl class="ending-stats">${stats.map(([id,label,value])=>`<div><dt>${label}</dt><dd data-ending-stat="${id}">${escape(String(value))}</dd></div>`).join('')}</dl>
     ${legacy?`<p class="ending-note">${legacy}</p>`:''}
     <div class="ending-actions"><button class="primary" data-retry-seed>${t('同种子重试','Retry same seed')}</button><button data-retry-hero>${t('同职业再来一局','New seed, same hero')}</button><button data-home>${t('返回主界面','Main menu')}</button></div>
-    ${retryHint?`<p class="ending-note">${retryHint}</p>`:''}${towerEntry(run,lang)}</section>`;
+    ${retryHint?`<p class="ending-note">${retryHint}</p>`:''}${buildCard(run,lang)}${towerEntry(run,lang)}</section>`;
 }

@@ -1,0 +1,24 @@
+.forge-radar {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 12px;min-width:0;border:1px solid #756744;border-radius:4px;background:#343329;padding:5px 9px}
+.radar-head,.radar-kinds,.radar-recipes,.radar-options,.radar-paging {display:flex;align-items:center;gap:5px;min-width:0}
+.radar-head {color:#f2d38b;white-space:nowrap}.radar-head small,.radar-page,.radar-pair small {color:#c7bd9e}
+.radar-kinds {overflow-x:auto;scrollbar-width:thin}
+.room .forge-radar button {min-height:0;line-height:1.2;font-size:12px;padding:3px 7px}
+.radar-kinds button {flex:none;white-space:nowrap}
+.radar-kinds small {color:#b9b49d;font-size:10px;margin-inline-start:4px}
+.radar-kinds [aria-current=true],.radar-options [aria-pressed=true] {border-color:#d6b16e;color:#f5db9e;background:#493f2a}
+.radar-recipes {grid-column:1/-1;justify-content:space-between}
+.radar-options {overflow-x:auto;scrollbar-width:thin;flex:1}.radar-pair {white-space:nowrap;flex:none}
+.radar-paging {flex:none}.radar-paging small {font:11px ui-monospace,monospace}
+.radar-empty {display:flex;gap:8px;font-size:12px}
+@media(max-width:640px){
+  .forge-radar {grid-template-columns:minmax(0,1fr);padding:7px}
+  .room .forge-radar button {padding:5px 8px;min-height:38px}
+  .radar-recipes {align-items:stretch}.radar-paging {gap:2px}
+}
+@media(min-width:900px) and (max-height:760px){
+  .room[data-room-layout=forge]:has(.forge-radar) .forge-workbench:has(.forge-review) {
+    grid-template-columns:minmax(0,1.15fr) minmax(0,1.87fr) minmax(0,1fr)
+  }
+  .room[data-room-layout=forge]:has(.forge-radar) .forge-inputs {grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+  .room[data-room-layout=forge]:has(.forge-radar) .forge-controls select {min-width:0;width:100%}
+}

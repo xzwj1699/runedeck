@@ -94,9 +94,10 @@ export function placeKeywords(panel:HTMLElement,card:HTMLElement,grid:HTMLElemen
     return;
   }
   const box=hand.getBoundingClientRect(),square=grid.getBoundingClientRect();
-  const room=box.top-Math.max(6,square.bottom+6)-8;
+  // The board and hand share document coordinates. A scroll between them must not reflow the footer.
+  const room=box.top-square.bottom-14;
   const width=Math.min(400,box.width);
   panel.style.setProperty('--keyword-width',width+'px');
   panel.style.setProperty('--keyword-x',Math.max(0,Math.min(card.getBoundingClientRect().left-box.left,box.width-width))+'px');
-  panel.toggleAttribute('data-floating',room>=panel.scrollHeight+8 && box.top>0);
+  panel.toggleAttribute('data-floating',room>=panel.scrollHeight+8);
 }

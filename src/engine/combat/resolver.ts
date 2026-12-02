@@ -159,6 +159,7 @@ function resolveEffects(context: EffectContext, logStart: number): void {
 
 export function playCard(state: CombatState, handIndex: number, pos: Pos): boolean {
   if (!inBounds(pos) || !validTargets(state, handIndex).some(target => samePos(target, pos))) return false;
+  delete state.approachUndo;
   const laser = trackLaser(state);
   const [card] = state.hand.splice(handIndex, 1);
   const spent = cardEnergyCost(state, card);
@@ -204,6 +205,7 @@ export function forecastEndTurn(state: CombatState, observeIntent?: IntentObserv
 
 function resolveEndTurn(state: CombatState, observeIntent: IntentObserver|undefined, checkpoint:boolean, observeTurn?:TurnObserver): void {
   if (state.outcome !== 'active') return;
+  delete state.approachUndo;
   const hero = getHero(state);
   const start = state.log.length;
   expireShards(state);

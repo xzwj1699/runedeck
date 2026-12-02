@@ -26,12 +26,14 @@ export function currentFrame(view:ReplayViewState,lang:Lang):string {
   if(!record || !frame) return '<p class="replay-empty">'+t('完成一场战斗，或贴入 RR1 回放码。','Finish a battle or import an RR1 replay code.')+'</p>';
   const input=record.actions[cursor-1];
   const action=!input?t('起始局面','Opening position'):input.kind==='end'?t('结束回合','End turn'):
+    input.kind==='approach'?t('迈步接牌','Approach')+' → '+coord(input.pos):
+    input.kind==='undo-approach'?t('撤销步移','Undo approach'):
     input.kind==='reset'?t('重置本回合','Reset turn'):
     input.kind==='charm'?t('使用','Use')+' '+charmCatalog.get(input.charmId)!.name[lang]+' → '+coord(input.pos):
     input.kind==='discard-charm'?t('丢弃','Discard')+' '+charmCatalog.get(input.charmId)!.name[lang]:
     input.kind==='step'?t('战术步移','Free step')+' → '+coord(input.pos):
     (previous?.hand[input.index]?.name[lang]??input.cardId)+' → '+coord(input.pos);
-  const summary=input?.kind==='reset'?t('已还原回合起点，本场重置次数已用尽。','Turn opening restored. This battle’s reset has been spent.'):
+  const summary=input?.kind==='undo-approach'?t('已回到本次步移之前。','Restored the position before this step.'):input?.kind==='reset'?t('已还原回合起点，本场重置次数已用尽。','Turn opening restored. This battle’s reset has been spent.'):
     previous?previewView(previous,combatDifference(previous,frame),lang).summary:'';
   const total=record.actions.length;
   const outcome=frame.outcome==='victory'?t('胜利','Victory'):frame.outcome==='defeat'?t('落败','Defeat'):t('交战中','In battle');

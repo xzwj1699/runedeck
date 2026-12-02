@@ -1,0 +1,32 @@
+.build-card {position:relative;min-width:0;margin:18px 0;padding:clamp(12px,2vw,20px);border:1px solid #857353;border-radius:6px;background:radial-gradient(ellipse at top right,#3a3a2a,#282e26 65%);color:#e2ddc5}
+.build-heading {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.build-heading h2,.build-card h3,.build-core h4 {margin:0;font-family:Georgia,'Songti SC',serif}
+.build-heading h2 {font-size:21px;color:#edcf92}
+.build-card h3 {margin:12px 0 6px;font-size:15px;color:#dbccaa}
+.build-card h3 small,.build-core-caption small {font:11px/1.4 system-ui;color:#c1bba4}
+.build-heading button {min-height:34px}
+.build-card [hidden] {display:none}
+.build-copy-status:empty {margin:0}
+.build-copy-status:not(:empty) {margin:6px 0;font:12px/1.4 system-ui}
+.build-fallback {display:grid;gap:5px;font:12px/1.4 system-ui}
+.build-fallback textarea {width:100%;min-width:0;resize:vertical;line-height:1.5}
+.build-cores {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:7px}
+.build-core {display:grid;grid-template-columns:minmax(52px,32%) minmax(0,1fr);gap:5px 7px;align-content:start;align-items:center;padding:8px;overflow-wrap:anywhere;border:1px solid #796b4c;border-radius:4px}
+.build-core.fused-core {background:linear-gradient(130deg,#383b2f,#343330)}
+.build-core .card-art {display:block;width:100%;height:auto;margin:0}
+.build-core h4 {line-height:1.35;font-size:15px;color:#f0d69f}
+.build-core-rules {grid-column:1/-1}
+.build-imprints {display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;color:#bbcfb3;font:11px/1.5 system-ui}
+.build-card .relic-strip {justify-content:flex-start;margin:12px 0;gap:9px}
+.build-card [data-relic-track] {max-width:100%}
+.build-card [data-relic-tip] {right:auto;left:0}
+.build-card .build-empty {margin:5px 0;color:var(--faint);font-size:13px}
+.build-deck {min-width:0;border-top:1px solid var(--line);padding-top:8px}
+.build-deck summary {cursor:pointer;width:fit-content;font-size:13px;color:#ddceaa}
+.build-deck summary b {font:12px ui-monospace,monospace}
+.build-deck .pile-list {max-height:38vh;overflow:auto;overscroll-behavior:contain}
+.build-deck .pile-list>div,.build-deck .pile-list>div>* {min-width:0;overflow-wrap:anywhere}
+@media(max-width:640px){
+  .build-cores {grid-template-columns:1fr}
+  .build-heading button,.build-deck summary {min-height:40px;align-content:center}
+}

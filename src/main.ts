@@ -17,6 +17,7 @@ import { puzzleLibrary,puzzleRoom } from './ui/puzzleView';
 import { towerStatus } from './ui/towerView';
 import { clearCombo, translateCombo } from './ui/combo';
 import { clearBossFeedback, translateBossFeedback } from './ui/bossFeedback';
+import {bindBuildReport} from './ui/buildCard';
 import {bindMapRoutes} from './ui/mapRoutes';
 import {bindRelicStrip} from './ui/relicStrip';
 import { bindBossLaws } from './ui/bossView';
@@ -45,7 +46,7 @@ import type { CombatState } from './engine/combat/state';
 import { createBattleControls } from './ui/battleControls';
 import { pileDialog } from './ui/pileDialog';
 import { battleView } from './ui/battleView';
-import { defaultChoice, roomChoice, swapForgeChoice } from './ui/forgeView';
+import { defaultChoice, roomChoice, swapForgeChoice,pickRadarPair,focusRadarPair } from './ui/forgeView';
 import { tr, type Lang } from './ui/i18n';
 import { mapView, runBar } from './ui/mapView';
 import { masthead } from './ui/masthead';
@@ -55,6 +56,7 @@ import { shareView, titleView } from './ui/titleView';
 const root = document.querySelector<HTMLDivElement>('#app')!;
 bindBossLaws(root);
 bindMapRoutes(root);
+bindBuildReport(root);
 bindRelicStrip(root);
 const presentation = createPresentation();
 const journal = createJournal();
@@ -331,6 +333,10 @@ root.addEventListener('click',e=>{
   if(!run) {if(activeCombat()) battle.activate(button,e.detail);return;}
   if (d.forgeMode==='fuse'||d.forgeMode==='imprint'||d.forgeMode==='mythic') {
     forge.mode=d.forgeMode; render(); root.querySelector<HTMLElement>(`[data-forge-mode="${d.forgeMode}"]`)?.focus(); return;
+  }
+  if(d.radarPick!==undefined && (run.phase==='forge' || run.phase==='campfire')){
+    forge=pickRadarPair(run.deck,forge,d.radarPick);render();
+    focusRadarPair(root);return;
   }
   if ('forgeSwap' in d) {
     forge=swapForgeChoice(run.deck,forge); render(); root.querySelector<HTMLElement>('[data-forge-swap]')?.focus(); return;

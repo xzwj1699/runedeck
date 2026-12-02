@@ -36,6 +36,16 @@ export async function submitCombatInput(page:Page,input:CombatInput,touch:boolea
     }
     return;
   }
+  if(input.kind==='undo-approach') {
+    await page.keyboard.press('Backspace');return;
+  }
+  if(input.kind==='approach') {
+    const card=page.locator('[data-card="'+input.index+'"]');
+    if(touch)await card.tap();else await card.click();
+    const cell=page.locator('[data-cell="'+(input.pos.y*5+input.pos.x)+'"]');
+    if(touch)await cell.tap();else await cell.click();
+    return;
+  }
   if(input.kind==='reset') {
     if(touch) await page.locator('[data-turn-reset]').tap();
     else await page.keyboard.press('z');
@@ -61,6 +71,10 @@ export async function submitCombatInput(page:Page,input:CombatInput,touch:boolea
   }
   if(touch) {
     await page.locator('[data-card="'+input.index+'"]').tap();
+    if(await cell.evaluate(el=>el.matches('.legal.step-enable'))){
+      const direct=page.locator('[data-direct-aim]:enabled');
+      if(await direct.count())await direct.tap();
+    }
     await cell.tap(); await cell.tap();
   } else {
     await page.keyboard.press(String(input.index+1));

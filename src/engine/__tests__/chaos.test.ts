@@ -7,7 +7,7 @@ import { sigilIds } from '../cards/sigils';
 import { copyCard, type Card, type CardRange } from '../cards/types';
 import { enemies } from '../combat/enemies/catalog';
 import { createEncounter, type EncounterRank } from '../combat/enemies/encounters';
-import { freeStepTargets } from '../combat/freeStep';
+import { freeStepTargets,stepsToReach } from '../combat/freeStep';
 import { validTargets } from '../combat/resolver';
 import { createCombat, getHero, HAND_CAP, type CombatState } from '../combat/state';
 import { beltCapacity, charms, isCharmId } from '../charms/catalog';
@@ -132,7 +132,7 @@ describe('combat chaos and replay', () => {
     const audit=auditCounters();
     const bossFights = new Map<string,number>();
     const breakEvents = new Set<string>();
-    let completedTurns = 0;
+    let completedTurns = 0,approachRewinds=0;
     const scriptedRuns = scriptedRecipes.length*2;
     for (let id = 0; completedTurns < turnGoal; id++) {
       const rng = new PRNG(id ^ 0x704ac592);
@@ -153,6 +153,20 @@ describe('combat chaos and replay', () => {
       let turns=0;
       while (live.outcome === 'active' && completedTurns < turnGoal) {
         if (++turns>150) throw new Error('Encounter did not reach a terminal result within 150 turns: ' + id);
+        // Exercise the UI's approach transaction on two live headless engines. Undo it before
+        // the normal policy samples its next action, preserving the release cohort's random stream.
+        if(!recipe && completedTurns%7===0){
+          for(const [index,card] of live.hand.entries()){
+            const route=stepsToReach(live,index)[0];
+            if(!route)continue;
+            const original=JSON.parse(snapshot(live));
+            pair.commit({kind:'approach',pos:route.step,index,cardId:card.id});
+            pair.commit({kind:'undo-approach'});
+            expect(JSON.parse(snapshot(live))).toEqual(original);
+            pair.reject({kind:'undo-approach'});
+            approachRewinds++;break;
+          }
+        }
         const actions:CombatInput[]=[];
         const opening=pair.opening();
         while (live.outcome === 'active') {
@@ -174,6 +188,8 @@ describe('combat chaos and replay', () => {
       }
       for(const event of live.log) if(event.kind==='charm' && isCharmId(event.detail)) increment(audit.retainedUses,event.detail);
     }
+    expect(approachRewinds).toBeGreaterThan(100);
+    console.info('Matched approach / undo pairs',approachRewinds);
     console.info('Belt and reset audit', {...audit,used:Object.fromEntries(audit.used),retainedUses:Object.fromEntries(audit.retainedUses)});
     for(const counts of [audit.used,audit.retainedUses]) expect(new Set(counts.keys())).toEqual(new Set(charms.map(c=>c.id)));
     expect(audit.useHeroes).toEqual(new Set(heroes.map(h=>h.id)));

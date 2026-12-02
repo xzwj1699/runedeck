@@ -128,15 +128,29 @@ function combatShape(value:unknown):value is Record<string,unknown> {
     record(value.relicCharges) && Object.values(value.relicCharges).every(n => n === -1 || integer(n));
 }
 
+function savedPosition(position:unknown,live:Record<string,unknown>):position is Record<string,unknown> {
+  return record(position) && ['log','turnStart','turnResetUsed','approachUndo','__proto__','constructor','prototype'].every(key=>!Object.hasOwn(position,key)) &&
+    JSON.stringify(position.custom)===JSON.stringify(live.custom) && position.turn===live.turn && position.outcome==='active' && combatShape({...position,log:[]});
+}
+
+function validApproach(frame:unknown,live:Record<string,unknown>):boolean {
+  if(frame===undefined)return true;
+  if(!record(frame) || Object.keys(frame).length!==5 || !savedPosition(frame.position,live) || !Array.isArray(live.log) ||
+    live.outcome!=='active' || frame.endLogLength!==live.log.length || !between(frame.logLength,1,live.log.length-1) ||
+    !integer(frame.index) || !string(frame.cardId) || !Array.isArray(frame.position.hand) || !Array.isArray(live.hand)) return false;
+  const card:unknown=frame.position.hand[frame.index],liveCard:unknown=live.hand[frame.index];
+  return record(card) && card.id===frame.cardId && record(liveCard) && liveCard.id===frame.cardId && live.log[frame.logLength]?.kind==='free-step' &&
+    !live.log.slice(frame.logLength+1).some(e=>['play','turn','free-step','charm','discard-charm'].includes(e.kind));
+}
+
 export function hasSavedCombatShape(value:unknown):boolean {
-  if (!combatShape(value) || (value.turnResetUsed !== undefined && value.turnResetUsed !== true)) return false;
+  if (!combatShape(value) || !validApproach(value.approachUndo,value) || (value.turnResetUsed !== undefined && value.turnResetUsed !== true)) return false;
   const frame = value.turnStart;
   if (frame === undefined) return true;
   if (value.turnResetUsed || !record(frame) || Object.keys(frame).length !== 2 || !record(frame.position) ||
     !Array.isArray(value.log) || !between(frame.logLength,1,value.log.length)) return false;
   const opening = frame.position;
-  if (['log','turnStart','turnResetUsed','__proto__','constructor','prototype'].some(key=>Object.hasOwn(opening,key)) ||
-    JSON.stringify(opening.custom)!==JSON.stringify(value.custom) || opening.turn !== value.turn || opening.outcome !== 'active' || !combatShape({...opening, log: []})) return false;
+  if (!savedPosition(opening,value)) return false;
   for (let i = frame.logLength - 1; i >= 0; i--) {
     const event:unknown = value.log[i];
     if (!record(event) || event.kind === 'play' || event.kind === 'free-step' || event.kind === 'charm' || event.kind === 'discard-charm') return false;

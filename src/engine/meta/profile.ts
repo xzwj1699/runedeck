@@ -1,7 +1,7 @@
 import { copyCard, type Card, type HeroId } from '../cards/types';
 import { isSavedCard } from '../run/saveValidation';
 import { heroes } from '../heroes';
-import { puzzleResult, type PuzzleAttempt } from '../puzzles/session';
+import { puzzleActionCount, puzzleResult, type PuzzleAttempt } from '../puzzles/session';
 import { puzzles } from '../puzzles/catalog';
 import type { RunState } from '../run/runState';
 import { achievements, type Achievement } from './achievements';
@@ -134,10 +134,11 @@ export function observeRun(profile: Profile, run: RunState): Achievement[] {
 
 /** One best per board, so reloads and retries cannot inflate completion totals. */
 export function recordPuzzleWin(profile:Profile, attempt:PuzzleAttempt):boolean {
-  if (puzzleResult(attempt)!=='won' || !attempt.actions.length) return false;
+  if (puzzleResult(attempt)!=='won') return false;
+  const count=puzzleActionCount(attempt);
   const previous=profile.puzzleBests[attempt.id];
-  if (previous!==undefined && previous<=attempt.actions.length) return false;
-  profile.puzzleBests[attempt.id]=attempt.actions.length;
+  if (count===0 || (previous!==undefined && previous<=count)) return false;
+  profile.puzzleBests[attempt.id]=count;
   return true;
 }
 

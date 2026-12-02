@@ -1,3 +1,4 @@
+import type { ApproachCheckpoint } from './approach';
 import { beltCapacity, isCharmId, type CharmId } from '../charms/catalog';
 import { captureTurnStart, type TurnStart } from './turnReset';
 import { beginBossTurn, enterBossPhase, isBossPiece } from './bosses/rules';
@@ -22,6 +23,7 @@ export interface CombatState extends BoardState {
   belt?: CharmId[];
   charmEcho?: true;
   turnStart?: TurnStart;
+  approachUndo?: ApproachCheckpoint;
   turnResetUsed?: true;
   landingStrike?: number;
   tiles: Tile[];
@@ -76,7 +78,7 @@ function copyUnit(unit: Unit): Unit {
 }
 
 /** Cards, localized labels, and past log entries are immutable during combat. */
-export type CombatPosition = Omit<CombatState, 'log' | 'turnStart' | 'turnResetUsed'>;
+export type CombatPosition = Omit<CombatState, 'log' | 'turnStart' | 'turnResetUsed' | 'approachUndo'>;
 
 export function clonePosition<T extends CombatPosition>(state: T): T {
   return {
@@ -145,6 +147,7 @@ export function refreshOutcome(state: CombatState): void {
 export function startTurn(state: CombatState, checkpoint = true): void {
   const hero = getHero(state);
   delete state.turnStart;
+  delete state.approachUndo;
   state.turn++;
   delete state.starPowerTurn;
   state.freeSteps = state.maxFreeSteps;

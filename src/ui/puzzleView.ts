@@ -1,5 +1,5 @@
 import { puzzles } from '../engine/puzzles/catalog';
-import { puzzleResult,type PuzzleAttempt } from '../engine/puzzles/session';
+import { puzzleActionCount,puzzleResult,type PuzzleAttempt } from '../engine/puzzles/session';
 import type { Profile } from '../engine/meta/profile';
 import { heroCatalog } from '../engine/heroes';
 import { battleView } from './battleView';
@@ -8,7 +8,7 @@ import { escape,tr,type Lang } from './i18n';
 import { icon } from './runes';
 
 const numberOf=(id:string)=>id.slice(1);
-const objective=(lang:Lang)=>tr(lang)('在当前回合内击败所有敌人。每次步移、出牌或结束回合都计一次行动，行动越少，纪录越好。','Defeat every enemy this turn. Each step, card play or end turn counts as one action. Fewer actions improve your personal best.');
+const objective=(lang:Lang)=>tr(lang)('在当前回合内击败所有敌人。每次步移、出牌或结束回合都计一次行动，行动越少，纪录越好。撤回接敌步移会扣回这一步。','Defeat every enemy this turn. Each step, card play or end turn counts as one action. Fewer actions improve your personal best. Undoing an approach removes that step from your count.');
 function score(n:number|undefined,lang:Lang):string {
   const t=tr(lang);
   return n===undefined?t('尚未破解','Unsolved'):t('最佳 '+n+' 次行动','Best · '+n+(n===1?' action':' actions'));
@@ -24,7 +24,7 @@ export function puzzleLibrary(profile:Profile,saved:PuzzleAttempt|undefined,lang
 export function puzzleRoom(attempt:PuzzleAttempt,profile:Profile,lang:Lang):string {
   const i=puzzles.findIndex(p=>p.id===attempt.id),p=puzzles[i],t=tr(lang);
   const name=escape(p.name[lang]),context=t('大师残局','Master puzzles')+' · '+numberOf(p.id)+' / '+puzzles.length;
-  const n=attempt.actions.length,result=puzzleResult(attempt);
+  const n=puzzleActionCount(attempt),result=puzzleResult(attempt);
   const count=`<span data-puzzle-count="${n}">${t('行动','Actions')} <b>${n}</b></span>`;
   const list=`<button data-puzzle-list>${t('关卡列表','Puzzle list')}</button>`;
   const retry=`<button data-puzzle-retry>${t('重新挑战','Try again')}</button>`;

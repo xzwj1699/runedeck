@@ -1,5 +1,5 @@
 import { canElevate, canFuse, canImprint, elevateCard, fuseCards, imprintCard } from '../engine/cards/fusion';
-import { resonanceCatalog } from '../engine/cards/resonances';
+import { matchResonance,resonanceCatalog } from '../engine/cards/resonances';
 import { sigilIds } from '../engine/cards/sigils';
 import type { Card, Refinement, SigilId, TargetRule } from '../engine/cards/types';
 import type { RunState } from '../engine/run/runState';
@@ -11,6 +11,9 @@ import { cardRulesText,effectText,sigilHint,tacticalSummary } from './cardRules'
 import { cardBody, resonanceTerm } from './resonanceView';
 import { icon } from './runes';
 import { rangeBadge, rangeLabel } from './spatialView';
+
+import {forgeRadar} from './forgeRadar';
+export {pickRadarPair,focusRadarPair} from './forgeRadar';
 
 type ForgeMode = 'fuse'|'imprint'|'mythic';
 interface ForgeModes { fuse:boolean; imprint:boolean; mythic?:boolean; mythicUsed?:boolean }
@@ -98,14 +101,17 @@ export function forgeView(deck:readonly Card[],choice:ForgeChoice,lang:Lang,conf
   const t=tr(lang),c=legalChoice(deck,choice),base=deck[c.base],catalyst=deck[c.catalyst];
   const fuse=c.mode==='fuse',mythic=c.mode==='mythic',imprint=c.mode==='imprint';
   const output=base && modes[c.mode] ? (fuse?fuseCards(base,catalyst,c.refinement):mythic?elevateCard(base):imprintCard(base,c.sigil)) : undefined;
-  const cardOptions=(selected:number,candidate:(card:Card,i:number)=>boolean)=>deck.map((card,i)=>
-    `<option value="${i}" ${selected===i?'selected':''} ${candidate(card,i)?'':'disabled'}>${i+1}. ${escape(card.name[lang])} · ${printedCost(card)} · ${rangeLabel(card,lang)}</option>`).join('');
+  const cardOptions=(selected:number,candidate:(card:Card,i:number)=>boolean,hint=false)=>deck.map((card,i)=>{
+    const allowed=candidate(card,i),resonance=hint&&allowed&&base&&matchResonance(base,card);
+    const badge=resonance?' · ✨ '+resonanceCatalog[resonance].name[lang]:'';
+    return `<option value="${i}" ${selected===i?'selected':''} ${allowed?'':'disabled'}>${i+1}. ${escape(card.name[lang])} · ${printedCost(card)} · ${rangeLabel(card,lang)}${escape(badge)}</option>`;
+  }).join('');
   const modeButton=(mode:ForgeMode,label:string)=>`<button data-forge-mode="${mode}" ${modes[mode]?'':'disabled'} aria-pressed="${c.mode===mode}">${label}</button>`;
-  const materialSelect=fuse?`<label>${t('素材牌（副牌）','Catalyst')}<select data-forge-input="catalyst">${cardOptions(c.catalyst,(card,i)=>!!base && i!==c.base && canFuse(base,card))}</select></label>`:
+  const materialSelect=fuse?`<label>${t('素材牌（副牌）','Catalyst')}<select data-forge-input="catalyst">${cardOptions(c.catalyst,(card,i)=>!!base && i!==c.base && canFuse(base,card),true)}</select></label>`:
     imprint?`<label>${t('印记','Sigil')}<select data-forge-input="sigil">${sigilIds.map(id=>`<option value="${id}" ${id===c.sigil?'selected':''} ${base && canImprint(base,id)?'':'disabled'}>${escape(sigilHint(id,lang))}</option>`).join('')}</select></label>`:'';
   const compare=fuse && output?orderComparison(base,catalyst,output,c,lang,relics):'';
   const notice=modes.mythic===undefined?'':`<p class="ancient-status">${modes.mythicUsed?t('本局传奇升华已使用。','Mythic elevation used this expedition.'):t('本局可升华一张融合牌，开放第三印记槽并强化共鸣。','Elevate one fused card per expedition to open its third sigil slot and amplify its resonance.')}${!modes.mythic && !modes.mythicUsed?' '+t('需要一张尚未升华的融合牌。','Requires a fused card that has yet to be elevated.'):''}</p>`;
-  return `<div class="forge-workbench"><div class="forge-controls"><div class="tabs">${modeButton('fuse',t('融合卡牌','Fuse cards'))}${modeButton('imprint',t('铭刻印记','Imprint sigil'))}${modes.mythic!==undefined?modeButton('mythic',t('传奇升华','Mythic elevation')):''}</div>${notice}
+  return `${fuse&&modes.fuse?forgeRadar(deck,c,lang):''}<div class="forge-workbench"><div class="forge-controls"><div class="tabs">${modeButton('fuse',t('融合卡牌','Fuse cards'))}${modeButton('imprint',t('铭刻印记','Imprint sigil'))}${modes.mythic!==undefined?modeButton('mythic',t('传奇升华','Mythic elevation')):''}</div>${notice}
     <p class="forge-instructions">${output?.resonance==='twinned' && fuse?t('同名牌合成双生极意，强化主牌的一组效果。','Matching cards create Twin Mastery and amplify a single set of base effects.'):fuse?t('主牌决定瞄准射程并先结算，副牌随后生效。','The base sets the aiming range and resolves first. The catalyst follows.'):imprint?t('为卡牌添加一枚印记。普通牌有两槽，传奇牌有三槽。','Add a sigil. Standard cards have two slots and mythic cards have three.'):t('选择已融合的卡牌，核对升华后的效果。','Choose a fused card and inspect its elevated effects.')}</p>
     <div class="forge-inputs"><label>${fuse?t('基础牌（主牌）','Base card'):t('选择卡牌','Select card')}<select data-forge-input="base">${cardOptions(c.base,(_,i)=>eligible(deck,i,c.mode))}</select></label>${materialSelect}</div>
     ${fuse?`<button data-forge-swap ${output?'':'disabled'}>⇄ ${t('互换主/副','Swap base / catalyst')}</button>`:''}

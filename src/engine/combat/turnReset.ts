@@ -6,11 +6,15 @@ export interface TurnStart {
   readonly logLength: number;
 }
 
+export function snapshotPosition(state:CombatState):CombatPosition {
+  const {log:_log,turnStart:_start,turnResetUsed:_used,approachUndo:_step,...position}=state;
+  return clonePosition(position);
+}
+
 /** Called after all automatic start effects, or after an authored puzzle is installed. */
 export function captureTurnStart(state: CombatState): void {
   if (state.turnResetUsed || state.outcome !== 'active') return;
-  const {log, turnStart: _previous, turnResetUsed: _used, ...position} = state;
-  state.turnStart = {position: clonePosition(position), logLength: log.length};
+  state.turnStart = {position:snapshotPosition(state),logLength:state.log.length};
 }
 
 /**

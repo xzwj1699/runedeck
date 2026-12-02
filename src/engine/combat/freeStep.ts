@@ -22,6 +22,7 @@ export function freeStepTargets(state: CombatState): Pos[] {
 /** A player action consumes its allowance even when landing on a lethal trap or bouncing from a chasm. */
 export function freeStep(state: CombatState, destination: Pos): boolean {
   if (!freeStepTargets(state).some(pos => samePos(pos, destination))) return false;
+  delete state.approachUndo;
   const hero = getHero(state);
   const laser = trackLaser(state);
   const from = { ...hero.pos };
@@ -73,17 +74,28 @@ export function previewFreeStep(state: CombatState, destination: Pos): FreeStepP
 export interface StepReach { step: Pos; targets: Pos[] }
 
 /** Some attacks aim at the hero or a board tile and hit several enemies at once. */
-function reachableEnemies(state: CombatState, handIndex: number): Set<string> {
-  const result = new Set<string>();
-  for (const aim of validTargets(state, handIndex)) {
-    const preview = previewCardPlay(state, handIndex, aim);
-    if (!preview) continue;
-    for (const unit of preview.units) result.add(unit.id);
-    for (const event of preview.events) {
-      if (event.kind === 'damage' && event.unitId) result.add(event.unitId);
-    }
-  }
-  return result;
+function attacksFromHere(state:CombatState,index:number) {
+  const enemies=new Set(state.units.filter(u=>u.hp>0 && u.kind==='enemy').map(u=>u.id));
+  return validTargets(state,index).flatMap(pos=>{
+    const preview=previewCardPlay(state,index,pos);
+    if(!preview)return [];
+    const hits=new Set(preview.units.map(u=>u.id).filter(id=>enemies.has(id)));
+    for(const e of preview.events) if(e.kind==='damage' && e.unitId && enemies.has(e.unitId)) hits.add(e.unitId);
+    return hits.size ? [{pos,hits}] : [];
+  });
+}
+
+function reachableEnemies(state:CombatState,index:number):Set<string> {
+  return new Set(attacksFromHere(state,index).flatMap(a=>[...a.hits]));
+}
+
+/** A row or area attack may reach an enemy by aiming at a different square. */
+export function approachAims(state:CombatState,index:number):Pos[] {
+  const attacks=attacksFromHere(state,index),foes=new Set(attacks.flatMap(a=>[...a.hits]));
+  if(foes.size!==1)return attacks.map(a=>a.pos);
+  const foe=state.units.find(unit=>foes.has(unit.id))!;
+  const best=attacks.find(a=>samePos(a.pos,foe.pos))??attacks[0];
+  return [best.pos];
 }
 
 /** Compare the foes actually affected by any affordable play from either position. */

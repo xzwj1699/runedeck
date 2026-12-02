@@ -17,6 +17,7 @@ export function charmTargets(s:CombatState,slot:number):Pos[] {
 export function useCharm(s:CombatState,slot:number,pos:Pos):boolean {
   const id=s.belt?.[slot];
   if(!id || !charmTargets(s,slot).some(p=>samePos(p,pos))) return false;
+  delete s.approachUndo;
   const laser=trackLaser(s),start=s.log.length;
   const multiplier=s.relics.includes('alchemical-amplifier')?1.5:1;
   s.belt!.splice(slot,1);
@@ -34,6 +35,7 @@ export function useCharm(s:CombatState,slot:number,pos:Pos):boolean {
 
 export function discardCharm(s:CombatState,slot:number,id:CharmId):boolean {
   if(s.outcome!=='active' || !Number.isInteger(slot) || slot<0 || slot>=beltCapacity(s.relics) || !isCharmId(id) || s.belt?.[slot]!==id) return false;
+  delete s.approachUndo;
   s.belt.splice(slot,1);
   s.log.push({kind:'discard-charm',detail:id,amount:slot});
   return true;

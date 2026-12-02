@@ -67,11 +67,11 @@ export function actInLesson(lesson:Lesson,input:LessonInput,observe?:TurnObserve
     const state=lesson.battle,from=state.log.length;
     if(!applyCombatInput(state,input,observe)) return false;
     const fresh=state.log.slice(from),foe=state.units.find(u=>u.id==='training-raider')!;
-    if(lesson.phase==='walk' && input.kind==='step'){
+    if(lesson.phase==='walk' && (input.kind==='step' || input.kind==='approach')){
       const index=state.hand.findIndex(c=>c.id==='shove');
       if(index>=0 && validTargets(state,index).some(pos=>samePos(pos,foe.pos))) lesson.phase='shove';
     }else if(lesson.phase==='shove'){
-      if(input.kind==='reset'){
+      if(input.kind==='reset'||input.kind==='undo-approach'){
         const index=state.hand.findIndex(c=>c.id==='shove');
         if(!validTargets(state,index).some(pos=>samePos(pos,foe.pos))) lesson.phase='walk';
       }

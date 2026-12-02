@@ -25,7 +25,7 @@ export function deserializeRun(raw: string): RunState | undefined {
     for (const offer of data.shop?.offers ?? []) if (offer.card) restore(offer.card);
     if (data.combat) {
       const battle = data.combat;
-      for (const position of [battle, battle.turnStart?.position]) {
+      for (const position of [battle, battle.turnStart?.position,battle.approachUndo?.position]) {
         if (!position) continue;
         position.maxFreeSteps ??= 1;
         position.freeSteps ??= position.maxFreeSteps;

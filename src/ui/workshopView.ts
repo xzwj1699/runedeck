@@ -1,7 +1,7 @@
 import { allCards,cardCatalog } from '../engine/cards/catalog';
 import { enemies,enemyCatalog } from '../engine/combat/enemies/catalog';
 import { heroes,heroCatalog } from '../engine/heroes';
-import { puzzleResult } from '../engine/puzzles/session';
+import { puzzleActionCount,puzzleResult } from '../engine/puzzles/session';
 import { directions,workshopBudgets,type WorkshopDesign } from '../engine/puzzles/workshop';
 import { tileNames } from '../engine/terrain';
 import type { Text,Tile } from '../engine/types';
@@ -40,8 +40,8 @@ function inspector(d:WorkshopDesign,i:number,newSpecies:string,lang:Lang):string
 export function workshopView(s:WorkshopState,selected:number,newSpecies:string,cardId:string,lang:Lang):string {
   const t=tr(lang),d=s.design,list=`<button data-puzzle-list>${t('关卡列表','Puzzle list')}</button>`;
   if(s.attempt) {
-    const a=s.attempt,result=puzzleResult(a),count=a.actions.length;
-    const tools=`<section class="puzzle-tools"><p>${t('在第一回合击败所有敌人。','Defeat every enemy in the first turn.')} <b>${count} ${t('次行动','actions')}</b></p>
+    const a=s.attempt,result=puzzleResult(a),count=puzzleActionCount(a);
+    const tools=`<section class="puzzle-tools"><p>${t('在第一回合击败所有敌人。','Defeat every enemy in the first turn.')} <b>${count} ${t('次行动',count===1?'action':'actions')}</b></p>
       <div class="ws-buttons"><button data-ws-edit>${t('返回编辑','Back to editor')}</button><button data-ws-play>${t('重新试玩','Retry')}</button>${list}</div></section>`;
     if(result==='active' || a.awaitingResult) return battleView(a.state,1,lang,false,{context:t('残局工坊 · 试玩','Puzzle workshop · Playtest'),title:d.name,tools});
     return `<div class="encounter-head"><h1>${escape(d.name)}</h1></div><section class="panel puzzle-outcome" data-ws-result="${result}" role="status"><h2>${result==='won'?t('残局已解','Puzzle solved'):t('挑战失败','Attempt ended')}</h2>

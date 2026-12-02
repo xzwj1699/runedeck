@@ -144,11 +144,6 @@ test('选牌后从灰色射程外敌人走到青色落点，再按预览命中',
     await enemy.tap();
     await expect(page.locator('.approach-hint')).toContainText('C2 → D2');
     await approach.tap();
-    await expect(page.locator('.aim-readout')).toContainText('步移 B2→C2');
-    await expect(page.locator('.touch-aim-hint')).toContainText('再点同格确认步移');
-    await expect(page.locator('[data-step-budget]')).toHaveText('1/1');
-    await expect(page.locator('[data-cell="6"] [data-unit="hero"]')).toHaveCount(1);
-    await approach.tap();
   }else await page.keyboard.press('d');
 
   await expect(approach.locator('[data-unit="hero"]')).toHaveCount(1);
@@ -157,8 +152,7 @@ test('选牌后从灰色射程外敌人走到青色落点，再按预览命中',
   await expect(enemy).toHaveClass(/\blegal\b/);
   await expect(enemy).not.toHaveClass(/out-of-range/);
   if(touch){
-    await enemy.tap();
-    await expect(page.locator('.touch-aim-hint')).toContainText('再点 D2 出牌');
+    await expect(page.locator('.touch-aim-hint')).toContainText('点 D2 出牌');
   }
   const summary=await page.locator('.aim-readout').innerText();
   const amounts=/盾甲蛮兵 生命 (\d+)→(\d+) \(4 \+ 5 \+ 4\) \/ D2→E2/.exec(summary);

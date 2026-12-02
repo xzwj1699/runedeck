@@ -2,7 +2,7 @@ import { isCombatInput, type CombatInput } from '../combat/input';
 import { HAND_CAP, handCapacity, type CombatState } from '../combat/state';
 import { hasSavedCombatShape } from '../run/saveValidation';
 import type { CombatEvent } from '../types';
-import { CUSTOM_RULES, LEGACY_RULES, MAX_ACTIONS, REPLAY_RULES, RESET_RULES, type BattleReplay } from './format';
+import { CHARM_RULES, EARLY_CUSTOM_RULES, CUSTOM_RULES, LEGACY_RULES, MAX_ACTIONS, REPLAY_RULES, RESET_RULES, type BattleReplay } from './format';
 
 const record=(v:unknown):v is Record<string,unknown>=>!!v && typeof v==='object' && !Array.isArray(v);
 const bound=(v:unknown,min:number,max:number)=>typeof v==='number' && Number.isSafeInteger(v) && v>=min && v<=max;
@@ -56,16 +56,17 @@ function validPosition(value:Record<string,unknown>):boolean {
 export function validStart(value:unknown):value is CombatState {
   if (!record(value) || !hasSavedCombatShape(value) || !validPosition(value)) return false;
   const opening=value.turnStart;
-  return opening===undefined || (record(opening) && record(opening.position) && validPosition({...opening.position,log:[]}));
+  const step=value.approachUndo;
+  return [opening,step].every(f=>f===undefined || (record(f) && record(f.position) && validPosition({...f.position,log:[]})));
 }
 
 export function validReplayShape(value:unknown):value is BattleReplay {
-  if(!record(value) || Object.keys(value).length!==7 || value.version!==1 || (value.rules!==CUSTOM_RULES && value.rules!==REPLAY_RULES && value.rules!==LEGACY_RULES && value.rules!==RESET_RULES) || !bound(value.act,1,4) ||
+  if(!record(value) || Object.keys(value).length!==7 || value.version!==1 || ![CHARM_RULES,EARLY_CUSTOM_RULES,CUSTOM_RULES,REPLAY_RULES,LEGACY_RULES,RESET_RULES].some(r=>r===value.rules) || !bound(value.act,1,4) ||
     !Array.isArray(value.actions) || value.actions.length>MAX_ACTIONS ||
     !Array.isArray(value.checks) || value.checks.length!==value.actions.length+1 || !value.checks.every(receipt) ||
     !record(value.final) || Object.keys(value.final).length!==3 || !receipt(value.final.digest) || !bound(value.final.turn,1,1_000_000) ||
     !['active','victory','defeat'].includes(String(value.final.outcome)) || !validStart(value.initial)) return false;
-  if((value.rules===CUSTOM_RULES)!==(value.initial.custom!==undefined)) return false;
+  if((value.rules===CUSTOM_RULES || value.rules===EARLY_CUSTOM_RULES)!==(value.initial.custom!==undefined)) return false;
   if (value.rules===LEGACY_RULES || value.rules===RESET_RULES) {
     const initial=value.initial;
     if ([initial,initial.turnStart?.position].some(s=>s && (s.belt!==undefined || s.charmEcho!==undefined)) ||
@@ -74,6 +75,8 @@ export function validReplayShape(value:unknown):value is BattleReplay {
   }
   if (value.rules===LEGACY_RULES && (value.initial.turnStart || value.initial.turnResetUsed ||
     value.actions.some(a=>record(a) && a.kind==='reset'))) return false;
+  if(value.rules!==REPLAY_RULES && value.rules!==CUSTOM_RULES &&
+    (value.initial.approachUndo || value.actions.some(a=>record(a) && (a.kind==='approach' || a.kind==='undo-approach')))) return false;
   const cap=handCapacity(value.initial);
   return value.actions.every(a=>validReplayInput(a,cap));
 }
@@ -81,7 +84,7 @@ export function validReplayShape(value:unknown):value is BattleReplay {
 export function validReplayInput(a:unknown,cap=HAND_CAP):a is CombatInput {
   if(!isCombatInput(a)) return false;
   const keys=Object.keys(a);
-  if(a.kind==='end' || a.kind==='reset') return keys.length===1;
+  if(a.kind==='end' || a.kind==='reset' || a.kind==='undo-approach') return keys.length===1;
   if(a.kind==='discard-charm') return keys.length===3;
   if(Object.keys(a.pos).length!==2) return false;
   if(a.kind==='charm') return keys.length===4;

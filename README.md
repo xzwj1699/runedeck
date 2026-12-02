@@ -33,6 +33,7 @@ On desktops at least 900px wide, the board, hand and turn controls share one scr
 | `M` | 依次预览可步移格，按 `Enter` 确认 | Inspect possible steps and press `Enter` to move |
 | `R` | 查看射程外敌人与接敌落点 | Inspect distant enemies and tiles that bring them into reach |
 | `Esc` | 取消选牌或关闭弹窗 | Cancel selection or close a dialog |
+| `Backspace` / `Esc` | 青格步移后、下一个行动前，撤回这一步并保留选牌 | Undo the teal step before the next action and keep the card selected |
 | `K` | 选牌后聚焦关键词，`Esc` 返回卡牌 | Focus the selected card’s keyword panel, then press `Esc` to return |
 | `Z` | 回溯至本回合开局，每战一次 | Restore this turn’s opening position once per battle |
 | `C` | 浏览腰带，方向键选槽，`Enter` 瞄准，再确认使用 | Browse belt slots, aim with Enter, then confirm |
@@ -106,7 +107,15 @@ Wide Runic Belt expands capacity from three to five. Alchemical Amplifier increa
 
 Each turn starts with one tactical step onto a green adjacent empty tile. Entry terrain resolves immediately. The usual cost is zero Energy or one while Chilled. Cyan marks a step that brings an enemy into reach of the selected card. Inspect the landing tile and the enemy intents you would evade. A melee or reach attack from the enemy’s right gains 30% damage, rounded down before Block.
 
+选好牌后，轻点青格即可迈步并继续瞄准。只有一个推荐目标时可直接确认；有多个目标时，用方向键或轻点格子选择。想对青格本身铺地形，可先选「施法瞄准」。在下一个行动前按 `Backspace` 或点「撤步」可退回落脚前，保留先前已打出的牌和整回合回溯次数。
+
+Tap a teal tile to step with the selected card ready. Confirm the suggested aim when there is only one, or use the arrows or board to choose a target. For terrain spells, **Aim card** lets you cast on the teal tile itself. Before the next action, undoing the step restores its cost and landing effects and keeps earlier plays and your turn-reset charge.
+
 ### 熔炉与传奇 · Fusion and elevation
+
+「共鸣雷达」按当前牌组列出可锻造的配方。选一个共鸣，再选一组有序素材，就会填好主副牌。副牌菜单也会标出该顺序能触发的共鸣。相同版本的素材合并展示，双生极意需要两张实体牌。
+
+**Resonance radar** lists recipes your current deck can forge. Choose a resonance and an ordered pair to fill both material slots. The catalyst menu also names the resulting resonance. Identical copies share one listing, and Twin Mastery requires two physical cards.
 
 在熔炉或篝火选两张常规牌。用 **⇄ 互换主/副** 比较射程、结算顺序、奖励印记与金色共鸣。比如「回钩索＋裂地猛推」产生「锁喉处决」，互换后变为「幻影折跃」。**减费调谐** 降低 1 费，最低为零。**强化数值** 使首个可强化的伤害、格挡、反击或机关耐久加 2，没有相应效果时获得 2 格挡。普通熔炉可各融合、铭刻一次。篝火的一次行动也可用来休息或升级。
 
@@ -147,6 +156,10 @@ At a Forge or Campfire, pick two eligible base cards. **Swap base / catalyst** c
 标题页分别显示进行中的标准与自定义远征，以及各自的职业、幕数和当前生命。结算页可以刷新，可按原种子重试或用同职业开启新种子。返回标题会清理已结束的活动存档，图鉴、战史、进阶和回放继续保留。要跨浏览器恢复当前局面，可导出并导入 RD1 分享码。
 
 The title screen shows your active standard and custom expeditions with their hero, act and current HP. You can refresh the results screen, retry the same seed, or start a fresh seed with the same hero. Returning to the title clears the finished save and keeps your codex, history, unlocks and replays. Export an **RD1** code to resume a position in another browser.
+
+从选角到结算都可以查看构筑。职业卡列出历史胜场、解锁进阶和两张核心起始牌。图鉴可按名称或机制查找卡面和敌人立绘。星图顶部显示本幕实际首领，聚焦节点可追踪来路与后续房间，触屏可长按预览。状态栏的遗物徽章可查看规则和触发计数。到达结算页后可展开完整牌组，或点「复制本局战报」分享本局的传奇、融合牌与遗物。
+
+Hero selection shows wins, unlocked Ascension and two signature starting cards. Search the illustrated codex by name or mechanic. The map reveals the act boss up front. Focus a node or hold it on touch to trace its routes, and inspect a relic badge for its rule and counters. On the results screen, expand the final deck or choose **Copy battle report** to share its mythic cards, fusion core and relics.
 
 ## 首领战 · Boss encounters
 
@@ -233,16 +246,18 @@ E2E 使用本机 Google Chrome。尚未安装时执行 `npx playwright install c
 
 The E2E suite launches the Google Chrome channel. Install it with `npx playwright install chrome` if needed. The balance report includes win rates by difficulty, offers, picks and plays for the previously unused cards, tactical actions and loop guards. Pass `--json` for per-run data or `--seeds=10` to sample ten paired seeds per hero at each difficulty. Add `--compare-steps` to replay the paired A0 sample with a card-first movement policy.
 
-**M23 发布实测 / Release results**
+**M29 发布实测 / Release results**
 
 | 固定种子 AI 路线 / Seeded AI route | A0 | A5 | A10 |
 | --- | --- | --- | --- |
-| 标准通关 / Standard wins | 197/200 | 38/40 | 28/40 |
-| 三钥真结局 / True-ending wins | 40/40 | 39/40 | 24/40 |
+| 标准通关 / Standard wins | 200/200 | 38/40 | 21/40 |
+| 三钥真结局 / True-ending wins | 39/40 | 38/40 | 26/40 |
 
-1,034 项 Vitest 通过。5,000 回合混沌重放逐次核对 25,330 个操作，包含 895 次回溯。400 局远征实战使用 3,065 枚符石，1,296 场首领战中首回合击杀为 0。生产 Chrome 在 1440×900 桌面与 390×844 触屏模拟各通过 44 项。逐首领胜负与平均交战回合见[开发进度](PROGRESS.md)。
+1,290 项 Vitest 通过。5,000 回合混沌重放逐次核对 26,248 个输入，包括 895 次整回合回溯与 459 次青格步移后撤步。400 局固定种子 AI 远征使用 3,036 枚符石，1,293 场首领战中有 1,041 场触发机制反制，首回合击杀为 0。
 
-All 1,034 Vitest tests passed. Independent simulations matched after each of 25,330 inputs across 5,000 chaos turns, including 895 resets. The 400 AI expeditions consumed 3,065 charms and recorded zero turn-one boss kills in 1,296 encounters. Production Chrome passed 44 checks each on desktop and in 390px touch emulation. The [verification log](PROGRESS.md) includes the results for every boss and difficulty.
+All 1,290 Vitest tests passed. Independent simulations matched after each of 26,248 inputs across 5,000 turns, including 895 turn resets and 459 approach-and-undo pairs. The 400 seeded AI expeditions consumed 3,036 charms. Of 1,293 boss fights, 1,041 involved a boss countermechanic and zero ended in a turn-one boss kill.
+
+生产 Chrome 四视口共通过 280 项，零重试。1280×720 和 1440×820 各 47 项，1440×900 和 390×844 触屏各 93 项。Production Chrome passed all 280 checks across the four viewports with no retries. On both MacBook sizes, battle fit in one viewport and selecting a card shifted the board by zero pixels. [逐阶段验收记录 / Verification log](PROGRESS.md)
 
 视觉由 SVG 与 CSS 绘制，声音由 Web Audio 实时合成。无界面 TypeScript 引擎在 Node 中也能逐步重放同一种子与行动序列。规则、验收标准与逐阶段实测记录见 [SPEC.md](SPEC.md)、[MILESTONES.md](MILESTONES.md) 和 [PROGRESS.md](PROGRESS.md)。
 

@@ -134,3 +134,10 @@ textarea {width:100%;margin:10px 0;resize:vertical;overflow-wrap:anywhere}
 .rift-reward-preview .range-badge {justify-self:start}
 .rift-map {display:grid;place-items:center;text-align:center;gap:14px;padding:30px 18px}.rift-map p {line-height:1.7;color:var(--faint);max-width:36em}.rift-map .primary {margin:0}
 .ending-seal,.rift-badge {color:#eed5a0}
+
+.step-choice {display:grid}
+.step-choice>button {grid-area:1/1}
+.step-choice button[aria-pressed=true] {background:#31504a}
+.step-strip .step-choice button {color:#a4e5df;border-color:#539491;font-size:11px;white-space:nowrap}
+.step-strip .step-choice button:disabled {visibility:hidden}
+.tile[data-approach-target] {box-shadow:inset 0 0 0 2px #e6ca8d,inset 0 0 12px #d8bf7c33}
