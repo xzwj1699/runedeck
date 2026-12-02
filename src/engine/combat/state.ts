@@ -31,6 +31,8 @@ export interface CombatState extends BoardState {
 }
 
 export interface CombatOptions {
+  maxEnergy?: number;
+  collisionMultiplier?: number;
   relics?: readonly string[];
   tiles?: readonly Tile[];
   deck?: readonly Card[];
@@ -134,7 +136,8 @@ export function createCombat(seed = 1, options: CombatOptions = {}): CombatState
     relics: [...new Set(options.relics ?? [])], relicCharges: {},
     units: [hero, ...(options.enemies?.map(copyUnit) ?? makeStarterEnemies())], log: [],
     rng: rng.getState(), drawPile, hand: [], discardPile: [],
-    turn: 0, maxEnergy: 3, energy: 0, outcome: 'active',
+    ...(options.collisionMultiplier && { collisionMultiplier: options.collisionMultiplier }),
+    turn: 0, maxEnergy: options.maxEnergy ?? 3, energy: 0, outcome: 'active',
   };
   refreshOutcome(state);
   if (state.outcome === 'active') startTurn(state);

@@ -1,3 +1,4 @@
+import { difficulty } from '../engine/run/challenges';
 import { cardArt } from './cardArt';
 import { canImprint } from '../engine/cards/fusion';
 import { sigils } from '../engine/cards/sigils';
@@ -43,7 +44,7 @@ export function roomView(run: RunState,lang: Lang,choice: ForgeChoice): string {
   } else if (run.phase === 'campfire' || run.phase === 'forge') {
     const camp = run.phase === 'campfire';
     const canUpgrade = (card: Card) => !card.upgraded && card.type !== 'curse' && card.type !== 'status';
-    if (camp) body += `<div class="camp-options"><button data-rest>${t('休息','Rest') + ' · +' + Math.min(run.maxHp - run.hp,Math.ceil(run.maxHp*0.3)) + ' HP'}</button><div>${deckSelect(run.deck,lang,'upgrade',canUpgrade)}<button data-upgrade ${!run.deck.some(canUpgrade)?'disabled':''}>${t('升级所选牌','Upgrade card')}</button></div></div>`;
+    if (camp) body += `<div class="camp-options"><button data-rest>${t('休息','Rest') + ' · +' + Math.min(run.maxHp - run.hp,Math.ceil(run.maxHp*difficulty(run.ascension ?? 0).restFraction)) + ' HP'}</button><div>${deckSelect(run.deck,lang,'upgrade',canUpgrade)}<button data-upgrade ${!run.deck.some(canUpgrade)?'disabled':''}>${t('升级所选牌','Upgrade card')}</button></div></div>`;
     const used = run.forgeUsed;
     const fuse = !used?.fusion, imprint = !camp && !used?.imprint;
     if (fuse || imprint) {

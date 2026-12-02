@@ -6,6 +6,7 @@ import { createCombat, getHero, type CombatState } from '../combat/state';
 import { PRNG } from '../prng';
 import { relicPool } from '../relics/catalog';
 import type { Unit } from '../types';
+import { dailyChallenge, difficulty, hasMutator, type DailyChallenge } from './challenges';
 import { chooseEvent, events } from './events';
 import { generateMap, type MapNode } from './mapGen';
 import { generateShop, rewardPool, type Shop } from './shop';
@@ -14,6 +15,9 @@ export type Phase = 'map' | 'combat' | 'reward' | 'event' | 'shop' | 'campfire' 
 export interface Reward { gold: number; cards: Card[]; relic?: string }
 export interface RunState {
   version: 1;
+  journalId?: number;
+  ascension: number;
+  daily?: DailyChallenge;
   seed: number;
   rng: number;
   act: number;
@@ -34,13 +38,23 @@ export interface RunState {
   forgeUsed?: { fusion: boolean; imprint: boolean };
 }
 
-export function createRun(seed: number, hero: HeroId = 'vanguard'): RunState {
-  const def = heroCatalog[hero];
-  return {
-    version: 1, seed: seed >>> 0, rng: new PRNG(seed).getState(), act: 1, hero,
-    hp: def.maxHp, maxHp: def.maxHp, gold: 65, phase: 'map', deck: def.starterDeck(), relics: [def.starterRelic],
+export interface ChallengeOptions { ascension?: number; daily?: string }
+
+export function createRun(seed: number, hero: HeroId = 'vanguard', options: ChallengeOptions = {}): RunState {
+  const daily = options.daily === undefined ? undefined : dailyChallenge(options.daily);
+  const ascension = daily ? 0 : options.ascension ?? 0;
+  const settings = difficulty(ascension);
+  if (daily) seed = daily.seed;
+  const def = heroCatalog[hero], maxHp = def.maxHp - settings.maxHpLoss;
+  const run: RunState = {
+    version: 1, ascension, ...(daily && { daily }), seed: seed >>> 0, rng: new PRNG(seed).getState(), act: 1, hero,
+    hp: maxHp, maxHp, gold: settings.initialGold + (hasMutator(daily, 'purse') ? 40 : 0), phase: 'map', deck: def.starterDeck(), relics: [def.starterRelic],
     map: generateMap(seed, 1), visited: [], nodeId: null,
   };
+  if (hasMutator(daily, 'forge')) run.map[0].type = 'forge';
+  if (hasMutator(daily, 'swift')) imprintDeck(run.deck, 0, 'SWIFT');
+  if (hasMutator(daily, 'heirloom')) run.relics.push(new PRNG(seed ^ 0xb85f70).pick(relicPool('common', run.relics)).id);
+  return run;
 }
 
 export function availableNodes(run: RunState): MapNode[] {
@@ -60,7 +74,20 @@ function startBattle(run: RunState, row: number, rank: EncounterRank, rng: PRNG)
   const hero: Unit = { id: 'hero', kind: 'hero', templateId: run.hero, name: heroCatalog[run.hero].name,
     pos: { x: 1, y: 1 }, hp: run.hp, maxHp: run.maxHp, block: 0 };
   const encounter = createEncounter(rng, run.act, row, rank);
-  run.combat = createCombat(rng.nextU32(), { ...encounter, hero, deck: run.deck, relics: run.relics });
+  const rules = difficulty(run.ascension);
+  for (const enemy of encounter.enemies) {
+    const scale = rules.hpScale * (rank === 'elite' ? rules.eliteHp : enemy.boss ? rules.bossHp : 1);
+    enemy.maxHp = Math.ceil(enemy.maxHp * Math.round(scale * 10_000) / 10_000);
+    enemy.hp = enemy.maxHp;
+    const strength = rules.strength + (enemy.boss ? rules.bossStrength : 0);
+    if (strength) enemy.strength = strength;
+  }
+  if (hasMutator(run.daily, 'conduit')) encounter.tiles.fill('SHOCK');
+  run.combat = createCombat(rng.nextU32(), {
+    ...encounter, hero, deck: run.deck, relics: run.relics,
+    maxEnergy: hasMutator(run.daily, 'surge') ? 4 : 3,
+    collisionMultiplier: hasMutator(run.daily, 'impact') ? 2 : undefined,
+  });
   run.phase = 'combat';
 }
 
@@ -74,7 +101,11 @@ export function enterRoom(run: RunState, id: string): boolean {
   else {
     run.phase = node.type;
     if (node.type === 'event') run.eventId = rng.pick(events).id;
-    if (node.type === 'shop') run.shop = generateShop(rng, run.hero, run.relics);
+    if (node.type === 'shop') {
+      run.shop = generateShop(rng, run.hero, run.relics);
+      const { priceScale } = difficulty(run.ascension);
+      for (const offer of run.shop.offers) offer.price = Math.ceil(offer.price * priceScale);
+    }
     if (node.type === 'forge') run.forgeUsed = { fusion: false, imprint: false };
     if (node.type === 'treasure') run.reward = { gold: 18 + rng.nextInt(9), cards: [], relic: roomRelic(rng, run, 'common') };
   }
@@ -92,7 +123,8 @@ export function finishBattle(run: RunState): boolean {
   const type = run.map.find(node => node.id === run.nodeId)!.type;
   const reward: Reward = {
     cards: rng.shuffle(rewardPool(run.hero)).slice(0, 3).map(copyCard),
-    gold: (type === 'boss' ? 50 : type === 'elite' ? 30 : 15) + rng.nextInt(10) + (battle.bonusGold ?? 0),
+    gold: (type === 'boss' ? 50 : type === 'elite' ? 30 : 15) + rng.nextInt(10) + (battle.bonusGold ?? 0) -
+      difficulty(run.ascension).lootPenalty + (hasMutator(run.daily, 'bounty') ? 10 : 0),
   };
   if (type !== 'battle') reward.relic = roomRelic(rng, run, type === 'boss' ? 'boss' : 'rare');
   run.rng = rng.getState();
@@ -119,7 +151,7 @@ export function takeReward(run: RunState, index: number | null): boolean {
       run.act++;
       run.map = generateMap(run.seed, run.act);
       run.nodeId = null;
-      run.hp = Math.min(run.maxHp, run.hp + Math.ceil(run.maxHp / 4));
+      run.hp = Math.min(run.maxHp, run.hp + Math.ceil(run.maxHp * difficulty(run.ascension).actHeal));
     }
   }
   return true;
@@ -143,7 +175,7 @@ export function leaveRoom(run: RunState): boolean {
 
 export function rest(run: RunState): boolean {
   if (run.phase !== 'campfire') return false;
-  run.hp = Math.min(run.maxHp, run.hp + Math.ceil(run.maxHp * 0.3));
+  run.hp = Math.min(run.maxHp, run.hp + Math.ceil(run.maxHp * difficulty(run.ascension).restFraction));
   return leaveRoom(run);
 }
 

@@ -5,6 +5,7 @@ import { affixes, intentKinds } from '../combat/enemies/intentGeometry';
 import { inBounds } from '../board';
 import { tileNames } from '../terrain';
 import { relicCatalog } from '../relics/catalog';
+import { dailyChallenge, validDailyDate } from './challenges';
 import { events } from './events';
 import { roomNames } from './mapGen';
 import type { RunState } from './runState';
@@ -58,7 +59,7 @@ function unit(value: unknown): boolean {
 
 function combat(value: unknown): boolean {
   if (!record(value) || !list(value.units, unit) || value.units.filter(u => record(u) && u.kind === 'hero').length !== 1) return false;
-  return (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
+  return (value.collisionMultiplier === undefined || between(value.collisionMultiplier, 1, 2)) && (value.lastSigil === undefined || option(value.lastSigil, sigilIds)) && list(value.tiles, t => option(t, tiles)) && value.tiles.length === 15 && integer(value.turn) &&
     integer(value.energy) && integer(value.maxEnergy) && integer(value.rng) &&
     option(value.outcome, ['active', 'victory', 'defeat']) && [value.hand, value.drawPile, value.discardPile].every(p => list(p, card)) &&
     list(value.log, e => record(e) && string(e.kind) && (e.to === undefined || position(e.to)) &&
@@ -77,12 +78,21 @@ function shop(value: unknown): boolean {
 }
 
 export function isRunState(value: unknown): value is RunState {
-  if (!record(value) || value.version !== 1 || !option(value.hero, heroes) || !between(value.act, 1, 3) ||
+  if (!record(value) || value.version !== 1 ||
+      (value.journalId !== undefined && (!integer(value.journalId) || value.journalId < 1)) || !between(value.ascension, 0, 10) || !option(value.hero, heroes) || !between(value.act, 1, 3) ||
       !integer(value.maxHp) || !between(value.hp, 0, value.maxHp) || !integer(value.gold) ||
       !integer(value.seed) || !integer(value.rng) || !list(value.deck, card) || !value.deck.length ||
       !list(value.relics, id => string(id) && relicCatalog.has(id)) || !list(value.visited, string) || !list(value.map, node => record(node) &&
         string(node.id) && between(node.row, 0, 11) && between(node.lane, 0, 3) &&
         option(node.type, Object.keys(roomNames)) && list(node.next, string))) return false;
+  if (value.daily !== undefined) {
+    const daily = value.daily;
+    if (!record(daily) || typeof daily.date !== 'string' || !validDailyDate(daily.date) || value.ascension !== 0) return false;
+    const expected = dailyChallenge(daily.date);
+    const selected = daily.mutators;
+    if (daily.seed !== expected.seed || value.seed !== expected.seed || !Array.isArray(selected) ||
+        selected.length !== 2 || expected.mutators.some((id, index) => selected[index] !== id)) return false;
+  }
   const nodes = value.map.filter(record);
   const ids = new Set(nodes.map(node => node.id));
   if (!nodes.length || ids.size !== nodes.length || (value.nodeId !== null && !ids.has(value.nodeId)) ||

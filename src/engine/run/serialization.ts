@@ -8,6 +8,9 @@ export function serializeRun(run: RunState): string {
 export function deserializeRun(raw: string): RunState | undefined {
   try {
     const data: unknown = JSON.parse(raw);
+    if (typeof data === 'object' && data !== null && !Array.isArray(data) && !('ascension' in data)) {
+      Object.assign(data, { ascension: 0 });
+    }
     return isRunState(data) ? data : undefined;
   } catch {
     return undefined;

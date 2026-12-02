@@ -1,3 +1,4 @@
+import { mutators } from '../engine/run/challenges';
 import { actNames, roomNames, type MapNode } from '../engine/run/mapGen';
 import { availableNodes, type RunState } from '../engine/run/runState';
 import { relicCatalog } from '../engine/relics/catalog';
@@ -8,7 +9,9 @@ export const actName = (act: number,lang: Lang) => actNames[act-1][lang];
 export function runBar(run: RunState,lang: Lang): string {
   const t = tr(lang);
   const hero = run.combat?.units.find(u => u.kind === 'hero');
-  return `<div class="run-bar"><span>${icon('heart')} ${hero?.hp ?? run.hp} / ${run.maxHp}</span><span>◈ ${run.gold} ${t('金币','gold')}</span><details class="relic-bar"><summary>${icon('rune')} ${t('遗物','Relics')} · ${run.relics.length}</summary><ul>${run.relics.map(id => {
+  const daily=run.daily;
+  const challenge=daily ? `<details class="run-challenge"><summary>${t('每日','Daily')} · ${escape(daily.date)}</summary><ul>${daily.mutators.map(id=>`<li><b>${escape(mutators[id].name[lang])}</b> · ${escape(mutators[id].description[lang])}</li>`).join('')}</ul></details>` : run.ascension ? `<span>${t('进阶','Ascension')} ${run.ascension}</span>` : '';
+  return `<div class="run-bar">${challenge}<span>${icon('heart')} ${hero?.hp ?? run.hp} / ${run.maxHp}</span><span>◈ ${run.gold} ${t('金币','gold')}</span><details class="relic-bar"><summary>${icon('rune')} ${t('遗物','Relics')} · ${run.relics.length}</summary><ul>${run.relics.map(id => {
     const relic = relicCatalog.get(id);
     return relic ? `<li><b>${escape(relic.name[lang])}</b> ${escape(relic.description[lang])}</li>` : '';
   }).join('')}</ul></details></div>`;

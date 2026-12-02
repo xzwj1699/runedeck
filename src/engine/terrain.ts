@@ -49,10 +49,11 @@ export function moveSurcharge(unit: Unit): number {
 }
 
 export function impactDamage(state: BoardState, unit: Unit, base: number, obstacle?: Unit): number {
+  const amount = base * (state.collisionMultiplier ?? 1);
   const icy = (u: Unit) => tileAt(state, u.pos) === 'FROST' || (u.status?.chill ?? 0) > 0;
-  if (!icy(unit) && !(obstacle && icy(obstacle))) return base;
+  if (!icy(unit) && !(obstacle && icy(obstacle))) return amount;
   state.log.push({ kind: 'reaction', detail: 'SHATTER', unitId: unit.id, to: { ...(obstacle ?? unit).pos } });
-  return base * 2;
+  return amount * 2;
 }
 
 function burn(state: BoardState, unit: Unit): void {

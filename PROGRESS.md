@@ -3,7 +3,7 @@
 Update this file at the end of every milestone with completed items, test counts, AI balance metrics (M9+), browser E2E notes, and git commit hashes.
 
 ## Current Status
-- **Next Milestone**: Milestone 8
+- **Next Milestone**: Milestone 9
 - **Baseline Scaffold**: Ready (`npm run typecheck`, `npm test`, `npm run build` verified)
 
 ## Milestone Checklist
@@ -14,7 +14,7 @@ Update this file at the end of every milestone with completed items, test counts
 - [x] **Milestone 5**: 30+ 多意图怪物、精英词缀与三大关底多阶段 Boss
 - [x] **Milestone 6**: 第二职业「元素织者」与第三职业「秘术机关师」（总计 110+ 张牌）
 - [x] **Milestone 7**: 视觉演出升级、程序化卡牌纹章与 Web Audio 音效/配乐
-- [ ] **Milestone 8**: 每日挑战、进阶难度（Ascension 1–10）、全图鉴与 20 项成就
+- [x] **Milestone 8**: 每日挑战、进阶难度（Ascension 1–10）、全图鉴与 20 项成就
 - [ ] **Milestone 9**: 蒙特卡洛 AI 牌手自动平衡压测与边界大审计
 - [ ] **Milestone 10**: 全量生产版 Chrome Playwright E2E 回归与双语 README
 
@@ -45,6 +45,10 @@ Update this file at the end of every milestone with completed items, test counts
 
 双类型检查、357 项 Vitest、生产构建通过。三职业各 36 张牌，另有 12 张中立牌，共 120 张逐张预览与执行；覆盖五类机关的占位、位移、反射、充能、引爆和地形交互。元素织者的 X 费牌按实际能量投射伤害。Chrome 147 逐一确认三职业开局各 10 张牌、专属遗物及机关师前格炮台。
 
-### M7
+### M7 · `58ca80b`
 
 双类型检查、380 项 Vitest、生产构建通过。120 张程序化卡面、13 种合成音效、三幕及首领两阶段配乐。音效 12 声部、配乐 8 声部封顶。Chrome 147 验证出牌动画实际产生，系统减少动态效果后立即清除；两路音量/静音及手动动态设置可跨刷新保留，390px 战斗视口无横向溢出。
+
+### M8
+
+双类型检查、406 项 Vitest、生产构建通过。239 条双语图鉴、20 项成就、8 种每日变律和每职业 10 阶进阶均有验证。Chrome 147 用英文 Echo 找到中文「回响」；以本地 20261202 进入每日挑战，刷新后保持双变律，结算所得 165 分进入当日榜单。

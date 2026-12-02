@@ -4,6 +4,10 @@ import './ui/motion.css';
 import { captureMotion, playMotion, cancelMotion } from './ui/motion';
 import { createPresentation, eventSounds } from './ui/presentation';
 import { settingsView } from './ui/settingsView';
+import { localCalendarDay, createJournal } from './ui/journal';
+import { codexCategories, codexTabs, codexView, type CodexTab } from './ui/codexView';
+import { beginAttempt } from './engine/meta/profile';
+import { dailyChallenge } from './engine/run/challenges';
 import { heroes } from './engine/heroes';
 import type { HeroId } from './engine/cards/types';
 import { heroView } from './ui/heroView';
@@ -29,6 +33,12 @@ import { shareView, titleView } from './ui/titleView';
 
 const root = document.querySelector<HTMLDivElement>('#app')!;
 const presentation = createPresentation();
+const journal = createJournal();
+let libraryTab: CodexTab = 'codex';
+let query = '';
+let category: NonNullable<Parameters<typeof codexView>[4]> = 'all';
+let chosenLevel = 0;
+let dailyDate: string | undefined;
 const saveKey = 'runedeck.run.v1';
 let lang: Lang = 'zh';
 let saved: RunState | undefined;
@@ -47,7 +57,7 @@ let inspected: string | undefined;
 let selected = -1;
 let targets: Pos[] = [];
 let targetIndex = 0;
-type Panel = 'draw' | 'discard' | 'deck' | 'share' | 'settings';
+type Panel = 'draw' | 'discard' | 'deck' | 'share' | 'settings' | 'codex';
 let panel: Panel | null = null;
 
 function clearSelection(): void { selected = -1; targets = []; targetIndex = 0; }
@@ -85,6 +95,7 @@ function save(): void {
   saved = run;
   try {
     localStorage.setItem(saveKey, serializeRun(run));
+    journal.save();
     sessionStorage.setItem('runedeck.screen','run');
     storageFailed = false;
   } catch { storageFailed = true; }
@@ -92,7 +103,13 @@ function save(): void {
 function afterAction(): void {
   inspected = undefined;
   clearSelection();
-  if (run?.phase === 'combat' && run.combat?.outcome !== 'active') finishBattle(run);
+  if (run) {
+    journal.observe(run, lang);
+    if (run.phase === 'combat' && run.combat?.outcome !== 'active') {
+      finishBattle(run);
+      journal.observe(run, lang);
+    }
+  }
   save(); render();
 }
 function battleAction(play: boolean): void {
@@ -113,6 +130,7 @@ function resolve(): void { battleAction(true); }
 function finishTurn(): void { battleAction(false); }
 function overlay(): string {
   if (!panel) return '';
+  if (panel === 'codex') return codexView(journal.profile,lang,libraryTab,query,category);
   if (panel === 'settings') return settingsView(presentation.prefs,lang);
   if (panel === 'share') return shareView(run ? shareRun(run) : '',lang);
   if (!run) return '';
@@ -126,7 +144,10 @@ function render(): void {
   const t = tr(lang);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   let body: string;
-  if (!run) body = choosingHero ? heroView(chosenHero,lang) : titleView(lang,!!saved);
+  if (!run) body = choosingHero
+    ? heroView(chosenHero,lang,{ ascension:chosenLevel, unlocked:journal.profile.ascension[chosenHero],
+      daily: dailyDate ? dailyChallenge(dailyDate) : undefined })
+    : titleView(lang,!!saved,dailyChallenge(localCalendarDay()));
   else if (run.phase === 'map') body = mapView(run,lang);
   else if (run.phase === 'combat' && run.combat) body = battleView(run.combat,run.act,lang);
   else {
@@ -138,7 +159,7 @@ function render(): void {
     body = roomView(run,lang,forge);
   }
   root.innerHTML = `<header class="mast"><div class="mast-inner"><button class="brand home-brand" data-home aria-label="${t('弈界牌阵 · 主界面','RuneDeck · Main menu')}">${icon('brand')}<span>弈界牌阵<small>RUNEDECK</small></span></button>
-    <div class="header-actions"><button data-settings>${t('设置','Settings')}</button>${run ? `<button data-share>${t('分享','Share')}</button><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
+    <div class="header-actions"><button data-open-codex>${t('图鉴','Codex')}</button><button data-settings>${t('设置','Settings')}</button>${run ? `<button data-share>${t('分享','Share')}</button><button data-pile="deck">${icon('deck')} ${t('牌组','Deck')} <kbd>U</kbd></button>` : ''}<button data-lang aria-label="${t('切换语言','Switch language')}"><b>中</b> / EN</button></div></div></header>
     <main class="shell" data-screen="${run?.phase ?? (choosingHero ? 'heroes' : 'title')}">${run ? runBar(run,lang) : ''}${body}${storageFailed ? `<p role="status">${t('本地存储不可用，可使用分享码保留进度。','Storage is unavailable. Use a share code to keep your progress.')}</p>` : ''}</main>${overlay()}`;
   const seedInput = root.querySelector<HTMLInputElement>('[data-seed]');
   if (seedInput) seedInput.value = chosenSeed;
@@ -152,7 +173,7 @@ function render(): void {
   }
 }
 function closePanel(): void {
-  const focus = panel === 'settings' ? '[data-settings]' : panel === 'share' ? '[data-share]' : '.header-actions [data-pile]';
+  const focus = panel === 'codex' ? '[data-open-codex]' : panel === 'settings' ? '[data-settings]' : panel === 'share' ? '[data-share]' : '.header-actions [data-pile]';
   panel = null; render();
   root.querySelector<HTMLElement>(focus)?.focus();
 }
@@ -164,13 +185,28 @@ root.addEventListener('input',e=>{
   if(e.target instanceof HTMLInputElement && e.target.hasAttribute('data-seed')) chosenSeed=e.target.value;
 });
 root.addEventListener('input', event => {
+  if (panel === 'codex' && event.target instanceof HTMLInputElement && 'codexSearch' in event.target.dataset) {
+    query = event.target.value;
+    const template = document.createElement('template');
+    template.innerHTML = codexView(journal.profile,lang,libraryTab,query,category);
+    const results = template.content.querySelector('[data-codex-results]');
+    if (results) root.querySelector('[data-codex-results]')?.replaceWith(results);
+  }
   if (panel === 'settings' && event.target instanceof HTMLInputElement) presentation.change(event.target);
 });
 root.addEventListener('change',e=>{
   const select=e.target;
+  if (select instanceof HTMLSelectElement && 'ascension' in select.dataset && choosingHero) {
+    chosenLevel = Math.max(0, Math.min(journal.profile.ascension[chosenHero], Number(select.value) || 0));
+    render(); root.querySelector<HTMLElement>('[data-ascension]')?.focus(); return;
+  }
+  if (select instanceof HTMLSelectElement && 'codexCategory' in select.dataset) {
+    category = codexCategories.find(id => id === select.value) ?? 'all';
+    render(); root.querySelector<HTMLElement>('[data-codex-category]')?.focus(); return;
+  }
   if (select instanceof HTMLInputElement && choosingHero) {
     const hero=heroes.find(h=>h.id===select.dataset.hero);
-    if(hero){chosenHero=hero.id;render();root.querySelector<HTMLElement>(`[data-hero="${chosenHero}"]`)?.focus();}
+    if(hero){chosenHero=hero.id;chosenLevel=Math.min(chosenLevel,journal.profile.ascension[chosenHero]);render();root.querySelector<HTMLElement>(`[data-hero="${chosenHero}"]`)?.focus();}
     return;
   }
   if (!(select instanceof HTMLSelectElement) || !run) return;
@@ -187,6 +223,11 @@ root.addEventListener('click',e=>{
   const button=(e.target as Element).closest<HTMLButtonElement>('button');
   if (!button || button.disabled) return;
   const d=button.dataset, t=tr(lang);
+  if ('openCodex' in d) { panel='codex'; render(); return; }
+  const tab = codexTabs.find(id => id === d.codexTab);
+  if (tab) {
+    libraryTab=tab; render(); root.querySelector<HTMLElement>(`[data-codex-tab="${libraryTab}"]`)?.focus(); return;
+  }
   if ('settings' in d) { cancelMotion(); panel='settings'; render(); return; }
   if ('lang' in d) {
     lang=lang==='zh'?'en':'zh';
@@ -198,9 +239,11 @@ root.addEventListener('click',e=>{
     try { sessionStorage.setItem('runedeck.screen','menu'); } catch { storageFailed=true; }
     render(); return;
   }
-  if ('new' in d) {
+  if ('new' in d || 'daily' in d) {
+    dailyDate='daily' in d ? localCalendarDay() : undefined;
+    chosenLevel=0;
     const field=root.querySelector<HTMLInputElement>('[data-seed]');
-    if (field && !field.reportValidity()) return;
+    if (!dailyDate && field && !field.reportValidity()) return;
     chosenSeed=field?.value ?? '';
     choosingHero=true;
     render();
@@ -210,7 +253,7 @@ root.addEventListener('click',e=>{
   if ('start' in d && choosingHero) {
     if (saved && !['victory','defeat'].includes(saved.phase) && !window.confirm(t('开始新的远征将覆盖当前存档。继续？','Replace the current save with a new expedition?'))) return;
     const seed=chosenSeed ? Number(chosenSeed) : crypto.getRandomValues(new Uint32Array(1))[0];
-    run=createRun(seed,chosenHero); choosingHero=false; forge=defaultChoice(); afterAction(); return;
+    run=createRun(seed,chosenHero,{ascension:chosenLevel,daily:dailyDate}); beginAttempt(journal.profile,run); choosingHero=false; forge=defaultChoice(); afterAction(); return;
   }
   if ('continue' in d && saved) { run=saved; afterAction(); return; }
   if ('share' in d) { panel='share'; render(); root.querySelector<HTMLTextAreaElement>('[data-code]')?.select(); return; }
@@ -269,7 +312,7 @@ window.addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
   if(panel && key==='escape'){e.preventDefault();closePanel();return;}
   if(e.target instanceof Element && e.target.matches('input,textarea,select')) return;
-  if(key==='u' && run && panel!=='share' && panel!=='settings'){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
+  if(key==='u' && run && (!panel || panel==='deck'||panel==='draw'||panel==='discard')){e.preventDefault();if(panel) closePanel();else{panel='deck';render();}return;}
   if(panel || run?.phase!=='combat') return;
   if(selected<0 && key.startsWith('arrow') && e.target instanceof HTMLElement && e.target.dataset.cell!==undefined){
     e.preventDefault();

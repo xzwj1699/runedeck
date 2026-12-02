@@ -60,5 +60,6 @@ export interface BoardState {
   units: Unit[];
   tiles?: Tile[];
   bonusGold?: number;
+  collisionMultiplier?: number;
   log: CombatEvent[];
 }
