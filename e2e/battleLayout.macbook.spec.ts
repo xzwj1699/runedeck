@@ -209,18 +209,17 @@ test('多敌首领的法则和长战报可在右栏读完，局部滚动不会�
   await activate(law,false);
   await expect(law).toHaveAttribute('aria-expanded','true');
   await expect(page.locator('[data-law-text]')).toContainText('Polarity');
-  await activate(sidebar.locator('[data-enemy-summary] summary'),false);
   await expect(page.locator('[data-enemy-summary]')).toHaveAttribute('open','');
   const report=page.locator('[data-enemy-summary] li');
   expect(await report.count()).toBeGreaterThan(2);
   await sidebar.hover();
-  await page.mouse.wheel(0,-2000);
-  await expect.poll(()=>sidebar.evaluate(el=>el.scrollTop)).toBe(0);
   const travel=await sidebar.evaluate(el=>el.scrollHeight-el.clientHeight);
   expect(travel,'The stress state must actually overflow its sidebar').toBeGreaterThan(12);
   await page.mouse.wheel(0,2000);
   await expect.poll(()=>sidebar.evaluate(el=>el.scrollTop)).toBeGreaterThanOrEqual(travel-1);
   await expect(report.last()).toBeInViewport({ratio:1});
+  await page.mouse.wheel(0,-2000);
+  await expect.poll(()=>sidebar.evaluate(el=>el.scrollTop)).toBe(0);
   await unchanged(page,baseline);
   await info.attach('boss-layout-measurements',{contentType:'application/json',body:JSON.stringify({
     viewport:[baseline.width,baseline.height],documentHeight:baseline.pageHeight,board:baseline.table['.grid'],

@@ -15,7 +15,7 @@ import { icon, tokenArt } from './runes';
 import { eliteBadge } from './eliteBadge';
 import './eliteBadge.css';
 
-import { coord, inspectIntent, intentBadge, rankBadge } from './intentView';
+import { coord, inspectIntent, intentBadge, intentBrief, rankBadge } from './intentView';
 export { coord } from './intentView';
 
 export interface RangeGuide {range:Pos[];approach:Pos[]}
@@ -53,5 +53,5 @@ export function boardView(state: CombatState, lang: Lang, act=1,guide?:RangeGuid
 export function enemiesView(state: CombatState, lang: Lang): string {
   const t = tr(lang);
   return `<section class="panel intents"><h3>${icon('target')}${t('敌方意图', 'Enemy intents')}</h3>${state.units.filter(u => u.kind === 'enemy' && u.hp > 0).map(u => `
-    <button type="button" class="enemy-row" data-inspect="${escape(u.id)}" aria-pressed="false" aria-label="${escape(inspectIntent(state,u,lang).summary)}" title="${escape(inspectIntent(state,u,lang).summary)}"><span class="enemy-avatar">${tokenArt(u.templateId, false)}</span><span><strong>${escape(u.name[lang])}</strong>${rankBadge(u,lang)}<small>${u.intent ? escape(u.intent.name[lang]) + ' ' + intentBadge(state,u) : ''}</small>${statusText(u,lang) ? `<small class="status-line">${statusText(u,lang)}</small>` : ''}</span><span class="pos-tag">${coord(u.pos)}</span></button>`).join('')}</section>`;
+    <button type="button" class="enemy-row" data-inspect="${escape(u.id)}" aria-pressed="false" aria-label="${escape(inspectIntent(state,u,lang).summary)}" title="${escape(inspectIntent(state,u,lang).summary)}"><span class="enemy-avatar">${tokenArt(u.templateId, false)}</span><span><strong>${escape(u.name[lang])}</strong>${rankBadge(u,lang)}<small>${u.intent ? escape(u.intent.name[lang]) + ' ' + intentBadge(state,u) : ''}</small>${u.intent ? `<small class="intent-brief">${escape(intentBrief(state,u,lang))}</small>` : ''}${statusText(u,lang) ? `<small class="status-line">${statusText(u,lang)}</small>` : ''}</span><span class="pos-tag">${coord(u.pos)}</span></button>`).join('')}</section>`;
 }

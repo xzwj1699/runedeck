@@ -108,12 +108,19 @@ test('触屏先预览再确认，鼠标悬浮后单击确认', async ({ page }, 
     await expect(page.locator('.touch-aim-hint')).toHaveText('再点 C1 出牌');
     await target.tap();
   } else {
+    // Hovering a card must not hijack selection; click selects, hovering another card keeps selection, clicking again toggles off.
     await dash.hover();
+    await expect(dash).toHaveAttribute('aria-pressed','false');
+    await dash.click();
+    await expect(dash).toHaveAttribute('aria-pressed','true');
+    await page.locator('[data-card="0"]').hover();
+    await expect(dash).toHaveAttribute('aria-pressed','true');
     await target.hover();
     await expect(page.locator('.aim-readout')).toContainText('B2→C1');
     await expect(start.locator(hero)).toHaveCount(1);
     await expect(page.locator('.touch-aim-hint')).toBeHidden();
     await target.click();
+    await expect(page.locator('.aim-readout')).toContainText('刚刚 ·');
   }
   await expect(target.locator(hero)).toHaveCount(1);
   await expect(start.locator(hero)).toHaveCount(0);

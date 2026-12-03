@@ -59,6 +59,7 @@ body:has([data-battle-table]) .achievement-toast {width:fit-content;padding:3px 
   .battle-side-list .hero-portrait {width:32px;height:34px}
   .battle-side-list .stat {line-height:1.45}
   .battle-side-list .enemy-row {padding:4px 0}
+  .battle-side-list .enemy-row .intent-brief {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:10px;line-height:1.3;color:#c9c1ab;margin-top:1px}
   .battle-side-list .enemy-avatar {width:27px;height:28px}
   .battle-side-list [data-battle-context] :is(.boss-intro,.boss-law,.afterimage-panel,.afterimage-result){margin:0}
   .battle-side-list .boss-intro {padding:5px 8px;gap:8px}

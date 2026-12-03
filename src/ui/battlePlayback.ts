@@ -33,7 +33,7 @@ interface Play {
   snapshot?:MotionSnapshot;
   frames:TurnFrame[];
 }
-export const ENEMY_BEAT_MS=250, FINISH_MS=650;
+export const ENEMY_BEAT_MS=700, FINISH_MS=850;
 export function createBattlePlayback(root:HTMLElement,host:PlaybackHost){
   type Phase='idle'|'enemy'|'impact'|'result';
   let phase:Phase='idle', active:Play|undefined, timer:ReturnType<typeof setTimeout>|undefined;

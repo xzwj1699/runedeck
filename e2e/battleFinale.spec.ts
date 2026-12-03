@@ -43,7 +43,7 @@ for(const rank of ['battle','elite','boss'] as const){
     expect(await page.locator('.motion-layer').count()).toBe(1);
     if(rank==='boss') expect(await page.locator('[data-boss-shatter]').count()).toBe(1);
     const result=page.locator('[data-battle-result="victory"]');
-    await page.clock.runFor(649);
+    await page.clock.runFor(849);
     expect(await result.count()).toBe(0);
     if(rank==='elite'){
       if(touch) await tapAt(page,'[data-impact-continuation]');else await page.keyboard.press('Space');
@@ -82,14 +82,14 @@ test('逐怪250ms显示友军误伤与攻击路径，跳过或减弱动态都保
   await freeze(page);
   if(touch) await tapAt(page,'[data-end]');else await page.keyboard.press('e');
   const rendered=page.locator('[data-enemy-sequence]');
-  if(await rendered.getAttribute('data-enemy-beat')!==first.actor!.id) await page.clock.runFor(250);
+  if(await rendered.getAttribute('data-enemy-beat')!==first.actor!.id) await page.clock.runFor(700);
   await expect(rendered).toHaveAttribute('data-enemy-beat',first.actor!.id);
   await expect(page.locator('[data-beat-skip]')).toBeInViewport({ratio:1});
   expect(await page.locator('[data-beat-ray]').count()).toBe(1);
   expect(await page.locator('[data-beat-friendly]').count()).toBe(friendlyTargets(first).length);
   await expect(rendered).toContainText('误伤');
   expect((await savedRun(page)).combat).toEqual(expected);
-  await page.clock.runFor(249);
+  await page.clock.runFor(699);
   await expect(rendered).toHaveAttribute('data-enemy-beat',first.actor!.id);
   await page.clock.runFor(1);
   await expect(rendered).toHaveAttribute('data-enemy-beat',second.actor!.id);

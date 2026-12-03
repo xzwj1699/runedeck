@@ -5,7 +5,7 @@ import type { TurnFrame } from '../engine/combat/turnSequence';
 import type { CombatEvent } from '../engine/types';
 import { eventSounds } from './presentation';
 import { motionCues } from './motion';
-import { battleHighlights, beatReport,friendlyTargets,resultMarkup,turnSummary } from './turnReport';
+import { actionReport, battleHighlights, beatReport,friendlyTargets,resultMarkup,turnSummary } from './turnReport';
 
 describe('battle reports from committed events',()=>{
   it('shows the peak within a single turn and counts breaks and reactions in the saved log',()=>{
@@ -33,8 +33,11 @@ describe('battle reports from committed events',()=>{
     expect(friendlyTargets(f)).toEqual([target.id]);
     expect(beatReport(f,'zh')).toContain('误伤 '+target.name.zh+' −4 HP');
     expect(beatReport(f,'en')).toContain('→ B3');
-    expect(turnSummary([f],'zh')).toContain('data-enemy-summary');
+    expect(turnSummary([f],'zh')).toContain('data-enemy-summary open');
     expect(friendlyTargets({...f,start:2})).toEqual([]);
+    const playLog:CombatEvent[]=[{kind:'damage',unitId:target.id,amount:7},{kind:'status',unitId:target.id,detail:'poison',amount:2},{kind:'death',unitId:target.id},{kind:'draw',amount:1}];
+    expect(actionReport(s,playLog,'铆钉射击 → D2','zh')).toBe('刚刚 · 铆钉射击 → D2：'+target.name.zh+' −7 HP · '+target.name.zh+' 中毒 +2 · 击倒 '+target.name.zh+' · 抽牌 +1');
+    expect(actionReport(s,playLog,'Rivet Shot → D2','en')).toContain('Defeated '+target.name.en);
   });
   it('gives lethal bosses their own procedural shatter, synthesizes shadow strikes and ignores ordinary deaths',()=>{
     const s=createCombat(),boss=s.units[1];boss.boss=true;

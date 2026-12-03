@@ -16,12 +16,13 @@ import { previewCardPlay,type ActionPreview } from '../engine/combat/preview';
 import { cardEnergyCost } from '../engine/combat/resolver';
 import { cloneCombat, getHero, type CombatState } from '../engine/combat/state';
 import { samePos, step, WIDTH } from '../engine/grid';
-import type { Direction, Pos } from '../engine/types';
+import type { CombatEvent, Direction, Pos, Text } from '../engine/types';
 import { coord, nextBoardFocus, paintIntent } from './intentView';
 import { tr } from './i18n';
 import { cancelMotion, captureMotion } from './motion';
 import { paintPreview, previewView } from './previewView';
 import { approachReadout, indexOfPos, outOfRangeText, stepKeys, stepSummary } from './spatialView';
+import { actionReport } from './turnReport';
 
 interface Host extends PlaybackHost {
   state:()=>CombatState|undefined;
@@ -39,6 +40,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
   let touch=window.matchMedia('(pointer:coarse)').matches;
   let keyboardActive=false,directAim=false;
   let armed:string|undefined;
+  let lastAction:{owner:CombatState;label:Text;events:CombatEvent[]}|undefined;
   let keywordCache:{panel:HTMLElement;body:string}|undefined;
   const charms=createCharmControls(root,{state:host.state,lang:host.lang,resetAim:()=>{clear();sync();},commit:resolveInput});
   let observedApproach:CombatState['approachUndo'];
@@ -81,8 +83,9 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       el.title=title+(tag?' · '+tag:'');
     });
     const card=state.hand[selected];
+    const recent=lastAction?.owner===state?actionReport(state,lastAction.events,lastAction.label[lang],lang):'';
     let summary=card?card.name[lang]+' · '+(state.energy<cardEnergyCost(state,card)?t('能量不足','Insufficient energy'):plan.pending && plan.legal.length?t('请选择高亮目标，再确认出牌','Choose a highlighted target, then confirm'):card.targeting==='AFTERIMAGE_TILE'?rewindUnavailable(state,lang,card):t('没有合法目标','No legal targets')):
-      touch?t('轻点手牌，再点目标查看预览','Tap a card, then a target to preview'):t('选择手牌，或查看绿色步移格','Choose a card or inspect a green step');
+      recent || (touch?t('轻点手牌，再点目标查看预览','Tap a card, then a target to preview'):t('点击手牌或按 1–9 选牌，也可直接点绿色步移格','Click a card or press 1–9 to select, or pick a green step'));
     let forecast, cardPreview:ActionPreview|undefined, triggered=false;
     if(aim?.kind==='cast' && card){
       const exact=previewCardPlay(state,selected,aim.pos);
@@ -208,6 +211,10 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     const cue=approachSound(kind);
     if(cue) host.presentation.audio.play(cue);
     const events=restoring?[]:state.log.slice(logStart);
+    if(restoring || kind==='end') lastAction=undefined;
+    else if(kind==='play' && chosen) lastAction={owner:state,label:{zh:chosen.name.zh+' → '+coord(input.pos),en:chosen.name.en+' → '+coord(input.pos)},events};
+    else if(kind==='step' || kind==='approach') lastAction={owner:state,label:{zh:'步移 → '+coord(input.pos),en:'Step → '+coord(input.pos)},events};
+    else if(kind==='charm') lastAction={owner:state,label:{zh:'符石',en:'Charm'},events};
     if(restoring){cancelMotion();clearBossFeedback();}
     clear();
     if(kind==='undo-approach' && undoIndex!==undefined) aimCard(state,undoIndex);
@@ -224,8 +231,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     const state=host.state();
     if(!state || !plan || playback.busy() || host.inPanel() || !(target instanceof Element)) return;
     if(charms.inspect(target)) return;
-    const card=target.closest<HTMLElement>('[data-card]');
-    if(card){select(Number(card.dataset.card));return;}
+    if(target.closest('[data-card]')) return;
     const cell=target.closest<HTMLElement>('[data-cell]');
     const readout=root.querySelector<HTMLElement>('[data-square-readout]');
     if(readout && cell) {
@@ -260,7 +266,8 @@ export function createBattleControls(root:HTMLElement,host:Host) {
     if('undoApproach' in d){resolveInput({kind:'undo-approach'});return;}
     if('turnReset' in d){apply('reset');return;}
     if('end' in d){apply('end');return;}
-    if(d.card!==undefined){select(Number(d.card));return;}
+    if(d.card!==undefined){const i=Number(d.card);if(i===selected){clear();sync();}else select(i);return;}
+    if(button.classList.contains('enemy-row') && d.inspect){inspected=inspected===d.inspect?undefined:d.inspect;paint();return;}
     const isStep=d.stepDirection!==undefined;
     if(!isStep && d.cell===undefined) return;
     const i=Number(d.cell);

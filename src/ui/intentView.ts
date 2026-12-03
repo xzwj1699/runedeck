@@ -24,6 +24,11 @@ export function rankText(unit: Unit, lang: Lang): string {
   }
   return unit.affix ? tr(lang)('精英 · ','Elite · ') + affixes[unit.affix].name[lang] : '';
 }
+export function intentBrief(state: CombatState, unit: Unit, lang: Lang): string {
+  const desc = intentDescription(state, unit)[lang];
+  const tiles = intentTiles(state, unit);
+  return desc + (tiles.length ? ' · ' + tiles.map(coord).join(', ') : '');
+}
 export function inspectIntent(state: CombatState,unit: Unit,lang: Lang): {tiles: number[],summary:string} {
   const construct = constructKind(unit);
   if (construct) {
