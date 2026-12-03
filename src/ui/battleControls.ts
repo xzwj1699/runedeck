@@ -76,7 +76,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
       const base=el.dataset.baseLabel??el.getAttribute('aria-label')??'';
       el.dataset.baseLabel=base;
       const tag=rewind?t('回溯落点','Rewind destination'):approach?t('先步移到此格即可命中','Step here to hit')+' '+approach.targets.map(coord).join(', '):
-        has(plan!.outside,p)?outOfRangeText(state,p,lang):canStep?t('可步移','Available step'):'';
+        has(plan!.outside,p)?outOfRangeText(state,p,lang,state.hand[selected]):canStep?t('可步移','Available step'):'';
       el.setAttribute('aria-label',base+(tag?' · '+tag:''));
       const title=el.dataset.baseTitle??el.title;
       el.dataset.baseTitle=title;
@@ -96,7 +96,7 @@ export function createBattleControls(root:HTMLElement,host:Host) {
         summary=card.name[lang]+' → '+coord(aim.pos)+' · '+forecast.summary;
       }
     }else if(aim?.kind==='outside' && card){
-      summary=card.name[lang]+' → '+coord(aim.pos)+' · '+outOfRangeText(state,aim.pos,lang);
+      summary=card.name[lang]+' → '+coord(aim.pos)+' · '+outOfRangeText(state,aim.pos,lang,card);
     }else if(aim?.kind==='step'){
       const p=aim.pos,exact=previewFreeStep(state,p);
       if(exact){

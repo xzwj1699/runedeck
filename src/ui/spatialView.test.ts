@@ -23,6 +23,12 @@ describe('spatial combat controls',()=>{
     expect(plan.outside).toContainEqual(enemy.pos);
     expect(tileAim(plan,enemy.pos)).toEqual({kind:'outside',pos:enemy.pos});
     expect(outOfRangeText(state,enemy.pos,'zh')).toBe('超出射程（当前距离 2）');
+    const rowCard={...card,range:'HERO_ROW' as const};
+    expect(outOfRangeText(state,{x:enemy.pos.x,y:0},'zh',rowCard)).toBe('不在同一横行');
+    state.units.push({...enemy,id:'blocker',kind:'construct',name:{zh:'符文炮台',en:'Glimmer Turret'},pos:{x:2,y:1}});
+    expect(outOfRangeText(state,enemy.pos,'zh',rowCard)).toBe('被 C2 的符文炮台阻挡视线');
+    expect(outOfRangeText(state,enemy.pos,'en',rowCard)).toBe('Blocked by Glimmer Turret at C2');
+    state.units.pop();
     const approach=plan.enables.find(s=>s.targets.some(p=>p.x===enemy.pos.x&&p.y===enemy.pos.y))!;
     expect(approach.step).toEqual({x:2,y:1});
     expect(tileAim(plan,approach.step)?.kind).toBe('step');

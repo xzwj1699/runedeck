@@ -3,7 +3,7 @@ import { cardRange, meleeReach, rangeDescription, rangeNames } from '../engine/c
 import { freeStepCost, freeStepTargets, type FreeStepPreview,type StepReach } from '../engine/combat/freeStep';
 import { getHero, type CombatState } from '../engine/combat/state';
 import { tileNames } from '../engine/elements';
-import { samePos, step, WIDTH } from '../engine/grid';
+import { samePos, step, unitAt, WIDTH } from '../engine/grid';
 import type { Direction, Pos } from '../engine/types';
 import { coord } from './intentView';
 import { escape, tr, type Lang } from './i18n';
@@ -52,10 +52,23 @@ export function stepSummary(state:CombatState,preview:FreeStepPreview,lang:Lang)
   parts.push(preview.threatsAfter.length?t('落点受到威胁','Threatened on landing')+' · '+names(preview.threatsAfter):t('落点无敌方意图覆盖','No enemy intent covers the landing tile'));
   return parts.join(' · ');
 }
-export function outOfRangeText(state:CombatState,pos:Pos,lang:Lang):string {
-  const hero=getHero(state);
+export function outOfRangeText(state:CombatState,pos:Pos,lang:Lang,card?:Card):string {
+  const hero=getHero(state),t=tr(lang);
   const distance=Math.abs(hero.pos.x-pos.x)+Math.abs(hero.pos.y-pos.y);
-  return tr(lang)('超出射程（当前距离 '+distance+'）','Out of range (current distance '+distance+')');
+  if(card?.range==='HERO_ROW'){
+    if(hero.pos.y!==pos.y) return t('不在同一横行','Not in the same row');
+    if(!card.linePierce){
+      const dir=Math.sign(pos.x-hero.pos.x);
+      for(let x=hero.pos.x+dir;x!==pos.x;x+=dir){
+        const blocker=unitAt(state,{x,y:hero.pos.y});
+        if(blocker) return t(`被 ${coord(blocker.pos)} 的${blocker.name.zh}阻挡视线`,`Blocked by ${blocker.name.en} at ${coord(blocker.pos)}`);
+      }
+    }
+  }
+  if(card?.range==='RANGED_2_4' && !card.lob && distance>=2 && distance<=4){
+    return t('路径被中间单位阻挡','Path blocked by intervening units');
+  }
+  return t('超出射程（当前距离 '+distance+'）','Out of range (current distance '+distance+')');
 }
 
 export function approachReadout(options:readonly StepReach[],aim:{kind:'step'|'cast'|'outside';pos:Pos}|undefined,lang:Lang):string {
