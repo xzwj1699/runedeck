@@ -58,7 +58,7 @@ export function showSummary(root:HTMLElement,frames:readonly TurnFrame[],lang:La
   if(old?.lang===lang) return;
   const open=old ? old.open : true;
   old?.remove();
-  const side=window.matchMedia('(min-width:900px)').matches && root.querySelector('[data-battle-sidebar]');
+  const side=window.matchMedia('(min-width:641px)').matches && root.querySelector('[data-battle-sidebar]');
   if(side) side.insertAdjacentHTML('beforeend',turnSummary(frames,lang));
   else root.querySelector('.arena')?.insertAdjacentHTML('afterend',turnSummary(frames,lang));
   const summary=root.querySelector<HTMLDetailsElement>('[data-enemy-summary]');

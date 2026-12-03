@@ -15,7 +15,7 @@
   .room .forge-radar button {padding:5px 8px;min-height:38px}
   .radar-recipes {align-items:stretch}.radar-paging {gap:2px}
 }
-@media(min-width:900px) and (max-height:760px){
+@media(min-width:641px) and (max-height:760px){
   .room[data-room-layout=forge]:has(.forge-radar) .forge-workbench:has(.forge-review) {
     grid-template-columns:minmax(0,1.15fr) minmax(0,1.87fr) minmax(0,1fr)
   }

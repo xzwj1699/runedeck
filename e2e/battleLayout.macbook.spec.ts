@@ -276,3 +276,14 @@ test('自定义扩手真实抽到十一张，数字 0 与减号均可从同一�
   expect(hand.offset).toBe(0);
   await info.attach('eleven-cards',{body:await page.screenshot(),contentType:'image/png'});
 });
+
+test('分屏窄窗口（680×900）下战斗首屏完整呈现棋盘、全部手牌与结束回合，零纵向滚动',async({page})=>{
+  await page.setViewportSize({width:680,height:900});
+  await page.goto('/');
+  await page.locator('[data-seed]').fill('6');
+  for(const s of ['[data-new]','[data-start]','[data-node]:enabled']) await activate(page.locator(s).first(),false);
+  const baseline=await geometry(page);
+  singleScreen(baseline);
+  await expect(page.locator('[data-end]')).toBeInViewport({ratio:1});
+  await expect(page.locator('.hand-cards .card').last()).toBeInViewport({ratio:1});
+});

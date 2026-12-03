@@ -33,7 +33,7 @@ interface Host extends PlaybackHost {
 /** Browser controller for one combat. Engine calls own all legality and preview calculations. */
 export function createBattleControls(root:HTMLElement,host:Host) {
   const playback=createBattlePlayback(root,host);
-  const desktop=window.matchMedia('(min-width:900px)');
+  const desktop=window.matchMedia('(min-width:641px)');
   const dock=()=>dockBattlePanels(root,desktop.matches);
   desktop.addEventListener('change',sync);
   let selected=-1,plan:Plan|undefined,aim:Aim|undefined,inspected:string|undefined;

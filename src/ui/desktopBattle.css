@@ -8,7 +8,7 @@ body:has([data-battle-table]) .achievement-notices {
   right:calc(anchor(--battle-tools left) + 8px);max-width:none;max-height:34px;overflow:auto;pointer-events:auto
 }
 body:has([data-battle-table]) .achievement-toast {width:fit-content;padding:3px 7px;font:12px/1.2 system-ui}
-@media(min-width:900px) {
+@media(min-width:641px) {
   body:has([data-battle-table]) .mast [data-lang] {anchor-name:none}
   body:has([data-battle-table]) .mast .header-actions {anchor-name:--battle-tools}
   body:has([data-battle-table]) .achievement-notices {top:5px;max-height:37px}
@@ -101,7 +101,19 @@ body:has([data-battle-table]) .achievement-toast {width:fit-content;padding:3px 
   .battle-table .enemy-playback button {min-height:18px;padding:0 5px}
   .battle-side-list .turn-report {flex:none;overflow:visible;margin:1px 0;padding:2px 9px;font-size:11px}
 }
-@media(min-width:900px) and (max-height:659px) {
+@media(min-width:641px) and (max-width:899px) {
+  .battle-top {gap:8px;flex-wrap:nowrap}
+  .battle-top .charm-belt {flex:1 1 200px}
+  .battle-table>.battle-layout {grid-template-columns:minmax(0,1fr) minmax(188px,28%);gap:8px}
+  .battle-table .battle-readouts {height:92px;flex:0 0 92px}
+  .battle-table .hand>.hand-cards {height:clamp(118px,19dvh,164px);gap:4px}
+  .battle-table .card {padding:4px 5px}
+  .battle-table .card>strong {font-size:12px}
+  .battle-table .card>small {font-size:10px}
+  .battle-table .hotkeys {font-size:9px;gap:4px}
+  .battle-table .turn-actions button {padding:3px 7px;font-size:12px}
+}
+@media(min-width:641px) and (max-height:659px) {
   .battle-table .hand>.hand-cards {height:clamp(95px,15.7dvh,103px)}
   .battle-table .card .card-art {height:21px}
   .battle-table .card>small {-webkit-line-clamp:2}

@@ -10,7 +10,7 @@
 .camp-options>.camp-upgrade {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:start}
 .camp-upgrade [data-upgrade] {justify-self:start}
 .wares>[data-leave] {grid-column:1/-1;justify-self:start;align-self:start;margin:0}
-@media (min-width:900px) {
+@media (min-width:641px) {
   /* Seven offers fill two rows. Use the final counter space for the exit. */
   .wares>[data-leave] {grid-column:auto;justify-self:end}
   .room[data-room-layout] .camp-services {grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);align-items:start}
