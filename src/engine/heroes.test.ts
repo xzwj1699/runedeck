@@ -35,13 +35,17 @@ describe('playable heroes', () => {
     expect(generateShop(new PRNG(73),hero.id,run.relics).offers.every(offer => !offer.card || allowed(offer.card.hero))).toBe(true);
   });
 
-  it('persists a charged starter construct and rejects invalid summon definitions and charge values', () => {
+  it('persists a deployed and charged starter construct and rejects invalid summon definitions and charge values', () => {
     const run = createRun(49,'artificer');
     expect(enterRoom(run, run.map[0].id)).toBe(true);
     const state = run.combat!;
+    const deployIndex = state.hand.findIndex(c => c.id === 'glimmer-turret-card');
+    expect(deployIndex).toBeGreaterThanOrEqual(0);
+    expect(deserializeRun(serializeRun(run))).toEqual(run);
+    expect(playCard(state, deployIndex, { x: 2, y: 0 })).toBe(true);
     state.hand = [artificerCards.find(card => card.id === 'charge-key')!];
     const turret = state.units.find(unit => unit.templateId === 'glimmer-turret')!;
-    expect(turret.pos).toEqual({ x: 2, y: 1 });
+    expect(turret.pos).toEqual({ x: 2, y: 0 });
     expect(playCard(state, 0, turret.pos)).toBe(true);
     expect(turret.charge).toBe(1);
     expect(deserializeRun(serializeRun(run))).toEqual(run);
@@ -70,6 +74,7 @@ describe('construct fusion targeting', () => {
   it('keeps the construct targeted for overcharge when the base pushes it out of its original cell', () => {
     const state = createCombat(12, { deck: [fuseCards(card('rail-nudge'), card('socket-booster'))],
       relics: ['clockwork-core'], enemies: [makeStarterEnemies()[2]] });
+    expect(playCard(state, state.hand.findIndex(c => c.id === 'glimmer-turret-card'), { x: 2, y: 1 })).toBe(true);
     const turret = state.units.find(unit => unit.kind === 'construct')!;
     expect(playCard(state, 0, turret.pos)).toBe(true);
     expect(turret.pos).toEqual({ x: 3, y: 1 });

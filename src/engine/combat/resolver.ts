@@ -60,7 +60,7 @@ const effects: Record<EffectStep['kind'], EffectHandler> = {
   AFTERIMAGE: ({state,hero}) => placeAfterimage(state,hero.pos),
   REWIND: ctx => { if(rewind(ctx.state,ctx.hero,ctx.pos)) afterMove(ctx); },
   GAIN_STEP: ({ state }, effect) => { state.freeSteps += effect.amount; },
-  SUMMON: (ctx, effect) => { if (effect.construct) afterSummon(ctx, summonConstruct(ctx.state, ctx.pos, effect.construct, effect.amount)); },
+  SUMMON: (ctx, effect) => { if (effect.construct) afterSummon(ctx, summonConstruct(ctx.state, ctx.pos, effect.construct, effect.amount, ctx.card.id === 'glimmer-turret-card')); },
   OVERCHARGE: ({ target }, effect) => {
     if (target?.kind === 'construct' && target.hp > 0) target.charge = (target.charge ?? 0) + effect.amount;
   },

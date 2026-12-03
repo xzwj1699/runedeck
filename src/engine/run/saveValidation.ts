@@ -38,14 +38,18 @@ const rangeFields = (value: Record<string, unknown>) =>
 export function isSavedCard(value: unknown): value is Card {
   if (!record(value) || !string(value.id) || !localized(value.name) || !localized(value.description)) return false;
   const shard = value.id === 'time-shard';
+  const glimmer = value.id === 'glimmer-turret-card';
   if (shard && !(value.temporary === true && value.type === 'status' && value.rarity === 'common' &&
       value.cost === 1 && value.hero === 'neutral' && value.targeting === 'SELF' && value.range === 'AROUND_HERO' &&
       Array.isArray(value.effects) && !value.effects.length && Array.isArray(value.sigils) && !value.sigils.length &&
       !value.fusedFrom && !value.upgraded && integer(value.shardDue) && value.shardDue >= 1)) return false;
+  if (glimmer && !(value.temporary === true && value.type === 'construct' && value.rarity === 'starter' &&
+      value.cost === 0 && value.hero === 'artificer' && value.targeting === 'EMPTY_TILE' && value.range === 'GLOBAL' &&
+      Array.isArray(value.effects) && value.effects.length === 1 && !value.fusedFrom && !value.upgraded)) return false;
   if (!shard && value.shardDue !== undefined) return false;
   const hybrid = value.rarity === 'fused' && Array.isArray(value.fusedFrom);
   if (!optionalBoolean(value.mythic) || !optionalBoolean(value.temporary) ||
-      ((value.mythic || (value.temporary && !shard) || value.resonance || value.refinement) && !hybrid) ||
+      ((value.mythic || (value.temporary && !shard && !glimmer) || value.resonance || value.refinement) && !hybrid) ||
       (value.mythic && value.temporary) ||
       (value.resonance !== undefined && !option(value.resonance, Object.keys(resonanceCatalog))) ||
       (value.refinement !== undefined && !option(value.refinement,['discount','power']))) return false;

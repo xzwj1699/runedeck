@@ -61,7 +61,7 @@ export function outOfRangeText(state:CombatState,pos:Pos,lang:Lang,card?:Card):s
       const dir=Math.sign(pos.x-hero.pos.x);
       for(let x=hero.pos.x+dir;x!==pos.x;x+=dir){
         const blocker=unitAt(state,{x,y:hero.pos.y});
-        if(blocker) return t(`被 ${coord(blocker.pos)} 的${blocker.name.zh}阻挡视线`,`Blocked by ${blocker.name.en} at ${coord(blocker.pos)}`);
+        if(blocker?.kind==='enemy') return t(`被 ${coord(blocker.pos)} 的${blocker.name.zh}阻挡视线`,`Blocked by ${blocker.name.en} at ${coord(blocker.pos)}`);
       }
     }
   }

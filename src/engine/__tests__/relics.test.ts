@@ -40,13 +40,13 @@ describe('relic library', () => {
     expect(hero.block).toBe(reward.block ?? 0);
     expect(hero.hp - 20).toBe(reward.heal ?? 0);
     expect(state.energy).toBe(reward.energy ?? 0);
-    expect(state.hand.length).toBe(reward.draw ?? 0);
+    expect(state.hand.length).toBe((reward.draw ?? 0) + (reward.turret ?? 0));
     expect(state.bonusGold ?? 0).toBe(reward.gold ?? 0);
     expect(state.freeSteps - before.freeSteps).toBe(reward.step ?? 0);
     expect(state.counter ?? 0).toBe(reward.counter ?? 0);
     expect(enemy.status?.chill ?? 0).toBe(reward.chill ?? 0);
     expect(enemy.status?.poison ?? 0).toBe(reward.poison ?? 0);
-    expect(state.units.filter(unit => unit.templateId === 'glimmer-turret')).toHaveLength(reward.turret ?? 0);
+    expect(state.hand.filter(c => c.id === 'glimmer-turret-card')).toHaveLength(reward.turret ?? 0);
     if (relic.limit) {
       const once = cloneCombat(state);
       triggerRelics(state, relic.hook, { card, event });
@@ -74,6 +74,10 @@ describe('combat hook integration', () => {
   });
   it('fires combat-start, summon and turn-end hooks during an actual encounter', () => {
     const state = createCombat(4, { relics: ['clockwork-core', 'mica-sheet', 'night-shell'] });
+    const deployIndex = state.hand.findIndex(c => c.id === 'glimmer-turret-card');
+    expect(deployIndex).toBeGreaterThanOrEqual(0);
+    expect(playCard(state, deployIndex, { x: 2, y: 1 })).toBe(true);
+    expect([...state.hand, ...state.discardPile, ...state.drawPile].some(c => c.id === 'glimmer-turret-card')).toBe(false);
     const turret = state.units.find(unit => unit.kind === 'construct')!;
     expect(turret.pos).toEqual({ x: 2, y: 1 });
     expect(getHero(state).block).toBe(3);

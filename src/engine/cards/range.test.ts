@@ -47,11 +47,11 @@ describe('spatial card catalog', () => {
     expect(validTargets(state,0)).toEqual([pos(1,0),pos(2,0)]);
   });
 
-  it('stops a row shot at the first enemy or allied construct, while a piercing row reaches enemies on both sides', () => {
+  it('stops a row shot at the first enemy while clearing allied constructs, and a piercing row reaches enemies on both sides', () => {
     const state = battle('rivet-shot', foe('left',0,1),foe('near',2,1),foe('far',4,1),foe('off-row',3,0));
     expect(validTargets(state,0)).toEqual([pos(0,1),pos(2,1)]);
     state.units[2].kind='construct';
-    expect(validTargets(state,0)).toEqual([pos(0,1)]);
+    expect(validTargets(state,0)).toEqual([pos(0,1),pos(4,1)]);
     state.hand=[card('red-skein')];
     expect(validTargets(state,0)).toEqual([pos(0,1),pos(4,1)]);
     const preview=previewCardPlay(state,0,pos(4,1))!;

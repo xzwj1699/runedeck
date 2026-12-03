@@ -74,11 +74,13 @@ describe('retuned Vanguard and Artificer utility',()=>{
       [shield.maxHp-8,58,getHero(state).maxHp,5]);
   });
 
-  it('Retrieval Winch requires line of sight and overcharges the pulled device after it leaves the targeted square',()=>{
-    const state=board('retrieval-line',foe('off',outside));
+  it('Retrieval Winch requires line of sight past enemies (clearing allied constructs) and overcharges the pulled device after it leaves the targeted square',()=>{
+    const state=board('retrieval-line',foe('off',adjacent));
     const rig=summonConstruct(state,pos(4,1),'turret')!;
-    const screen=summonConstruct(state,adjacent,'shield-pillar')!;
     expect(validTargets(state,0)).not.toContainEqual(rig.pos);
+    state.units[1].pos=outside;
+    const screen=summonConstruct(state,adjacent,'shield-pillar')!;
+    expect(validTargets(state,0)).toContainEqual(rig.pos);
     screen.pos=pos(2,0);
     state.energy=0;
     const old={...rig.pos};

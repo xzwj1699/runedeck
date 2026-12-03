@@ -34,7 +34,7 @@ async function startHero(page: Page, hero: HeroDef): Promise<void> {
 }
 
 for (const hero of heroes) {
-  test(`${hero.id} starts with its shown loadout, enters a reachable encounter and restores the room`, async ({ page }) => {
+  test(`${hero.id} starts with its shown loadout, enters a reachable encounter and restores the room`, async ({ page }, info) => {
     await startHero(page,hero);
     const map = await savedRun(page);
     expect(map.hero).toBe(hero.id);
@@ -62,11 +62,20 @@ for (const hero of heroes) {
     expect(entered.combat!.hand.some(c=>c.hero===hero.id)).toBe(true);
     await expect(page.locator('[data-unit="hero"]')).toHaveAttribute('data-hp',String(hero.maxHp));
     if (hero.id === 'chronoblade') await expect(page.locator('[data-afterimage-panel] summary b')).toHaveText('0/2');
-    if (hero.id === 'artificer') await expect(page.locator('[data-unit^="glimmer-turret"]')).toHaveCount(1);
+    const deployIndex = hero.id === 'artificer' ? entered.combat!.hand.findIndex(c => c.id === 'glimmer-turret-card') : -1;
+    if (hero.id === 'artificer') expect(deployIndex).toBeGreaterThanOrEqual(0);
     await page.reload();
     await expect(page.locator('main')).toHaveAttribute('data-screen','combat');
     expect(await savedRun(page)).toEqual(entered);
     await fits(page);
+    if (hero.id === 'artificer') {
+      const cardButton = page.locator(`[data-card="${deployIndex}"]`);
+      const cell = page.locator('[data-cell="0"]');
+      if (info.project.use.hasTouch) { await cardButton.tap(); await cell.tap(); await cell.tap(); }
+      else { await cardButton.click(); await cell.click(); }
+      await expect(page.locator('[data-unit^="glimmer-turret"]')).toHaveCount(1);
+      await expect(page.locator('[data-card]')).toHaveCount(entered.combat!.hand.length - 1);
+    }
   });
 }
 

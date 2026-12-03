@@ -17,8 +17,8 @@ export const rangeNames: Record<CardRange, Text> = {
 const descriptions: Record<CardRange, Text> = {
   MELEE: { zh: '正交相邻 1 格。从敌人右侧近战命中，伤害 +30%。', en: 'Orthogonally adjacent. Melee hits from the enemy’s right deal +30%.' },
   REACH_2: { zh: '曼哈顿距离 1–2。从敌人右侧打击，伤害 +30%。', en: 'Manhattan distance 1–2. Hits from the enemy’s right deal +30%.' },
-  HERO_ROW: { zh: '沿英雄横行瞄准，各方向的首个单位阻挡后方。', en: 'Aim along the hero’s row. The first piece on each side intercepts.' },
-  RANGED_2_4: { zh: '曼哈顿距离 2–4。需要一条不被单位挡住的最短路径。', en: 'Manhattan distance 2–4. Requires one clear shortest path.' },
+  HERO_ROW: { zh: '沿英雄横行瞄准，各方向的首个敌方单位阻挡后方（可越过友方机关）。', en: 'Aim along the hero’s row. The first enemy on each side intercepts (clears allied constructs).' },
+  RANGED_2_4: { zh: '曼哈顿距离 2–4。需要一条不被敌方单位挡住的最短路径（可越过友方机关）。', en: 'Manhattan distance 2–4. Requires one shortest path clear of enemies (clears allied constructs).' },
   AROUND_HERO: { zh: '以英雄为中心，自身或正交邻格的十字范围。', en: 'Centered on the hero and their four orthogonal neighbors.' },
   GLOBAL: { zh: '可选择棋盘上任意符合条件的目标。', en: 'Aim at any eligible target on the board.' },
 };
@@ -36,13 +36,17 @@ export function rangeDescription(card: RangeSpec): Text {
   return descriptions[card.range];
 }
 
-/** A direct projectile can use any shortest route. A living piece blocks passage beyond its cell. */
+/** A direct projectile can use any shortest route. Living units block passage, except allied constructs. */
 function clearPath(board: BoardState, from: Pos, to: Pos): boolean {
   if (samePos(from, to)) return true;
   const next: Pos[] = [];
   if (from.x !== to.x) next.push({ x: from.x + Math.sign(to.x - from.x), y: from.y });
   if (from.y !== to.y) next.push({ x: from.x, y: from.y + Math.sign(to.y - from.y) });
-  return next.some(p => samePos(p, to) || (!unitAt(board, p) && clearPath(board, p, to)));
+  return next.some(p => {
+    if (samePos(p, to)) return true;
+    const blocker = unitAt(board, p);
+    return (!blocker || blocker.kind === 'construct') && clearPath(board, p, to);
+  });
 }
 
 export function inRange(board: BoardState, hero: Unit, spec: RangeSpec, pos: Pos): boolean {

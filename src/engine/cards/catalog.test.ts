@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { previewCardPlay } from '../combat/preview';
+import { summonConstruct } from '../combat/constructs';
 import { freeStep } from '../combat/freeStep';
 import { playCard, validTargets } from '../combat/resolver';
 import { createCombat } from '../combat/state';
@@ -18,9 +19,9 @@ describe('registered card library', () => {
     expect(neutralCards.map(c => c.type)).toEqual(expect.arrayContaining(['status', 'curse']));
   });
   it.each(allCards)('can preview and resolve $id through the legal combat API', card => {
-    const state = createCombat(43, { deck: [card], relics: ['clockwork-core'] });
+    const state = createCombat(43, { deck: [card] });
     state.units.find(unit => unit.kind === 'enemy')!.pos = { x: 0, y: 1 };
-    state.units.find(unit => unit.kind === 'construct')!.pos = { x: 2, y: 0 };
+    summonConstruct(state, { x: 2, y: 0 }, 'turret', 0, true);
     if(card.targeting==='AFTERIMAGE_TILE') {
       state.relics.push('refracting-hourglass');
       expect(freeStep(state,{x:1,y:0})).toBe(true);

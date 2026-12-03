@@ -1,8 +1,7 @@
 import type { Card } from '../cards/types';
-import { drawCards, getHero, type CombatState } from '../combat/state';
-import { addStatus, neighbors } from '../elements';
-import { summonConstruct } from '../combat/constructs';
-import { inBounds, isRewardedDeath, step, unitAt } from '../grid';
+import { drawCards, getHero, handCapacity, type CombatState } from '../combat/state';
+import { addStatus } from '../elements';
+import { isRewardedDeath } from '../grid';
 import type { CombatEvent, Unit } from '../types';
 import { relicCatalog, type Relic, type RelicHook, type RelicReward } from './catalog';
 import { fireCrucible } from './crucible';
@@ -34,10 +33,32 @@ function nearestEnemy(state: CombatState, unit: Unit): Unit | undefined {
   return nearest;
 }
 
-function glimmerTurret(state: CombatState, hero: Unit): void {
-  const pos = [step(hero.pos, 'right'), ...neighbors(hero.pos)].find(p => inBounds(p) && !unitAt(state, p));
-  if (!pos) return;
-  summonConstruct(state, pos, 'turret', 0, true);
+export function glimmerTurretCard(): Card {
+  return {
+    id: 'glimmer-turret-card',
+    name: { zh: '部署微光炮台', en: 'Deploy Glimmer Turret' },
+    hero: 'artificer',
+    type: 'construct',
+    rarity: 'starter',
+    cost: 0,
+    range: 'GLOBAL',
+    targeting: 'EMPTY_TILE',
+    upgraded: false,
+    temporary: true,
+    sigils: ['RETAIN'],
+    effects: [{ kind: 'SUMMON', construct: 'turret', amount: 0 }],
+    description: {
+      zh: '在全场任意空格架设 1 座微光炮台（回合末向同行最近敌人射击 4 点）。打出后消耗。',
+      en: 'Deploy a Glimmer Turret on any empty tile (shoots the nearest enemy in its row for 4 at turn end). Exhausts on play.',
+    },
+  };
+}
+
+function glimmerTurret(state: CombatState, _: Unit, amount: number): void {
+  for (let i = 0; i < amount; i++) {
+    const card = glimmerTurretCard();
+    (state.hand.length < handCapacity(state) ? state.hand : state.drawPile).push(card);
+  }
 }
 
 type ApplyReward = (state: CombatState, hero: Unit, amount: number) => void;

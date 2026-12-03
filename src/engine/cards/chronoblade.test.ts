@@ -120,7 +120,7 @@ describe('Chronoblade tactical planning',()=>{
     expect(run.maxTurnPlays).toBeLessThanOrEqual(16);
   });
   it('distinguishes native afterimages from images supplied by charms in four matched expeditions',()=>{
-    const batch=runBatch([3530046779]);
+    const batch=runBatch([2654393344]);
     expect(batch.map(r=>r.hero)).toEqual(['vanguard','elementalist','artificer','chronoblade']);
     expect(new Set(batch.map(r=>r.seed)).size).toBe(1);
     expect(batch.every(r=>!r.failure && !r.guardedEnds)).toBe(true);

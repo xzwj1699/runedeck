@@ -48,7 +48,7 @@ const gains: Record<RelicReward, Text> = {
   block: { zh: '格挡', en: 'Block' }, draw: { zh: '抽牌', en: 'draw' }, energy: { zh: '能量', en: 'Energy' },
   heal: { zh: '回复生命', en: 'HP healed' }, gold: { zh: '战利金币', en: 'loot gold' },
   counter: { zh: '反击', en: 'retaliation' }, poison: { zh: '最近敌人中毒', en: 'Poison on nearest enemy' },
-  chill: { zh: '最近敌人冰缓', en: 'Chill on nearest enemy' }, turret: { zh: '微光炮台（回合末向同行最近敌人射击 4 点）', en: 'Glimmer Turret (shoots nearest enemy in its row for 4 at turn end)' },
+  chill: { zh: '最近敌人冰缓', en: 'Chill on nearest enemy' }, turret: { zh: '1 张 0 费消耗的「部署微光炮台」（全场空格自选架设，回合末向同行最近敌人射击 4 点）', en: 'a 0-cost temporary Deploy Glimmer Turret card (place on any empty tile; shoots nearest enemy in its row for 4 at turn end)' },
 };
 
 function relic(id: string, zh: string, en: string, rarity: RelicRarity, hook: RelicHook,
