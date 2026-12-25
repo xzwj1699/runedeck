@@ -61,8 +61,19 @@ const effects: Record<EffectStep['kind'], EffectHandler> = {
   REWIND: ctx => { if(rewind(ctx.state,ctx.hero,ctx.pos)) afterMove(ctx); },
   GAIN_STEP: ({ state }, effect) => { state.freeSteps += effect.amount; },
   SUMMON: (ctx, effect) => { if (effect.construct) afterSummon(ctx, summonConstruct(ctx.state, ctx.pos, effect.construct, effect.amount, ctx.card.id === 'glimmer-turret-card')); },
-  OVERCHARGE: ({ target }, effect) => {
-    if (target?.kind === 'construct' && target.hp > 0) target.charge = (target.charge ?? 0) + effect.amount;
+  OVERCHARGE: ({ state, hero, target }, effect) => {
+    const unit =
+      target?.kind === 'construct' && target.hp > 0
+        ? target
+        : state.units
+            .filter((u) => u.kind === 'construct' && u.hp > 0)
+            .sort(
+              (a, b) =>
+                Math.abs(a.pos.x - hero.pos.x) +
+                Math.abs(a.pos.y - hero.pos.y) -
+                (Math.abs(b.pos.x - hero.pos.x) + Math.abs(b.pos.y - hero.pos.y))
+            )[0];
+    if (unit) unit.charge = (unit.charge ?? 0) + effect.amount;
   },
   DETONATE_CONSTRUCTS: ({ state }, effect) => {
     for (const unit of state.units) {

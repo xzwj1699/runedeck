@@ -121,12 +121,12 @@ describe('Chronoblade interface',()=>{
     const preview=previewCardPlay(state,0,chosen)!;
     const exact=previewView(state,preview,'zh');
     expect(exact.summary).toContain('回溯 B2→C2');
-    expect(exact.summary).toContain('生命 60→55');
+    expect(exact.summary).toContain('生命 62→57');
     expect(exact.summary).toContain('格挡 0→4');
     expect(exact.trajectories).toContain('data-afterimage-path="rewind"');
     playCard(state,0,chosen);
-    expect(getHero(state).hp).toBe(55);
+    expect(getHero(state).hp).toBe(57);
     expect(afterimagePanel(state,'en')).toContain('Rewind B2→C2');
-    expect(boardView(state,'zh')).toContain('data-unit="hero" data-hp="55"');
+    expect(boardView(state,'zh')).toContain('data-unit="hero" data-hp="57"');
   });
 });

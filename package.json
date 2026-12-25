@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "bench:balance": "vite-node scripts/balance.ts",
+    "bench:mc": "vite-node scripts/monteCarlo.ts",
     "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {

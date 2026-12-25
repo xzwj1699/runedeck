@@ -3,9 +3,9 @@ import { effect as e, inscribe } from './library';
 
 export const vanguardSchool = inscribe('vanguard', [
   ['pommel', '柄击', 'Pommel Strike', 0, 'attack', 'ANY_ENEMY', 'common',
-    '造成 4 点伤害。', 'Deal 4 damage.', e('DAMAGE', 4)],
+    '造成 6 点伤害。', 'Deal 6 damage.', e('DAMAGE', 6)],
   ['iron-tide', '铁潮', 'Iron Tide', 2, 'attack', 'ROW', 'uncommon',
-    '对一行敌人造成 10 点伤害，获得 4 点格挡。', 'Deal 10 damage to an enemy row. Gain 4 Block.', e('ROW_DAMAGE', 10), e('BLOCK', 4)],
+    '对一行敌人造成 13 点伤害，获得 4 点格挡。', 'Deal 13 damage to an enemy row. Gain 4 Block.', e('ROW_DAMAGE', 13), e('BLOCK', 4)],
   ['shoulder', '沉肩', 'Shoulder Check', 1, 'skill', 'ANY_ENEMY', 'common',
     '获得 5 点格挡，将敌人推开 1 格。', 'Gain 5 Block and push an enemy 1 tile.', e('BLOCK', 5), e('PUSH', 1)],
   ['iron-lure', '引铁诀', 'Lodestone Lure', 1, 'skill', 'ANY_ENEMY', 'common',
@@ -15,9 +15,9 @@ export const vanguardSchool = inscribe('vanguard', [
   ['mirror-step', '镜步', 'Mirror Step', 1, 'skill', 'ANY_ENEMY', 'uncommon',
     '与敌人易位，获得 8 点格挡。', 'Swap with an enemy and gain 8 Block.', e('SWAP', 1), e('BLOCK', 8)],
   ['red-thread', '穿云索', 'Crimson Thread', 2, 'attack', 'ANY_ENEMY', 'uncommon',
-    '拉近 2 格，连续造成两次 6 点伤害。', 'Pull 2 tiles. Deal 6 damage twice.', e('PULL', 2), e('DAMAGE', 6), e('DAMAGE', 6)],
+    '拉近 2 格，连续造成两次 7 点伤害。', 'Pull 2 tiles. Deal 7 damage twice.', e('PULL', 2), e('DAMAGE', 7), e('DAMAGE', 7)],
   ['backstep', '退步藏锋', 'Sheltered Retreat', 1, 'skill', 'EMPTY_TILE', 'common',
-    '跃至 2–4 格外的空位，获得 8 点格挡。', 'Blink 2–4 tiles to an empty space and gain 8 Block.', e('MOVE', 4), e('BLOCK', 8)],
+    '跃至 2–4 格外的空位，获得 7 点格挡。', 'Blink 2–4 tiles to an empty space and gain 7 Block.', e('MOVE', 4), e('BLOCK', 7)],
   ['counter-form', '听劲式', 'Listening Stance', 1, 'power', 'SELF', 'uncommon',
     '获得 4 点格挡；至下回合开始，受敌方直接攻击损血时反击 6 点。', 'Gain 4 Block. Until next turn, retaliate for 6 when an enemy attack costs you HP.', e('BLOCK', 4), e('COUNTER', 6)],
   ['breaker', '破门槌', 'Gatebreaker', 3, 'attack', 'ANY_ENEMY', 'rare',

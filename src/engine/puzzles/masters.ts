@@ -25,6 +25,6 @@ export const masters:Puzzle[]=[
     hero:'artificer',start:'B2',enemies:[enemy('E1',16,'toll-sentinel'),enemy('E3',8,'archer'),enemy('E2',10,'raider')],
     terrain:{C2:'RUNE_AMP'},hand:['hand-turret','socket-booster',hybrid('hand-turret','charge-key',true),'rivet-shot'],energy:5},
   {...puzzleTitles['p20'],hint:words('传奇回溯先破重盾。其余三子分属两行，沙环连刃留下的新影也有一次攻击机会。','A mythic rewind opens the shield. The remaining three pieces occupy two rows. The mark left by Sandwheel Flurry can still strike.'),
-    hero:'chronoblade',start:'B2',marks:['B1'],enemies:[enemy('D1',14,'brute',35),enemy('C2',5,'flint-hound'),enemy('E3',12,'toll-sentinel'),enemy('A3',7,'archer')],
+    hero:'chronoblade',start:'B2',marks:['B1'],enemies:[enemy('D1',14,'brute',35),enemy('C2',7,'flint-hound'),enemy('E3',12,'toll-sentinel'),enemy('A3',9,'archer')],
     hand:[hybrid('rewind-guard','split-second-cut',true),'needle-blink','sand-flurry','minute-needle','scribe'],reserve:['split-second-cut'],energy:5},
 ];

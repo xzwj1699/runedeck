@@ -108,7 +108,7 @@ export const relics: Relic[] = [
 
   relic('quarry-coin', '采石钱', 'Quarry Coin', 'common', 'onCollision', { gold: 3 }, 'turn', 'wall'),
   relic('rampart-ring', '城垛指环', 'Rampart Ring', 'common', 'onCollision', { block: 3 }, 'turn', 'wall'),
-  relic('bruisers-bell', '裂拳铃', 'Brawler Bell', 'uncommon', 'onCollision', { draw: 1 }, 'turn', 'unit'),
+  relic('bruisers-bell', '裂拳铃', 'Brawler Bell', 'uncommon', 'onCollision', { draw: 1, block: 3 }, 'turn', 'unit'),
   relic('heavy-flywheel', '铸铁飞轮', 'Iron Flywheel', 'rare', 'onCollision', { energy: 1 }, 'turn', 'unit'),
   relic('amber-shin', '琥珀胫甲', 'Amber Greave', 'uncommon', 'onCollision', { heal: 2 }, 'turn'),
   relic('iron-dahlia', '铁牡丹', 'Iron Dahlia', 'rare', 'onCollision', { counter: 3 }, 'turn'),
@@ -151,7 +151,7 @@ export const relics: Relic[] = [
   {id:'starlight-satchel',name:{zh:'星辉石袋',en:'Starlight Satchel'},rarity:'boss',hook:'passive',rewards:{},
     description:{zh:'进入首领战时，若腰带有空格，获得一枚随机稀有符石。',en:'At the start of each boss fight, gain a random rare charm if the belt has room.'}},
   relic('ward-clasp','御印扣','Ward Clasp','common','onCharmUse',{block:3}),
-  relic('scribe-clasp','抄录扣','Scribe Clasp','uncommon','onCharmUse',{draw:1},'battle'),
+  relic('scribe-clasp','抄录扣','Scribe Clasp','uncommon','onCharmUse',{draw:2,energy:1},'battle'),
 ];
 
 export const relicCatalog = new Map(relics.map(entry => [entry.id, entry]));

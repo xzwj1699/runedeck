@@ -39,7 +39,7 @@ describe('charm laws, timing and exact previews',()=>{
     const rng=s.rng,a=previewCharmUse(s,0,origin)!,b=previewCharmUse(s,0,origin)!;
     expect(a).toEqual(b);expect(s.rng).toBe(rng);
     expect(a.upgradedCards).toHaveLength(3);expect(new Set(a.upgradedCards!.map(c=>c.id)).size).toBe(3);
-    expect(a.drawnCards).toEqual(s.drawPile.slice(-1));
+    expect(a.drawnCards).toEqual(s.drawPile.slice(-2).reverse());
     expect(useCharm(s,0,origin)).toBe(true);
     expect(s.hand.filter(c=>c.upgraded)).toHaveLength(4);
     expect(a.upgradedCards!.every(c=>s.hand.some(actual=>c.name.zh===actual.name.zh && c.cost===actual.cost))).toBe(true);

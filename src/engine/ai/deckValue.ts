@@ -48,7 +48,8 @@ function utility(step: EffectStep, profile: Profile): number {
   if (step.kind==='AFTERIMAGE') return 2+Math.min(3,(count('DAMAGE')+count('ROW_DAMAGE'))*.5);
   if (step.kind==='REWIND') return 1+Math.min(3,count('AFTERIMAGE')*.8);
   if (step.kind==='PUSH') return step.amount*(3+Math.min(1.7,count('CHASM')+count('FROST')*.3));
-  return step.amount*weights[step.kind];
+  const raw = step.amount * weights[step.kind];
+  return step.perEnergy ? raw * 2.2 : raw;
 }
 
 export function cardValue(card: Card, profile: Profile): number {
@@ -56,7 +57,8 @@ export function cardValue(card: Card, profile: Profile): number {
   const printed=card.effects.reduce((sum,step)=>sum+utility(step,profile),0);
   const marks=card.sigils.reduce((sum,sigil)=>sum+(sigil==='ECHO'?5:sigil==='SWIFT'||sigil==='INNATE'?3:2.3),0);
   const resonance=card.resonance ? resonanceValue[card.resonance]*(card.mythic?1.6:1) : 0;
-  const energy=.9+card.cost*.52;
+  const effectiveCost = card.xCost ? 2.2 : card.cost;
+  const energy=.9+effectiveCost*.52;
   return (printed+marks+resonance+(card.linePierce?1.2:0)+(card.lob ? .6 : 0))/energy;
 }
 

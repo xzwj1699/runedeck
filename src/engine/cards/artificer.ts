@@ -39,7 +39,7 @@ export const artificerCards = inscribe('artificer', [
   ['service-hatch','检修舱门','Service Hatch',0,'skill','ANY_CONSTRUCT','common',
     '与一个友方机关易位，恢复 1 次战术步。','Swap with an allied construct and recover one tactical step.',e('SWAP',1),e('GAIN_STEP',1)],
   ['ground-plate','接地板','Ground Plate',1,'skill','SELF','common',
-    '获得 9 点格挡。','Gain 9 Block.',e('BLOCK',9)],
+    '获得 8 点格挡，为最近的友方机关充能 1 层。','Gain 8 Block and give the nearest allied construct 1 Charge.',e('BLOCK',8),e('OVERCHARGE',1)],
   ['chain-igniter','链式点火器','Daisy-chain Igniter',1,'attack','SELF','common',
     '引爆所有机关，对各机关邻格敌人造成 6 点基础伤害。','Detonate every construct for 6 base damage to adjacent enemies.',burst(6)],
   ['blueprint-roll','图纸卷轴','Blueprint Roll',0,'skill','SELF','common',

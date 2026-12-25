@@ -45,7 +45,7 @@ it('shows and spends all energy for an X card, including a fused catalyst and ze
     expect(prediction.energyDelta).toBe(-energy || 0);
     expect(playCard(state, 0, pos)).toBe(true);
     expect(state.energy).toBe(0);
-    expect(state.units[1].hp).toBe(Math.max(0, state.units[1].maxHp - 5 * energy));
+    expect(state.units[1].hp).toBe(Math.max(0, state.units[1].maxHp - 6 * energy));
   }
   const hybrid = fuseCards(spell('silk-ward'), spell('glass-tide'));
   expect(hybrid.xCost).toBe(true);
@@ -55,5 +55,5 @@ it('shows and spends all energy for an X card, including a fused catalyst and ze
   expect(playCard(state, 0, getHero(state).pos)).toBe(true);
   expect(state.energy).toBe(0);
   expect(getHero(state).block).toBe(7);
-  expect(state.units[1].hp).toBe(11); // 3 Energy × 5, plus 30% of the 7 newly gained Block.
+  expect(state.units[1].hp).toBe(8); // 3 Energy × 6, plus 30% of the 7 newly gained Block.
 });

@@ -33,7 +33,7 @@ export const chronobladeCards=inscribe('chronoblade',[
   ['mirrored-debt','镜中易位','Mirror Exchange',1,'attack','ANY_ENEMY','common',
     '留下残影，再与目标易位并造成 5 点伤害。','Leave an afterimage, swap with the target, then deal 5 damage.',image(),e('SWAP',1),strike(5)],
   ['sand-flurry','沙环连刃','Sandwheel Flurry',1,'attack','ROW','common',
-    '对正交邻近的所有敌人造成 5 点伤害，随后留下残影。','Deal 5 damage to all adjacent enemies, then leave an afterimage.',e('ROW_DAMAGE',5),image()],
+    '对正交邻近的所有敌人造成 7 点伤害，随后留下残影。','Deal 7 damage to all adjacent enemies, then leave an afterimage.',e('ROW_DAMAGE',7),image()],
   ['ember-epoch','烬时飞刃','Ember Epoch',1,'attack','ANY_ENEMY','common',
     '抛射造成 6 点伤害，将目标格化为火焰。','Lob a blade for 6 damage and set the target tile on fire.',strike(6),terrain('FIRE')],
   ['frost-hand','霜刻','Frost Hand',1,'attack','ANY_ENEMY','common',

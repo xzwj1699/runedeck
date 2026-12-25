@@ -35,7 +35,7 @@ export const heroCatalog: Record<HeroId, HeroDef> = {
     starterRelic: starterRelics.artificer, starterDeck: artificerStarterDeck,
   },
   chronoblade: {
-    id:'chronoblade',name:{zh:'时序影刃',en:'Chronoblade'},maxHp:60,
+    id:'chronoblade',name:{zh:'时序影刃',en:'Chronoblade'},maxHp:62,
     lore:{zh:'时序影刃曾看守星盘的擒纵轮。移动时留下残影，让下一刀从多个方向落下，也可回溯到影中避开敌方预告。',
       en:'Once the keeper of the astrolabe’s escapement, the Chronoblade leaves afterimages in motion. Strike from several angles or rewind to evade an announced attack.'},
     starterRelic:starterRelics.chronoblade,starterDeck:chronobladeStarterDeck,
